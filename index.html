@@ -994,7 +994,6 @@ body.results-mode { overflow: hidden; height: 100vh; }
         </div>
         <div class="footer-section">
             <a href="#" class="footer-link" onclick="showHelpModal(); return false;">Help</a>
-            <a href="#" class="footer-link" onclick="showShortcutsModal(); return false;">Shortcuts</a>
         </div>
     </footer>
 </div>
@@ -1982,7 +1981,6 @@ function copyUrl(u) { navigator.clipboard.writeText(u); toast('URL copied', 'suc
 function openAllLinks() {
     const links = state.generatedLinks;
     if (!links.length) { toast('No links to open', 'warning'); return; }
-    if (links.length > 10 && !confirm(`Open ${links.length} links?`)) return;
     links.forEach((l, i) => setTimeout(() => window.open(l.url, '_blank'), i * 200));
     toast(`Opening ${links.length} links...`, 'info');
 }
@@ -2135,19 +2133,6 @@ function showHelpModal() {
         <li>Export results for documentation</li>
     </ul>`, [{text:'Close',action:'closeModal()'}]);
 }
-function showShortcutsModal() {
-    showModal('Keyboard Shortcuts', `<div style="display:grid;gap:0.5rem;">
-        <div style="display:flex;justify-content:space-between;padding:0.5rem;background:var(--bg-tertiary);border-radius:6px;">
-            <span>Search</span><code style="background:var(--bg-elevated);padding:0.2rem 0.5rem;border-radius:4px;">Ctrl+Enter</code>
-        </div>
-        <div style="display:flex;justify-content:space-between;padding:0.5rem;background:var(--bg-tertiary);border-radius:6px;">
-            <span>Filter tools</span><code style="background:var(--bg-elevated);padding:0.2rem 0.5rem;border-radius:4px;">Ctrl+K</code>
-        </div>
-        <div style="display:flex;justify-content:space-between;padding:0.5rem;background:var(--bg-tertiary);border-radius:6px;">
-            <span>Go home</span><code style="background:var(--bg-elevated);padding:0.2rem 0.5rem;border-radius:4px;">Alt+H</code>
-        </div>
-    </div>`, [{text:'Close',action:'closeModal()'}]);
-}
 // ============================================
 // TOAST
 // ============================================
@@ -2164,10 +2149,7 @@ function toast(msg, type = 'info') {
 // KEYBOARD
 // ============================================
 document.addEventListener('keydown', e => {
-    if (e.ctrlKey && e.key === 'Enter') { e.preventDefault(); runSearch(); }
-    if (e.ctrlKey && e.key === 'k') { e.preventDefault(); document.getElementById('toolSearch')?.focus(); }
     if (e.key === 'Escape') { closeModal(); closeDropdowns(); }
-    if (e.altKey && e.key === 'h') { e.preventDefault(); goHome(); }
 });
 
 // ============================================
