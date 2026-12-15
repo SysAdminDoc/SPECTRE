@@ -1,0 +1,9 @@
+# Changelog
+
+## Unreleased
+
+- A link can fill in a search and run it: `index.html#phone=3055550142`, or any of `email`, `username`, `first`, `last`, `city`, `state` and `domain`. The search never leaves the browser.
+- The FastPeopleSearch, USPhonebook, 411 and ThatsThem phone searches use the address each site gives a phone number's own page.
+- Search terms with quotes or angle brackets no longer break the result links or the copy button.
+- Open All opens every search right away, without asking first.
+- The keyboard shortcuts (Ctrl+Enter, Ctrl+K, Alt+H) and the Shortcuts page are gone. Enter still searches and Escape still closes a dialog.

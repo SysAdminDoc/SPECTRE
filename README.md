@@ -15,54 +15,67 @@
   <sub><em>If this project helps you, a coffee helps me keep working on it.</em></sub>
 </p>
 
-**OSINT Intelligence Platform** — a single-file web application that aggregates dozens of open-source intelligence tools into one unified search interface. No server, no API keys, no install.
+**OSINT Intelligence Platform.** One web page that turns a name, phone number, email, username or domain into ready-made searches on dozens of open-source intelligence sites. There's no server, no API key and nothing to install.
 
 ## Live Demo
 
 **[Launch SPECTRE](https://sysadmindoc.github.io/SPECTRE/)**
 
-Or download `index.html` and open it locally in any modern browser.
+Or download `index.html` and open it in any modern browser.
 
 ## Features
 
 ### People Search
-Query multiple people-finder services simultaneously — TruePeopleSearch, WhitePages, Spokeo, PeekYou, FastPeopleSearch, and more — from a single form submission.
+Fill in a name once and get searches on TruePeopleSearch, WhitePages, Spokeo, PeekYou, FastPeopleSearch and more.
+
+### Phone Lookup
+Reverse phone searches on FastPeopleSearch, USPhonebook, 411, ThatsThem, Spy Dialer and others.
 
 ### Username Enumeration
-Check a username across social platforms using WhatsMyName integration. Covers Twitter/X, Instagram, GitHub, Reddit, TikTok, LinkedIn, and 100+ others.
+Check a username across social platforms using WhatsMyName integration. It covers Twitter/X, Instagram, GitHub, Reddit, TikTok, LinkedIn and 100+ others.
 
 ### Email Lookup
-Cross-reference email addresses across breach databases (HaveIBeenPwned), social platforms, and email verification services in one click.
+Cross-reference an email address against breach databases (HaveIBeenPwned), social platforms and email verification services in one click.
 
 ### Domain Intelligence
-- **SSL Certificates** — Censys certificate transparency search
-- **Internet-Connected Devices** — Shodan host lookup
-- **DNS Records** — Full DNS enumeration (A, MX, TXT, NS, CNAME)
-- **WHOIS** — Domain registration and ownership data
+- **SSL Certificates:** Censys certificate transparency search
+- **Internet-Connected Devices:** Shodan host lookup
+- **DNS Records:** full DNS enumeration (A, MX, TXT, NS, CNAME)
+- **WHOIS:** domain registration and ownership data
 
-### Multi-Source Aggregation
-All searches open results across multiple OSINT sources simultaneously in new tabs, saving hours of manual tab management.
+### Open Everything at Once
+Open All sends every generated search to its own tab, which saves a lot of copying and pasting.
 
 ### Themes
-Includes Dark, Light, and Hacker (green terminal) theme options.
+Dark, Light and Hacker (green terminal).
 
 ## Usage
 
 1. Open the [live demo](https://sysadmindoc.github.io/SPECTRE/) or download `index.html`
-2. Select a search category from the sidebar
-3. Enter your target (name, username, email, or domain)
-4. Click **Search** — results open across all relevant OSINT sources
+2. Enter what you know: a name, username, email, phone number or domain
+3. Click **Search**, then open the sites you want, or all of them
+
+### Linking to a search
+
+Other tools can open SPECTRE with the search already filled in and run. Put the fields after a `#`:
+
+```
+https://sysadmindoc.github.io/SPECTRE/#phone=3055550142
+https://sysadmindoc.github.io/SPECTRE/#first=Dana&last=Whitfield&state=FL
+```
+
+It takes `phone`, `email`, `username`, `first`, `last`, `city`, `state` and `domain`. Browsers never send the part after `#` to the server, so a search passed this way stays on your computer like one you typed.
 
 ## Technical
 
-- **Single HTML file** — entire app is self-contained in `index.html`
-- **Zero dependencies** — no npm, no build step, no CDN calls
-- **100% client-side** — no data sent to any server
-- **Works offline** — after initial download, no internet needed to load the app itself (searches still open external sites)
+- **One HTML file:** the whole app is `index.html`
+- **No dependencies:** no npm, no build step, no CDN calls
+- **Client-side only:** nothing you type is sent anywhere until you open a search site yourself
+- **Works offline:** once downloaded, the page loads with no internet (the searches still open external sites)
 
 ## Legal Notice
 
-SPECTRE is intended for lawful OSINT research, due diligence, and educational purposes only. Only search for information you are legally authorized to access.
+SPECTRE is meant for lawful OSINT research, due diligence and education. Only search for information you're legally allowed to access.
 
 ## License
 
