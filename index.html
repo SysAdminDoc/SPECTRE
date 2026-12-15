@@ -1307,15 +1307,15 @@ const toolsDB = {
     phone: {
         name: "Phone Lookup", icon: "📱", group: "people",
         tools: [
-            { name: "ThatsThem Phone", url: "https://thatsthem.com/phone/{phoneClean}", badge: "free", fields: ["phone"], desc: "Free reverse phone lookup" },
+            { name: "ThatsThem Phone", url: "https://thatsthem.com/phone/{phoneDash}", badge: "free", fields: ["phone"], desc: "Free reverse phone lookup" },
             { name: "Spy Dialer", url: "https://spydialer.com/default.aspx?rp={phoneClean}", badge: "free", fields: ["phone"], desc: "Free reverse phone with voicemail" },
-            { name: "FastPeopleSearch Phone", url: "https://www.fastpeoplesearch.com/phone/{phoneClean}", badge: "free", fields: ["phone"], desc: "Free phone number lookup" },
-            { name: "USPhonebook Phone", url: "https://www.usphonebook.com/phone/{phoneClean}", badge: "free", fields: ["phone"], desc: "US phone directory search" },
+            { name: "FastPeopleSearch Phone", url: "https://www.fastpeoplesearch.com/{phoneDash}", badge: "free", fields: ["phone"], desc: "Free phone number lookup" },
+            { name: "USPhonebook Phone", url: "https://www.usphonebook.com/{phoneDash}", badge: "free", fields: ["phone"], desc: "US phone directory search" },
             { name: "Carrier Lookup", url: "https://freecarrierlookup.com/", badge: "free", fields: ["phone"], desc: "Identify phone carrier/provider" },
             { name: "NumVerify", url: "https://numverify.com/", badge: "freemium", fields: ["phone"], desc: "Phone number validation API" },
             { name: "Phone Validator", url: "https://www.phonevalidator.com/index.aspx?p={phoneClean}", badge: "free", fields: ["phone"], desc: "Validate US phone numbers" },
             { name: "Sync.me", url: "https://sync.me/search/?number={phoneClean}", badge: "freemium", fields: ["phone"], desc: "Caller ID and spam blocking" },
-            { name: "411 Phone", url: "https://www.411.com/phone/{phoneClean}", badge: "free", fields: ["phone"], desc: "Reverse phone directory" },
+            { name: "411 Phone", url: "https://www.411.com/phone/1-{phoneDash}", badge: "free", fields: ["phone"], desc: "Reverse phone directory" },
             { name: "WhitePages Phone", url: "https://www.whitepages.com/phone/{phoneClean}", badge: "freemium", fields: ["phone"], desc: "Premium reverse phone lookup" },
             { name: "Zlookup", url: "https://www.zlookup.com/", badge: "free", fields: ["phone"], desc: "Free reverse phone search" },
             { name: "ReversePhoneLookup", url: "https://www.reversephonelookup.com/{phoneClean}", badge: "free", fields: ["phone"], desc: "Basic phone reverse lookup" },
@@ -1766,6 +1766,8 @@ function getInputValues() {
         ? (document.getElementById(lid)?.value || '').trim()
         : (document.getElementById(rid)?.value || '').trim();
     const first = gv('qFirst', 'firstName'), last = gv('qLast', 'lastName'), phone = gv('qPhone', 'phone');
+    const digits = phone.replace(/\D/g, '');
+    const ten = digits.length === 11 && digits[0] === '1' ? digits.slice(1) : digits;
     return {
         first: first.toLowerCase(), last: last.toLowerCase(),
         First: first.charAt(0).toUpperCase() + first.slice(1).toLowerCase(),
@@ -1773,7 +1775,8 @@ function getInputValues() {
         firstName: first.toLowerCase(), lastName: last.toLowerCase(),
         city: gv('qCity', 'city'), state: gv('qState', 'state').toUpperCase(),
         email: gv('qEmail', 'email').toLowerCase(), username: gv('qUsername', 'username'),
-        phone, phoneClean: phone.replace(/\D/g, ''),
+        phone, phoneClean: digits,
+        phoneDash: ten.length === 10 ? `${ten.slice(0, 3)}-${ten.slice(3, 6)}-${ten.slice(6)}` : digits,
         streetAddress: gv('qStreet', 'streetAddress'), zip: gv('qZip', 'zip'),
         country: gv('qCountry', 'country') || 'us', company: gv('qCompany', 'company'),
         domain: gv('qDomain', 'domain').toLowerCase().replace(/^https?:\/\//, '').replace(/\/$/, ''),
@@ -1888,7 +1891,7 @@ function getRelevantCategories(v) {
 // ============================================
 function runSearch(mode = 'normal') {
     const v = getInputValues();
-    const has = Object.entries(v).some(([k, val]) => !['first','last','First','Last','phoneClean'].includes(k) && val?.length > 0);
+    const has = Object.entries(v).some(([k, val]) => !['first','last','First','Last','phoneClean','phoneDash'].includes(k) && val?.length > 0);
     if (!has) { toast('Enter at least one parameter', 'error'); return; }
     syncInputs(v);
     showResults();
@@ -2008,7 +2011,7 @@ function setFilter(f) {
         state.badgeFilter = f;
         // Re-render results with new badge filter
         const v = getInputValues();
-        const has = Object.entries(v).some(([k, val]) => !['first','last','First','Last','phoneClean'].includes(k) && val?.length > 0);
+        const has = Object.entries(v).some(([k, val]) => !['first','last','First','Last','phoneClean','phoneDash'].includes(k) && val?.length > 0);
         if (has) renderResults(v, 'normal');
         return;
     }
