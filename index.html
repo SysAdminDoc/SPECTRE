@@ -1803,6 +1803,9 @@ function syncInputs(v) {
     document.getElementById('cryptoAddress').value = v.cryptoAddress;
 }
 function hasFields(t, v) { return !t.fields?.length || t.fields.every(f => v[f]?.length > 0); }
+function esc(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+}
 function buildUrl(tpl, v) {
     let u = tpl;
     Object.entries(v).forEach(([k, val]) => u = u.replace(new RegExp(`{${k}}`, 'g'), val));
@@ -1941,12 +1944,12 @@ function renderResults(v, mode) {
             state.generatedLinks.push({ id: tid, category: cat.name, name: t.name, url, badge: t.badge });
             return `<div class="tool-item" data-tid="${tid}" data-badge="${t.badge}">
                 <div class="tool-info">
-                    <a href="${url}" target="_blank" class="tool-name">${t.name}</a>
+                    <a href="${esc(url)}" target="_blank" rel="noopener noreferrer" class="tool-name">${t.name}</a>
                     ${t.desc ? `<div class="tool-desc">${t.desc}</div>` : ''}
                 </div>
                 <div class="tool-badges"><span class="badge badge-${t.badge}">${t.badge}</span></div>
                 <div class="tool-actions">
-                    <button class="tool-action" onclick="copyUrl('${url}')" title="Copy URL">📋</button>
+                    <button class="tool-action" data-url="${esc(url)}" onclick="copyUrl(this.dataset.url)" title="Copy URL">📋</button>
                 </div>
             </div>`;
         }).join('');
@@ -2191,6 +2194,31 @@ document.querySelectorAll('.input-pill input, .quick-field input, .adv-input inp
 });
 
 // ============================================
+// SEARCH FROM A LINK
+// ============================================
+// index.html#phone=3055550142 fills in the search and runs it, as other apps link here. Several fields work
+// together (#first=Dana&last=Whitfield&state=FL). It rides after the #, which a browser never sends to a server,
+// so the search stays on this computer like one typed in.
+const LINK_FIELDS = {
+    phone: ['qPhone', 'phone'], email: ['qEmail', 'email'], username: ['qUsername', 'username'],
+    first: ['qFirst', 'firstName'], last: ['qLast', 'lastName'], city: ['qCity', 'city'],
+    state: ['qState', 'state'], domain: ['qDomain', 'domain']
+};
+function searchFromLink() {
+    const params = new URLSearchParams(location.hash.replace(/^#/, ''));
+    let filled = false;
+    Object.entries(LINK_FIELDS).forEach(([key, ids]) => {
+        const value = (params.get(key) || '').trim().slice(0, 200);
+        if (!value) return;
+        ids.forEach(id => { const el = document.getElementById(id); if (el) el.value = value; });
+        filled = true;
+    });
+    if (filled) { validateInputs(); runSearch(); }
+    return filled;
+}
+window.addEventListener('hashchange', searchFromLink);
+
+// ============================================
 // INIT
 // ============================================
 document.addEventListener('DOMContentLoaded', () => {
@@ -2199,7 +2227,7 @@ document.addEventListener('DOMContentLoaded', () => {
     Object.values(toolsDB).forEach(c => total += c.tools?.length || 0);
     document.getElementById('totalToolCount').textContent = total;
     document.getElementById('totalCount').textContent = total;
-    document.getElementById('mainSearchInput')?.focus();
+    if (!searchFromLink()) document.getElementById('mainSearchInput')?.focus();
 });
 </script>
 </body>
