@@ -15,12 +15,12 @@
 - Open All says how many tabs your browser let through. If it stopped some, you can open the rest one click at a time, or allow pop-ups and open them together.
 - Opening the page no longer contacts Google for fonts, and the sites you open aren't told you came from SPECTRE.
 - A new search link in the same tab starts a fresh search. It used to keep the last person's name next to the new phone number.
-- Removed 18 sources whose sites are gone, handed over or retired, including PeekYou, Corporation Wiki, KnowEm and Clearbit, plus three listed twice.
-- Moved sources open at their new addresses: Lobbying Disclosure, Mozilla Monitor, AirNav Radar, Arkham, Flashpoint, Marginalia, Threads, Emailable and Censys.
+- Removed 21 sources whose sites are gone, handed over or retired, including PeekYou, Corporation Wiki, KnowEm, Namechecker and Clearbit, plus three listed twice.
+- Moved sources open at their new addresses: Lobbying Disclosure, Mozilla Monitor, AirNav Radar, Arkham, Flashpoint, Marginalia, Threads, Emailable, Censys, PayPal.me and the X searches.
 - The page shows how many sources it really has.
 - About, Settings and the theme menu on the start page can be clicked again. The search block sat on top of them.
 - Google Maps, SEC full-text search, Stack Overflow, Chronicling America and the Google resume search open with your search filled in.
-- UserSearch, Hunter.io domain search, Email Checker, Redfin, Ahmia, NHTSA's VIN decoder and DNSlytics open the page where you type it, since their old addresses dropped it on the way. Google Street View and Wayback Availability are gone.
+- UserSearch, Hunter.io domain search, Email Checker, Redfin, Ahmia, NHTSA's VIN decoder, Bizapedia and DNSlytics open the page where you type it, since their old addresses dropped it on the way. Google Street View and Wayback Availability are gone.
 - Everything you type is still there when you go from the start page to the results and back, image addresses and plates included. License plate has a box on the start page too.
 - ZIP code does something: it narrows TruePeopleSearch and the map searches, and a map search needs only a street address.
 - The Sidebar button, which did nothing but throw an error, is gone.
@@ -36,3 +36,4 @@
 - Defanged addresses like `example[.]com` and pasted links work in the main box and in the Domain field.
 - Everything on the page works with Tab, Enter and Space, shows where the focus is, and has a name a screen reader can read. Dialogs keep the focus inside and give it back when you close them.
 - The Advanced panel no longer cuts off its last row on a narrow screen.
+- `tools/check_sources.py` opens every source once and lists the ones that died, moved, dropped the search or changed hands.

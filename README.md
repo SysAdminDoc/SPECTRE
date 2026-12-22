@@ -86,6 +86,16 @@ playwright install chromium
 python -m pytest tests
 ```
 
+### Checking the sources
+
+Sites close, move and get sold. This opens every source once with made-up values and lists the ones that need a look:
+
+```
+python tools/check_sources.py
+```
+
+It takes about a minute, needs nothing but Python and doesn't change any files. Plenty of sites turn scripts away. Those are listed as blocked, which tells you nothing about how they work in a browser, so open them yourself before removing one.
+
 ## Legal Notice
 
 SPECTRE is meant for lawful OSINT research, due diligence and education. Only search for information you're legally allowed to access.

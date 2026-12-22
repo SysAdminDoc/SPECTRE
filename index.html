@@ -1150,9 +1150,9 @@ const toolsDB = {
     social: {
         name: "Social Media", icon: "💬", group: "social",
         tools: [
-            { name: "Twitter/X Profile", url: "https://twitter.com/{username}", badge: "free", fields: ["username"], desc: "View Twitter/X profile directly" },
-            { name: "X User Search", url: "https://twitter.com/search?q={first}+{last}&f=user", badge: "free", fields: ["firstName", "lastName"], desc: "Search X for users by name" },
-            { name: "X Advanced Search", url: "https://twitter.com/search?q=from%3A{username}&src=typed_query", badge: "free", fields: ["username"], desc: "View all tweets from a user" },
+            { name: "Twitter/X Profile", url: "https://x.com/{username}", badge: "free", fields: ["username"], desc: "View Twitter/X profile directly" },
+            { name: "X User Search", url: "https://x.com/search?q={first}+{last}&f=user", badge: "free", fields: ["firstName", "lastName"], desc: "Search X for users by name" },
+            { name: "X Advanced Search", url: "https://x.com/search?q=from%3A{username}&src=typed_query", badge: "free", fields: ["username"], desc: "View all tweets from a user" },
             { name: "Instagram", url: "https://www.instagram.com/{username}/", badge: "free", fields: ["username"], desc: "View Instagram profile" },
             { name: "Facebook Profile", url: "https://www.facebook.com/{username}", badge: "free", fields: ["username"], desc: "Direct Facebook profile link" },
             { name: "Facebook Search", url: "https://www.facebook.com/search/people/?q={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "Search Facebook for people" },
@@ -1208,7 +1208,7 @@ const toolsDB = {
             { name: "Lichess", url: "https://lichess.org/@/{username}", badge: "free", fields: ["username"], desc: "View Lichess chess profile" },
             { name: "Venmo", url: "https://venmo.com/{username}", badge: "free", fields: ["username"], desc: "View Venmo payment profile" },
             { name: "Cash App", url: "https://cash.app/${username}", badge: "free", fields: ["username"], desc: "Cash App profile link" },
-            { name: "PayPal.me", url: "https://paypal.me/{username}", badge: "free", fields: ["username"], desc: "PayPal.me payment link" },
+            { name: "PayPal.me", url: "https://www.paypal.com/paypalme/{username}", badge: "free", fields: ["username"], desc: "PayPal.me payment link" },
             { name: "Substack", url: "https://{username}.substack.com", badge: "free", fields: ["username"], desc: "View Substack newsletter" },
             { name: "Gumroad", url: "https://{username}.gumroad.com", badge: "free", fields: ["username"], desc: "View Gumroad creator store" },
             { name: "Product Hunt", url: "https://www.producthunt.com/@{username}", badge: "free", fields: ["username"], desc: "View Product Hunt profile" },
@@ -1252,8 +1252,6 @@ const toolsDB = {
             { name: "Social Searcher", url: "https://www.social-searcher.com/search-users/?q={username}", badge: "free", fields: ["username"], desc: "Free social media search engine" },
             { name: "NameCheckup", url: "https://namecheckup.com/", badge: "free", fields: ["username"], desc: "Domain and social username checker" },
             { name: "IDCrawl", url: "https://www.idcrawl.com/{username}", badge: "free", fields: ["username"], desc: "Free people search by username" },
-            { name: "CheckUsernames", url: "https://checkusernames.com/", badge: "free", fields: ["username"], desc: "Check username across social networks" },
-            { name: "Namechecker", url: "https://www.namechecker.com/", badge: "free", fields: ["username"], desc: "Username and domain availability" },
             { name: "Sherlock", url: "https://github.com/sherlock-project/sherlock", badge: "cli", fields: ["username"], desc: "CLI tool: Hunt usernames across 400+ social networks" },
             { name: "Maigret", url: "https://github.com/soxoj/maigret", badge: "cli", fields: ["username"], desc: "CLI tool: Collect dossier on person by username" },
             { name: "Social Analyzer", url: "https://github.com/qeeqbox/social-analyzer", badge: "cli", fields: ["username"], desc: "CLI tool: Analyze social media profiles" },
@@ -1425,7 +1423,7 @@ const toolsDB = {
             { name: "Bloomberg", url: "https://www.bloomberg.com/search?query={company}", badge: "freemium", fields: ["company"], desc: "Business and market news" },
             { name: "Reuters", url: "https://www.reuters.com/search/news?blob={company}", badge: "free", fields: ["company"], desc: "Business news search" },
             { name: "OpenSanctions", url: "https://www.opensanctions.org/search/?q={company}", badge: "free", fields: ["company"], desc: "Global sanctions database" },
-            { name: "Bizapedia", url: "https://www.bizapedia.com/search.aspx?q={company}", badge: "free", fields: ["company"], desc: "US business entity search" },
+            { name: "Bizapedia", url: "https://www.bizapedia.com/", badge: "free", fields: ["company"], desc: "US business entity search" },
             { name: "Owler", url: "https://www.owler.com/company/{company|slug}", badge: "freemium", fields: ["company"], desc: "Competitive intelligence" }
         ]
     },
@@ -1519,7 +1517,6 @@ const toolsDB = {
         tools: [
             { name: "NHTSA VIN Decoder", url: "https://vpic.nhtsa.dot.gov/decoder/", badge: "free", fields: ["vin"], desc: "Official US VIN decoder" },
             { name: "NHTSA Recalls", url: "https://www.nhtsa.gov/recalls?vin={vin}", badge: "free", fields: ["vin"], desc: "Vehicle recall lookup" },
-            { name: "NHTSA Complaints", url: "https://www.nhtsa.gov/vehicle/{vin}", badge: "free", fields: ["vin"], desc: "Safety complaints database" },
             { name: "VINCheck NICB", url: "https://www.nicb.org/vincheck", badge: "free", fields: ["vin"], desc: "Check if vehicle was reported stolen" },
             { name: "CarFax", url: "https://www.carfax.com/vehicle-history-reports/?vin={vin}", badge: "paid", fields: ["vin"], desc: "Comprehensive vehicle history" },
             { name: "AutoCheck", url: "https://www.autocheck.com/vehiclehistory/?vin={vin}", badge: "paid", fields: ["vin"], desc: "Experian vehicle history reports" },
