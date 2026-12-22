@@ -96,6 +96,25 @@ def test_the_hijacked_breach_checker_is_gone(app):
     assert "haveibeensold" not in INDEX.read_text(encoding="utf-8").lower()
 
 
+def test_the_page_shows_how_many_sources_it_really_has(app):
+    a = app()
+    real = a.page.evaluate("Object.values(toolsDB).flatMap(c => c.tools).length")
+    assert f"Powered by {real} OSINT sources" in a.page.locator(".landing-footer").inner_text()
+    assert f"query {real} OSINT sources" in a.page.locator("#emptyState").text_content()
+    a.page.get_by_text("About", exact=True).click()
+    assert f"on {real} open-source intelligence sites" in a.page.locator(".modal").inner_text()
+
+
+def test_every_source_entry_is_usable(app):
+    tools = app().page.evaluate("Object.entries(toolsDB).flatMap(([id, c]) => c.tools.map(t => ({ id, ...t })))")
+    fields = {"firstName", "lastName", "username", "email", "phone", "city", "state", "streetAddress", "zip", "country",
+              "company", "domain", "ip", "imageUrl", "vin", "licensePlate", "cryptoAddress"}
+    assert [t["name"] for t in tools if t["badge"] not in ("free", "freemium", "paid", "cli")] == []
+    assert [t["name"] for t in tools if not set(t["fields"]) <= fields] == []
+    assert [t["name"] for t in tools if not t["url"].startswith(("https://", "http://"))] == []
+    assert len({(t["id"], t["name"]) for t in tools}) == len(tools)
+
+
 # What leaves the browser
 
 

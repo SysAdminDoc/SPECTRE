@@ -26,19 +26,19 @@ Or download `index.html` and open it in any modern browser.
 ## Features
 
 ### People Search
-Fill in a name once and get searches on TruePeopleSearch, WhitePages, Spokeo, PeekYou, FastPeopleSearch and more.
+Fill in a name once and get searches on TruePeopleSearch, WhitePages, Spokeo, FastPeopleSearch and more.
 
 ### Phone Lookup
 Reverse phone searches on FastPeopleSearch, USPhonebook, 411, ThatsThem, Spy Dialer and others.
 
 ### Username Enumeration
-Check a username across social platforms using WhatsMyName integration. It covers Twitter/X, Instagram, GitHub, Reddit, TikTok, LinkedIn and 100+ others.
+Open the profile page a username would have on X, Instagram, GitHub, Reddit, TikTok and dozens of other sites, plus links to the tools that check hundreds of sites at once.
 
 ### Email Lookup
 Cross-reference an email address against breach databases (HaveIBeenPwned), social platforms and email verification services in one click.
 
 ### Domain Intelligence
-- **SSL Certificates:** Censys certificate transparency search
+- **SSL Certificates:** certificate transparency logs on crt.sh
 - **Internet-Connected Devices:** Shodan host lookup
 - **DNS Records:** full DNS enumeration (A, MX, TXT, NS, CNAME)
 - **WHOIS:** domain registration and ownership data

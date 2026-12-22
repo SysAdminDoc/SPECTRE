@@ -114,7 +114,6 @@ body.results-mode { overflow: hidden; height: 100vh; }
     padding: 2rem;
     position: relative;
     z-index: 10;
-    margin-top: -80px;
 }
 .logo-container { margin-bottom: 3rem; text-align: center; }
 .logo-icon {
@@ -999,7 +998,7 @@ body.results-mode { overflow: hidden; height: 100vh; }
 
     <footer class="landing-footer">
         <div class="footer-section">
-            <span class="tool-count">Powered by <strong id="totalToolCount">0</strong> OSINT sources</span>
+            <span class="tool-count">Powered by <strong class="source-count">0</strong> OSINT sources</span>
         </div>
         <div class="footer-section">
             <a href="#" class="footer-link" onclick="showHelpModal(); return false;">Help</a>
@@ -1128,7 +1127,7 @@ body.results-mode { overflow: hidden; height: 100vh; }
             <div class="empty-state" id="emptyState">
                 <div class="empty-icon">🔎</div>
                 <div class="empty-title">Ready to Search</div>
-                <div class="empty-text">Enter search parameters above to query 500+ OSINT sources.</div>
+                <div class="empty-text">Enter search parameters above to query <span class="source-count"></span> OSINT sources.</div>
             </div>
         </main>
     </div>
@@ -1151,7 +1150,7 @@ const state = {
 };
 
 // ============================================
-// TOOLS DATABASE (530+ tools across 25 categories)
+// TOOLS DATABASE
 // ============================================
 const toolsDB = {
     people: {
@@ -1170,7 +1169,6 @@ const toolsDB = {
             { name: "AnyWho", url: "https://www.anywho.com/people/{first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "White pages style people search" },
             { name: "411.com", url: "https://www.411.com/name/{First|slug}-{Last|slug}/", badge: "free", fields: ["firstName", "lastName"], desc: "Directory-style people lookup" },
             { name: "Webmii", url: "https://webmii.com/people?n=%22{first}+{last}%22", badge: "free", fields: ["firstName", "lastName"], desc: "Global web presence search" },
-            { name: "PeekYou", url: "https://www.peekyou.com/{first}_{last}", badge: "freemium", fields: ["firstName", "lastName"], desc: "Social profile aggregator" },
             { name: "WhitePages", url: "https://www.whitepages.com/name/{First|slug}-{Last|slug}/{city|slug}-{state}", badge: "freemium", fields: ["firstName", "lastName", "city", "state"], desc: "Premium people search with full reports" },
             { name: "Spokeo", url: "https://www.spokeo.com/{First|slug}-{Last|slug}/{state}/{city|slug}", badge: "freemium", fields: ["firstName", "lastName", "state", "city"], desc: "Aggregated people search engine" },
             { name: "BeenVerified", url: "https://www.beenverified.com/people/{first|slug}-{last|slug}/", badge: "freemium", fields: ["firstName", "lastName"], desc: "Background check service" },
@@ -1180,7 +1178,6 @@ const toolsDB = {
             { name: "PublicRecordsNow", url: "https://www.publicrecordsnow.com/name/{First|slug}-{Last|slug}/", badge: "freemium", fields: ["firstName", "lastName"], desc: "Public records aggregator" },
             { name: "Addresses.com", url: "https://www.addresses.com/people/{first}+{last}/", badge: "free", fields: ["firstName", "lastName"], desc: "Address-focused people search" },
             { name: "That'sThem Address", url: "https://thatsthem.com/address/{streetAddress|slug}-{city|slug}-{state}", badge: "free", fields: ["streetAddress", "city", "state"], desc: "Search people by address" },
-            { name: "Clustrmaps", url: "https://clustrmaps.com/persons/{first|slug}-{last|slug}", badge: "free", fields: ["firstName", "lastName"], desc: "People search with location mapping" },
             { name: "Yasni", url: "http://www.yasni.com/{first}+{last}/check+people", badge: "free", fields: ["firstName", "lastName"], desc: "International people search engine" }
         ]
     },
@@ -1205,7 +1202,7 @@ const toolsDB = {
             { name: "Snapchat", url: "https://www.snapchat.com/add/{username}", badge: "free", fields: ["username"], desc: "Snapchat add friend link" },
             { name: "Tumblr", url: "https://{username}.tumblr.com", badge: "free", fields: ["username"], desc: "View Tumblr blog" },
             { name: "Medium", url: "https://medium.com/@{username}", badge: "free", fields: ["username"], desc: "View Medium author profile" },
-            { name: "Threads", url: "https://www.threads.net/@{username}", badge: "free", fields: ["username"], desc: "View Threads profile (Meta)" },
+            { name: "Threads", url: "https://www.threads.com/@{username}", badge: "free", fields: ["username"], desc: "View Threads profile (Meta)" },
             { name: "Bluesky", url: "https://bsky.app/profile/{username}.bsky.social", badge: "free", fields: ["username"], desc: "View Bluesky profile" },
             { name: "Mastodon", url: "https://mastodon.social/@{username}", badge: "free", fields: ["username"], desc: "View Mastodon profile (main instance)" },
             { name: "GitHub", url: "https://github.com/{username}", badge: "free", fields: ["username"], desc: "View GitHub developer profile" },
@@ -1283,7 +1280,6 @@ const toolsDB = {
         name: "Username OSINT", icon: "🔎", group: "social",
         tools: [
             { name: "Namechk", url: "https://namechk.com/", badge: "free", fields: ["username"], desc: "Check username on 100+ social networks" },
-            { name: "KnowEm", url: "https://knowem.com/checkusernames.php?u={username}", badge: "free", fields: ["username"], desc: "Username search across 500+ sites" },
             { name: "WhatsMyName", url: "https://whatsmyname.app/", badge: "free", fields: ["username"], desc: "OSINT username enumeration tool" },
             { name: "UserSearch", url: "https://usersearch.org/results_normal.php?URL_username={username}", badge: "free", fields: ["username"], desc: "Search usernames across social sites" },
             { name: "Instant Username", url: "https://instantusername.com/#/{username}", badge: "free", fields: ["username"], desc: "Real-time username availability checker" },
@@ -1301,25 +1297,22 @@ const toolsDB = {
     email: {
         name: "Email Intelligence", icon: "📧", group: "technical",
         tools: [
-            { name: "Have I Been Pwned", url: "https://haveibeenpwned.com/account/{email}", badge: "free", fields: ["email"], desc: "Check if email was in data breaches" },
-            { name: "EmailRep.io", url: "https://emailrep.io/{email}", badge: "free", fields: ["email"], desc: "Email reputation and risk scoring" },
+            { name: "EmailRep.io", url: "https://emailrep.io/", badge: "freemium", fields: ["email"], desc: "Email reputation and risk scoring" },
             { name: "Hunter.io Verify", url: "https://hunter.io/email-verifier/{email}", badge: "freemium", fields: ["email"], desc: "Verify email deliverability" },
             { name: "Hunter.io Domain", url: "https://hunter.io/try/search/{domain}", badge: "freemium", fields: ["domain"], desc: "Find email addresses by company domain" },
             { name: "ThatsThem Email", url: "https://thatsthem.com/email/{email}", badge: "free", fields: ["email"], desc: "Reverse email lookup" },
             { name: "Epieos", url: "https://epieos.com/?q={email}", badge: "free", fields: ["email"], desc: "Google account and social media discovery" },
             { name: "Skymem", url: "http://www.skymem.info/srch?q={email}", badge: "free", fields: ["email"], desc: "Email breach search" },
-            { name: "Phonebook.cz", url: "https://phonebook.cz/", badge: "free", fields: ["email"], desc: "Breach data email search" },
+            { name: "Phonebook.cz", url: "https://phonebook.cz/", badge: "paid", fields: ["email"], desc: "Breach data email search" },
             { name: "Email-Format", url: "https://www.email-format.com/d/{domain}/", badge: "free", fields: ["domain"], desc: "Find company email address formats" },
             { name: "Voila Norbert", url: "https://www.voilanorbert.com/", badge: "freemium", fields: ["email"], desc: "Email finder and verification" },
             { name: "Snov.io", url: "https://snov.io/email-finder", badge: "freemium", fields: ["domain"], desc: "Email finder by domain" },
-            { name: "Clearbit", url: "https://connect.clearbit.com/", badge: "freemium", fields: ["email"], desc: "Business email enrichment" },
             { name: "RocketReach", url: "https://rocketreach.co/search?keyword={email}", badge: "freemium", fields: ["email"], desc: "Professional contact finder" },
             { name: "Apollo.io", url: "https://www.apollo.io/", badge: "freemium", fields: ["email"], desc: "B2B contact database" },
-            { name: "Verify Email", url: "https://verify-email.org/", badge: "free", fields: ["email"], desc: "Simple email verification" },
+            { name: "Emailable", url: "https://emailable.com/", badge: "free", fields: ["email"], desc: "Simple email verification" },
             { name: "Email Checker", url: "https://email-checker.net/validate/{email}", badge: "free", fields: ["email"], desc: "Email validation service" },
             { name: "GHunt", url: "https://github.com/mxrch/GHunt", badge: "cli", fields: ["email"], desc: "CLI tool: Extract Google account info from email" },
             { name: "Holehe", url: "https://github.com/megadose/holehe", badge: "cli", fields: ["email"], desc: "CLI tool: Check which sites email is registered on" },
-            { name: "Infoga", url: "https://github.com/m4ll0k/Infoga", badge: "cli", fields: ["email"], desc: "CLI tool: Email information gathering" },
             { name: "theHarvester", url: "https://github.com/laramies/theHarvester", badge: "cli", fields: ["domain"], desc: "CLI tool: Gather emails from public sources" }
         ]
     },
@@ -1338,7 +1331,6 @@ const toolsDB = {
             { name: "WhitePages Phone", url: "https://www.whitepages.com/phone/{phoneClean}", badge: "freemium", fields: ["phone"], desc: "Premium reverse phone lookup" },
             { name: "Zlookup", url: "https://www.zlookup.com/", badge: "free", fields: ["phone"], desc: "Free reverse phone search" },
             { name: "ReversePhoneLookup", url: "https://www.reversephonelookup.com/{phoneClean}", badge: "free", fields: ["phone"], desc: "Basic phone reverse lookup" },
-            { name: "CNAM Lookup", url: "https://www.opencnam.com/", badge: "freemium", fields: ["phone"], desc: "Caller name (CNAM) lookup" },
             { name: "PhoneInfoga", url: "https://github.com/sundowndev/phoneinfoga", badge: "cli", fields: ["phone"], desc: "CLI tool: Advanced phone number OSINT" }
         ]
     },
@@ -1352,10 +1344,10 @@ const toolsDB = {
             { name: "DNSdumpster", url: "https://dnsdumpster.com/", badge: "free", fields: ["domain"], desc: "DNS reconnaissance and mapping" },
             { name: "SecurityTrails", url: "https://securitytrails.com/domain/{domain}/dns", badge: "freemium", fields: ["domain"], desc: "Historical DNS and WHOIS data" },
             { name: "crt.sh", url: "https://crt.sh/?q={domain}", badge: "free", fields: ["domain"], desc: "Certificate transparency log search" },
-            { name: "Censys Certs", url: "https://search.censys.io/certificates?q={domain}", badge: "freemium", fields: ["domain"], desc: "SSL certificate search" },
+            { name: "Censys Certs", url: "https://platform.censys.io/", badge: "freemium", fields: ["domain"], desc: "SSL certificate search" },
             { name: "VirusTotal Domain", url: "https://www.virustotal.com/gui/domain/{domain}", badge: "free", fields: ["domain"], desc: "Domain security analysis" },
             { name: "Shodan Domain", url: "https://www.shodan.io/search?query=hostname:{domain}", badge: "freemium", fields: ["domain"], desc: "Internet-connected device search" },
-            { name: "Censys Search", url: "https://search.censys.io/hosts?q={domain}", badge: "freemium", fields: ["domain"], desc: "Internet-wide security scanning" },
+            { name: "Censys Search", url: "https://platform.censys.io/", badge: "freemium", fields: ["domain"], desc: "Internet-wide security scanning" },
             { name: "BuiltWith", url: "https://builtwith.com/{domain}", badge: "freemium", fields: ["domain"], desc: "Website technology profiler" },
             { name: "Wappalyzer", url: "https://www.wappalyzer.com/lookup/{domain}", badge: "freemium", fields: ["domain"], desc: "Identify web technologies" },
             { name: "Netcraft", url: "https://sitereport.netcraft.com/?url={domain}", badge: "free", fields: ["domain"], desc: "Site report and risk rating" },
@@ -1377,7 +1369,7 @@ const toolsDB = {
         name: "IP & Network", icon: "🔌", group: "technical",
         tools: [
             { name: "Shodan IP", url: "https://www.shodan.io/host/{ip}", badge: "freemium", fields: ["ip"], desc: "Open ports and services on IP" },
-            { name: "Censys IP", url: "https://search.censys.io/hosts/{ip}", badge: "freemium", fields: ["ip"], desc: "IP security scanning data" },
+            { name: "Censys IP", url: "https://platform.censys.io/", badge: "freemium", fields: ["ip"], desc: "IP security scanning data" },
             { name: "VirusTotal IP", url: "https://www.virustotal.com/gui/ip-address/{ip}", badge: "free", fields: ["ip"], desc: "IP reputation and malware analysis" },
             { name: "IPinfo.io", url: "https://ipinfo.io/{ip}", badge: "freemium", fields: ["ip"], desc: "IP geolocation and ASN data" },
             { name: "AbuseIPDB", url: "https://www.abuseipdb.com/check/{ip}", badge: "free", fields: ["ip"], desc: "IP abuse reports and blacklist check" },
@@ -1401,14 +1393,13 @@ const toolsDB = {
         name: "Breach & Leaks", icon: "🔓", group: "technical",
         tools: [
             { name: "Have I Been Pwned", url: "https://haveibeenpwned.com/account/{email}", badge: "free", fields: ["email"], desc: "Check email in known data breaches" },
-            { name: "Firefox Monitor", url: "https://monitor.firefox.com/", badge: "free", fields: ["email"], desc: "Mozilla's breach notification service" },
+            { name: "Mozilla Monitor", url: "https://monitor.mozilla.org/", badge: "free", fields: ["email"], desc: "Mozilla's breach notification service" },
             { name: "DeHashed", url: "https://dehashed.com/search?query={email}", badge: "paid", fields: ["email"], desc: "Leaked credentials database search" },
             { name: "LeakCheck", url: "https://leakcheck.io/", badge: "freemium", fields: ["email"], desc: "Email breach lookup" },
             { name: "IntelligenceX", url: "https://intelx.io/?s={email}", badge: "freemium", fields: ["email"], desc: "Historical data and breach search" },
             { name: "LeakPeek", url: "https://leakpeek.com/", badge: "freemium", fields: ["email"], desc: "Breach database search" },
             { name: "BreachDirectory", url: "https://breachdirectory.org/", badge: "free", fields: ["email"], desc: "Free breach search" },
             { name: "Snusbase", url: "https://snusbase.com/", badge: "paid", fields: ["email"], desc: "Leaked database search engine" },
-            { name: "0t.rocks", url: "https://search.0t.rocks/", badge: "freemium", fields: ["email"], desc: "Search 14B+ leaked records" },
             { name: "Leak-Lookup", url: "https://leak-lookup.com/", badge: "paid", fields: ["email"], desc: "Database leak search engine" },
             { name: "Pwned Passwords", url: "https://haveibeenpwned.com/Passwords", badge: "free", fields: [], desc: "Check if password was leaked" },
             { name: "ScatteredSecrets", url: "https://scatteredsecrets.com/", badge: "paid", fields: ["email"], desc: "Credential breach monitoring" },
@@ -1463,15 +1454,12 @@ const toolsDB = {
             { name: "Glassdoor", url: "https://www.glassdoor.com/Search/results.htm?keyword={company}", badge: "free", fields: ["company"], desc: "Company reviews and salaries" },
             { name: "Indeed Company", url: "https://www.indeed.com/cmp/{company|slug}", badge: "free", fields: ["company"], desc: "Company reviews on Indeed" },
             { name: "BBB", url: "https://www.bbb.org/search?find_text={company}", badge: "free", fields: ["company"], desc: "Better Business Bureau ratings" },
-            { name: "Companies House (UK)", url: "https://find-and-update.company-information.service.gov.uk/search/companies?q={company}", badge: "free", fields: ["company"], desc: "UK company registry" },
-            { name: "Handelsregister (DE)", url: "https://www.handelsregister.de/", badge: "free", fields: ["company"], desc: "German company registry" },
             { name: "ICIJ Offshore", url: "https://offshoreleaks.icij.org/search?q={company}", badge: "free", fields: ["company"], desc: "Panama/Paradise Papers search" },
             { name: "Google Finance", url: "https://www.google.com/finance?q={company}", badge: "free", fields: ["company"], desc: "Stock and company financials" },
             { name: "Yahoo Finance", url: "https://finance.yahoo.com/lookup?s={company}", badge: "free", fields: ["company"], desc: "Financial data and news" },
             { name: "Bloomberg", url: "https://www.bloomberg.com/search?query={company}", badge: "freemium", fields: ["company"], desc: "Business and market news" },
             { name: "Reuters", url: "https://www.reuters.com/search/news?blob={company}", badge: "free", fields: ["company"], desc: "Business news search" },
             { name: "OpenSanctions", url: "https://www.opensanctions.org/search/?q={company}", badge: "free", fields: ["company"], desc: "Global sanctions database" },
-            { name: "Corporation Wiki", url: "https://www.corporationwiki.com/search/results?term={company}", badge: "free", fields: ["company"], desc: "US corporation search" },
             { name: "Bizapedia", url: "https://www.bizapedia.com/search.aspx?q={company}", badge: "free", fields: ["company"], desc: "US business entity search" },
             { name: "Owler", url: "https://www.owler.com/company/{company|slug}", badge: "freemium", fields: ["company"], desc: "Competitive intelligence" }
         ]
@@ -1488,8 +1476,7 @@ const toolsDB = {
             { name: "UniCourt", url: "https://unicourt.com/", badge: "freemium", fields: ["firstName", "lastName"], desc: "State and federal court data" },
             { name: "Trellis Law", url: "https://trellis.law/", badge: "paid", fields: ["firstName", "lastName"], desc: "State court analytics" },
             { name: "CaseMine", url: "https://www.casemine.com/search/us?q={first}+{last}", badge: "freemium", fields: ["firstName", "lastName"], desc: "AI-powered case search" },
-            { name: "Federal Judicial Center", url: "https://www.fjc.gov/history/judges/search", badge: "free", fields: [], desc: "Federal judge biographies" },
-            { name: "State Court Locator", url: "https://www.ncsc.org/information-and-resources/state-court-websites", badge: "free", fields: [], desc: "Links to all state courts" }
+            { name: "Federal Judicial Center", url: "https://www.fjc.gov/history/judges/search", badge: "free", fields: [], desc: "Federal judge biographies" }
         ]
     },
     property: {
@@ -1503,8 +1490,6 @@ const toolsDB = {
             { name: "NETR Online", url: "https://publicrecords.netronline.com/state/{state}", badge: "free", fields: ["state"], desc: "Public records by state" },
             { name: "PropertyShark", url: "https://www.propertyshark.com/", badge: "freemium", fields: ["streetAddress", "city", "state"], desc: "Property data and ownership" },
             { name: "BlockShopper", url: "https://blockshopper.com/", badge: "free", fields: ["streetAddress", "city", "state"], desc: "Recent property sales" },
-            { name: "Homemetry", url: "https://homemetry.com/", badge: "free", fields: ["streetAddress", "city", "state"], desc: "Property and owner info" },
-            { name: "Melissa Lookups", url: "https://www.melissa.com/v2/lookups/propertyviewer/", badge: "free", fields: ["streetAddress"], desc: "Address and property lookup" },
             { name: "Foreclosure.com", url: "https://www.foreclosure.com/search.html?q={city}+{state}", badge: "freemium", fields: ["city", "state"], desc: "Foreclosure listings" },
             { name: "FEMA Flood Map", url: "https://msc.fema.gov/portal/search", badge: "free", fields: ["streetAddress"], desc: "Flood zone lookup" },
             { name: "AcreValue", url: "https://www.acrevalue.com/", badge: "freemium", fields: ["streetAddress"], desc: "Agricultural land data" }
@@ -1540,7 +1525,7 @@ const toolsDB = {
             { name: "FlightAware", url: "https://flightaware.com/", badge: "freemium", fields: [], desc: "Flight tracking and status" },
             { name: "ADS-B Exchange", url: "https://globe.adsbexchange.com/", badge: "free", fields: [], desc: "Unfiltered ADS-B flight data" },
             { name: "Plane Finder", url: "https://planefinder.net/", badge: "freemium", fields: [], desc: "Real-time flight tracker" },
-            { name: "RadarBox", url: "https://www.radarbox.com/", badge: "freemium", fields: [], desc: "Flight tracking platform" },
+            { name: "AirNav Radar", url: "https://www.airnavradar.com/", badge: "freemium", fields: [], desc: "Flight tracking platform" },
             { name: "OpenSky Network", url: "https://opensky-network.org/", badge: "free", fields: [], desc: "Open air traffic data" },
             { name: "FAA Registry", url: "https://registry.faa.gov/AircraftInquiry/Search/NNumberInquiry", badge: "free", fields: [], desc: "US aircraft registration lookup" },
             { name: "FAA Airmen", url: "https://amsrvs.registry.faa.gov/airmeninquiry/", badge: "free", fields: ["firstName", "lastName"], desc: "Pilot certificate search" },
@@ -1574,13 +1559,9 @@ const toolsDB = {
             { name: "VINCheck NICB", url: "https://www.nicb.org/vincheck", badge: "free", fields: ["vin"], desc: "Check if vehicle was reported stolen" },
             { name: "CarFax", url: "https://www.carfax.com/vehicle-history-reports/?vin={vin}", badge: "paid", fields: ["vin"], desc: "Comprehensive vehicle history" },
             { name: "AutoCheck", url: "https://www.autocheck.com/vehiclehistory/?vin={vin}", badge: "paid", fields: ["vin"], desc: "Experian vehicle history reports" },
-            { name: "VehicleHistory", url: "https://www.vehiclehistory.com/vin-report/{vin}", badge: "freemium", fields: ["vin"], desc: "Free VIN check with basic info" },
             { name: "VINDecoder.net", url: "https://www.vindecoder.net/{vin}", badge: "free", fields: ["vin"], desc: "Free VIN decoding service" },
-            { name: "VIN Decoder Pro", url: "https://www.vindecoderpro.com/VIN-Search/{vin}", badge: "free", fields: ["vin"], desc: "Detailed VIN information" },
             { name: "FindByPlate", url: "https://findbyplate.com/", badge: "freemium", fields: ["licensePlate"], desc: "License plate lookup" },
             { name: "Faxvin", url: "https://www.faxvin.com/license-plate-lookup", badge: "freemium", fields: ["licensePlate"], desc: "License plate to VIN" },
-            { name: "SearchQuarry Plates", url: "https://www.searchquarry.com/license-plate-lookup/", badge: "freemium", fields: ["licensePlate"], desc: "License plate search" },
-            { name: "DMV.org", url: "https://www.dmv.org/vehicle-history/vin-check.php", badge: "free", fields: ["vin"], desc: "DMV resources guide" },
             { name: "FMCSA Carrier", url: "https://safer.fmcsa.dot.gov/CompanySnapshot.aspx", badge: "free", fields: ["company"], desc: "Commercial carrier lookup" },
             { name: "FMCSA VIN", url: "https://ai.fmcsa.dot.gov/hhg/search.asp", badge: "free", fields: ["vin"], desc: "Household goods carrier search" }
         ]
@@ -1596,7 +1577,7 @@ const toolsDB = {
             { name: "Optimism Explorer", url: "https://optimistic.etherscan.io/address/{cryptoAddress}", badge: "free", fields: ["cryptoAddress"], desc: "Optimism blockchain explorer" },
             { name: "Blockchair", url: "https://blockchair.com/search?q={cryptoAddress}", badge: "free", fields: ["cryptoAddress"], desc: "Multi-blockchain search engine" },
             { name: "Wallet Explorer", url: "https://www.walletexplorer.com/address/{cryptoAddress}", badge: "free", fields: ["cryptoAddress"], desc: "Bitcoin wallet clustering" },
-            { name: "Arkham Intel", url: "https://platform.arkhamintelligence.com/", badge: "freemium", fields: ["cryptoAddress"], desc: "Crypto intelligence platform" },
+            { name: "Arkham Intel", url: "https://arkm.com/", badge: "freemium", fields: ["cryptoAddress"], desc: "Crypto intelligence platform" },
             { name: "Breadcrumbs", url: "https://www.breadcrumbs.app/", badge: "freemium", fields: ["cryptoAddress"], desc: "Blockchain investigation tool" },
             { name: "Dune Analytics", url: "https://dune.com/", badge: "freemium", fields: [], desc: "Crypto data dashboards" },
             { name: "DeBank", url: "https://debank.com/profile/{cryptoAddress}", badge: "free", fields: ["cryptoAddress"], desc: "DeFi portfolio tracker" }
@@ -1607,7 +1588,7 @@ const toolsDB = {
         tools: [
             { name: "FEC Campaign Finance", url: "https://www.fec.gov/data/receipts/individual-contributions/?contributor_name={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "US campaign contribution search" },
             { name: "OpenSecrets", url: "https://www.opensecrets.org/search?q={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "Money in politics data" },
-            { name: "Lobbying Disclosure", url: "https://lda.senate.gov/system/public/", badge: "free", fields: [], desc: "Federal lobbying database" },
+            { name: "Lobbying Disclosure", url: "https://lda.gov/system/public/", badge: "free", fields: [], desc: "Federal lobbying database" },
             { name: "FARA Database", url: "https://efile.fara.gov/ords/fara/f?p=1381:1", badge: "free", fields: [], desc: "Foreign agent registrations" },
             { name: "USASpending", url: "https://www.usaspending.gov/search/?hash=", badge: "free", fields: ["company"], desc: "Federal contract spending" },
             { name: "SAM.gov", url: "https://sam.gov/search/?keywords={company}", badge: "free", fields: ["company"], desc: "Federal contractor registry" },
@@ -1656,7 +1637,7 @@ const toolsDB = {
             { name: "Haystak", url: "http://haystak5njsmn2hqkewecpaxetahtwhsbsa64jom2k22z5afxhnpxfid.onion/?q={username}", badge: "free", fields: ["username"], desc: "Onion search engine (Tor)" },
             { name: "DarkOwl", url: "https://www.darkowl.com/", badge: "paid", fields: [], desc: "Darknet data platform" },
             { name: "Recorded Future", url: "https://www.recordedfuture.com/", badge: "paid", fields: [], desc: "Threat intelligence platform" },
-            { name: "Flashpoint", url: "https://www.flashpoint-intel.com/", badge: "paid", fields: [], desc: "Business risk intelligence" },
+            { name: "Flashpoint", url: "https://flashpoint.io/", badge: "paid", fields: [], desc: "Business risk intelligence" },
             { name: "Intel471", url: "https://intel471.com/", badge: "paid", fields: [], desc: "Cybercrime intelligence" }
         ]
     },
@@ -1666,7 +1647,7 @@ const toolsDB = {
             { name: "Companies House (UK)", url: "https://find-and-update.company-information.service.gov.uk/search/companies?q={company}", badge: "free", fields: ["company"], desc: "UK company registry" },
             { name: "Canadian Corp (SEDAR+)", url: "https://www.sedarplus.ca/landingpage/", badge: "free", fields: ["company"], desc: "Canadian corporate filings" },
             { name: "Societe.com (FR)", url: "https://www.societe.com/cgi-bin/search?champs={company}", badge: "freemium", fields: ["company"], desc: "French company database" },
-            { name: "Infogreffe (FR)", url: "https://www.infogreffe.fr/recherche-entreprise-dirigeants", badge: "freemium", fields: ["company"], desc: "French business registry" },
+            { name: "Infogreffe (FR)", url: "https://www.infogreffe.fr/", badge: "freemium", fields: ["company"], desc: "French business registry" },
             { name: "Handelsregister (DE)", url: "https://www.handelsregister.de/", badge: "free", fields: ["company"], desc: "German company registry" },
             { name: "Unternehmensregister (DE)", url: "https://www.unternehmensregister.de/", badge: "free", fields: ["company"], desc: "German business portal" },
             { name: "KVK (NL)", url: "https://www.kvk.nl/zoeken/", badge: "free", fields: ["company"], desc: "Dutch chamber of commerce" },
@@ -1675,7 +1656,6 @@ const toolsDB = {
             { name: "ARES (CZ)", url: "https://ares.gov.cz/", badge: "free", fields: ["company"], desc: "Czech business registry" },
             { name: "KRS Online (PL)", url: "https://ekrs.ms.gov.pl/", badge: "free", fields: ["company"], desc: "Polish company registry" },
             { name: "VK (Russia)", url: "https://vk.com/search?c[q]={first}+{last}&c[section]=people", badge: "free", fields: ["firstName", "lastName"], desc: "Russian social network search" },
-            { name: "OK.ru (Russia)", url: "https://ok.ru/search?st.query={first}+{last}&st.cmd=userSearchResults", badge: "free", fields: ["firstName", "lastName"], desc: "Russian social network Odnoklassniki" },
             { name: "Qichacha (CN)", url: "https://www.qcc.com/", badge: "freemium", fields: ["company"], desc: "Chinese business info" },
             { name: "NAVER (KR)", url: "https://search.naver.com/search.naver?query={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "Korean search engine" },
             { name: "DART (KR)", url: "https://dart.fss.or.kr/", badge: "free", fields: ["company"], desc: "Korean company filings" },
@@ -1703,10 +1683,9 @@ const toolsDB = {
             { name: "Mojeek", url: "https://www.mojeek.com/search?q={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "Independent search engine" },
             { name: "Ecosia", url: "https://www.ecosia.org/search?q={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "Eco-friendly search" },
             { name: "Qwant", url: "https://www.qwant.com/?q={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "European privacy search" },
-            { name: "Carrot2", url: "https://search.carrot2.org/#/search/web/{first}+{last}/folders", badge: "free", fields: ["firstName", "lastName"], desc: "Clustered search results" },
             { name: "Million Short", url: "https://millionshort.com/search?keywords={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "Remove top results" },
             { name: "Boardreader", url: "https://boardreader.com/s/{first}+{last}.html", badge: "free", fields: ["firstName", "lastName"], desc: "Forum search engine" },
-            { name: "Marginalia", url: "https://search.marginalia.nu/search?query={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "Non-commercial web search" }
+            { name: "Marginalia", url: "https://marginalia-search.com/search?query={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "Non-commercial web search" }
         ]
     },
     news: {
@@ -1734,8 +1713,7 @@ const toolsDB = {
             { name: "Awesome OSINT", url: "https://github.com/jivoi/awesome-osint", badge: "free", fields: [], desc: "Curated OSINT resources list" },
             { name: "cipher387 Collection", url: "https://github.com/cipher387/osint_stuff_tool_collection", badge: "free", fields: [], desc: "1000+ OSINT tools collection" },
             { name: "OSINT.sh", url: "https://osint.sh/", badge: "free", fields: [], desc: "OSINT tools collection" },
-            { name: "Technisette OSINT", url: "https://technisette.com/p/tools", badge: "free", fields: [], desc: "OSINT tools for journalists" },
-            { name: "Sector035 Links", url: "https://sector035.nl/links", badge: "free", fields: [], desc: "Week in OSINT resources" },
+            { name: "Sector035", url: "https://sector035.nl/", badge: "free", fields: [], desc: "Week in OSINT resources" },
             { name: "Trace Labs OSINT VM", url: "https://www.tracelabs.org/initiatives/osint-vm", badge: "free", fields: [], desc: "Pre-built OSINT virtual machine" },
             { name: "Recon-ng", url: "https://github.com/lanmaster53/recon-ng", badge: "cli", fields: [], desc: "CLI tool: Web reconnaissance framework" },
             { name: "Maltego", url: "https://www.maltego.com/", badge: "freemium", fields: [], desc: "Visual link analysis tool" }
@@ -1820,6 +1798,7 @@ function syncInputs(v) {
     document.getElementById('vin').value = v.vin;
     document.getElementById('cryptoAddress').value = v.cryptoAddress;
 }
+function sourceCount() { return Object.values(toolsDB).reduce((n, c) => n + c.tools.length, 0); }
 function hasFields(t, v) { return !t.fields?.length || t.fields.every(f => v[f]?.length > 0); }
 function esc(s) {
     return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -2172,7 +2151,7 @@ function showAboutModal() {
         <h2 style="margin:0;">SPECTRE</h2>
         <p style="color:var(--text-muted);">Open Source Intelligence Platform</p>
     </div>
-    <p style="color:var(--text-secondary);font-size:0.9rem;">SPECTRE aggregates 500+ OSINT tools for efficient intelligence gathering. Built for researchers, investigators, and security professionals.</p>`, [{text:'Close',action:'closeModal()'}]);
+    <p style="color:var(--text-secondary);font-size:0.9rem;">SPECTRE turns what you know about someone or something into ready-made searches on ${sourceCount()} open-source intelligence sites.</p>`, [{text:'Close',action:'closeModal()'}]);
 }
 function showHelpModal() {
     showModal('Help', `<h3 style="margin-bottom:0.75rem;">Getting Started</h3>
@@ -2263,10 +2242,8 @@ window.addEventListener('hashchange', searchFromLink);
 // ============================================
 document.addEventListener('DOMContentLoaded', () => {
     initTheme();
-    let total = 0;
-    Object.values(toolsDB).forEach(c => total += c.tools?.length || 0);
-    document.getElementById('totalToolCount').textContent = total;
-    document.getElementById('totalCount').textContent = total;
+    document.querySelectorAll('.source-count').forEach(e => e.textContent = sourceCount());
+    document.getElementById('totalCount').textContent = sourceCount();
     if (!searchFromLink()) document.getElementById('mainSearchInput')?.focus();
 });
 </script>

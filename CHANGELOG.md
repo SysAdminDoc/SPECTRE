@@ -15,3 +15,7 @@
 - Open All says how many tabs your browser let through. If it stopped some, you can open the rest one click at a time, or allow pop-ups and open them together.
 - Opening the page no longer contacts Google for fonts, and the sites you open aren't told you came from SPECTRE.
 - A new search link in the same tab starts a fresh search. It used to keep the last person's name next to the new phone number.
+- Removed 18 sources whose sites are gone, handed over or retired, including PeekYou, Corporation Wiki, KnowEm and Clearbit, plus three listed twice.
+- Moved sources open at their new addresses: Lobbying Disclosure, Mozilla Monitor, AirNav Radar, Arkham, Flashpoint, Marginalia, Threads, Emailable and Censys.
+- The page shows how many sources it really has.
+- About, Settings and the theme menu on the start page can be clicked again. The search block sat on top of them.
