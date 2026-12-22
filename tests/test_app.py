@@ -141,6 +141,60 @@ def test_an_empty_search_stays_put_and_says_why(app, how):
     assert not a.page.locator("#resultsPage").is_visible()
 
 
+# Open All
+
+
+@pytest.fixture(scope="session")
+def blocking_browser(playwright):
+    # Playwright turns the popup blocker off, and the small headless build has none, so ask for the full one.
+    b = playwright.chromium.launch(channel="chromium", headless=True, ignore_default_args=["--disable-popup-blocking"])
+    yield b
+    b.close()
+
+
+def test_open_all_counts_blocked_tabs_and_opens_the_rest_one_per_click(blocking_browser):
+    a = App(blocking_browser)
+    try:
+        a.search(qPhone="3055550142")
+        total = len(a.urls())
+        a.page.get_by_role("button", name="Open All").click()
+        a.settle()
+        assert len(a.context.pages) - 1 == 1
+        notice = a.page.locator("#openNotice")
+        assert f"Opened 1 of {total}" in notice.inner_text()
+        assert "allow pop-ups" in notice.inner_text().lower()
+        for opened in (2, 3):
+            a.page.get_by_role("button", name="Open next").click()
+            a.settle()
+            assert len(a.context.pages) - 1 == opened
+            assert f"Opened {opened} of {total}" in notice.inner_text()
+        assert len({p.url for p in a.context.pages}) == 4
+    finally:
+        a.context.close()
+
+
+def test_open_all_opens_everything_when_popups_are_allowed(app):
+    a = app().search(qPhone="3055550142")
+    a.page.get_by_role("button", name="Open All").click()
+    a.settle()
+    tabs = a.context.pages[1:]
+    assert sorted(t.url.rstrip("/") for t in tabs) == sorted(u.rstrip("/") for u in a.urls().values())
+    assert all(t.evaluate("window.opener") is None for t in tabs)
+    assert not a.page.locator("#openNotice").is_visible()
+
+
+def test_the_open_all_notice_goes_away_with_the_search_it_was_about(blocking_browser):
+    a = App(blocking_browser)
+    try:
+        a.search(qPhone="3055550142")
+        a.page.get_by_role("button", name="Open All").click()
+        assert a.page.locator("#openNotice").is_visible()
+        a.search(phone="", username="dana_w")
+        assert not a.page.locator("#openNotice").is_visible()
+    finally:
+        a.context.close()
+
+
 # Building addresses
 
 

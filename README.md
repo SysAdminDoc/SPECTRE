@@ -44,7 +44,7 @@ Cross-reference an email address against breach databases (HaveIBeenPwned), soci
 - **WHOIS:** domain registration and ownership data
 
 ### Open Everything at Once
-Open All sends every generated search to its own tab, which saves a lot of copying and pasting.
+Open All sends every generated search to its own tab. Browsers only let a page open one tab per click until you allow pop-ups for it, so the first time you'll see how many opened, how to allow the rest, and an Open next button that goes through them one at a time.
 
 ### Themes
 Dark, Light and Hacker (green terminal).

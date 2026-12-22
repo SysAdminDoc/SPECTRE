@@ -763,6 +763,16 @@ body.results-mode { overflow: hidden; height: 100vh; }
     flex-direction: column;
     gap: 0.5rem;
 }
+.open-notice {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem;
+    margin-bottom: 1rem; padding: 0.875rem 1rem; font-size: 0.875rem;
+    background: var(--bg-elevated); border: 1px solid var(--accent-primary); border-radius: 8px;
+}
+.open-notice[hidden] { display: none; }
+.open-notice > div:first-child { flex: 1 1 20rem; }
+.open-notice p { margin-top: 0.25rem; color: var(--text-secondary); }
+.open-notice-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
 .toast {
     background: var(--bg-elevated);
     border: 1px solid var(--border-default);
@@ -1104,6 +1114,17 @@ body.results-mode { overflow: hidden; height: 100vh; }
 
     <div class="main-wrapper">
         <main class="main-content" id="mainContent">
+            <div class="open-notice" id="openNotice" role="status" hidden>
+                <div>
+                    <strong id="openCount"></strong>
+                    <p>Your browser stopped the rest, because it lets a page open one tab per click. To open them all at once, use the blocked pop-up icon in the address bar to allow pop-ups for this page, then click Open the rest. Or go through them one at a time.</p>
+                </div>
+                <div class="open-notice-actions">
+                    <button class="btn btn-sm btn-primary" id="openNextButton" onclick="openNext()"></button>
+                    <button class="btn btn-sm" onclick="openRest()">Open the rest</button>
+                    <button class="btn btn-sm" onclick="setWaiting([])">Dismiss</button>
+                </div>
+            </div>
             <div class="results-grid" id="resultsGrid"></div>
             <div class="empty-state" id="emptyState">
                 <div class="empty-icon">🔎</div>
@@ -1127,7 +1148,7 @@ const state = {
     badgeFilter: 'free',
     searchTerm: '',
     selectedCategory: 'all',
-    generatedLinks: []
+    generatedLinks: [], waiting: []
 };
 
 // ============================================
@@ -1904,6 +1925,7 @@ function renderResults(v, mode) {
     grid.innerHTML = '';
     document.getElementById('emptyState').style.display = 'none';
     state.generatedLinks = [];
+    setWaiting([]);
     let totalActive = 0, totalTools = 0;
     
     // Get relevant categories based on input
@@ -1968,8 +1990,9 @@ function renderResults(v, mode) {
     document.getElementById('activeCount').textContent = totalActive;
     document.getElementById('totalCount').textContent = totalTools;
     if (mode === 'lucky' && state.generatedLinks.length > 0) {
-        window.open(state.generatedLinks[0].url, '_blank');
-        toast(`Opening ${state.generatedLinks[0].name}`, 'success');
+        const first = state.generatedLinks[0];
+        if (openTab(first.url)) toast(`Opened ${first.name}`, 'success');
+        else toast(`Your browser blocked the new tab. Click ${first.name} in the list to open it.`, 'warning');
     }
 }
 
@@ -1978,11 +2001,36 @@ function renderResults(v, mode) {
 // ============================================
 function toggleCat(h) { h.closest('.category-card').classList.toggle('collapsed'); }
 function copyUrl(u) { navigator.clipboard.writeText(u); toast('URL copied', 'success'); }
+// Returns false when the browser blocked the tab. Passing noopener would hide that, since window.open then always
+// returns null, so the link back to this page is cut on the new tab instead.
+function openTab(url) {
+    const w = window.open(url, '_blank');
+    if (w) w.opener = null;
+    return !!w;
+}
+let openTotal = 0;
 function openAllLinks() {
-    const links = state.generatedLinks;
-    if (!links.length) { toast('No links to open', 'warning'); return; }
-    links.forEach((l, i) => setTimeout(() => window.open(l.url, '_blank'), i * 200));
-    toast(`Opening ${links.length} links...`, 'info');
+    if (!state.generatedLinks.length) { toast('No links to open', 'warning'); return; }
+    openTotal = state.generatedLinks.length;
+    state.waiting = [...state.generatedLinks];
+    openRest();
+}
+function openRest() {
+    // The first blocked tab means the rest would be blocked too.
+    const blocked = state.waiting.findIndex(l => !openTab(l.url));
+    setWaiting(blocked < 0 ? [] : state.waiting.slice(blocked));
+    if (blocked < 0) toast(`Opened ${openTotal} links`, 'success');
+}
+function openNext() {
+    if (openTab(state.waiting[0].url)) setWaiting(state.waiting.slice(1));
+    else toast(`Your browser blocked ${state.waiting[0].name} too. Click its name in the list to open it.`, 'warning');
+}
+function setWaiting(links) {
+    state.waiting = links;
+    document.getElementById('openNotice').hidden = !links.length;
+    if (!links.length) return;
+    document.getElementById('openCount').textContent = `Opened ${openTotal - links.length} of ${openTotal}`;
+    document.getElementById('openNextButton').textContent = `Open next: ${links[0].name}`;
 }
 function copyAllLinks() {
     navigator.clipboard.writeText(state.generatedLinks.map(l => `${l.name}: ${l.url}`).join('\n'));
@@ -1993,6 +2041,7 @@ function collapseAll() { document.querySelectorAll('.category-card').forEach(c =
 function clearAll() {
     document.querySelectorAll('input').forEach(i => { if (!['country','qCountry'].includes(i.id)) i.value = ''; });
     state.generatedLinks = [];
+    setWaiting([]);
     document.getElementById('resultsGrid').innerHTML = '';
     document.getElementById('emptyState').style.display = '';
     document.getElementById('activeCount').textContent = '0';
