@@ -67,7 +67,17 @@ https://sysadmindoc.github.io/SPECTRE/#phone=3055550142
 https://sysadmindoc.github.io/SPECTRE/#first=Dana&last=Whitfield&state=FL
 ```
 
-It takes `phone`, `email`, `username`, `first`, `last`, `city`, `state` and `domain`. Browsers never send the part after `#` to the server, so a search passed this way stays on your computer like one you typed.
+It takes `first`, `last`, `username`, `email`, `phone`, `city`, `state`, `zip`, `street`, `country`, `company`, `domain`, `ip`, `image`, `vin`, `plate` and `crypto`. Use `q` if you don't know what you've got, and SPECTRE works it out the way the main box does. Browsers never send the part after `#` to the server, so a search passed this way stays on your computer like one you typed.
+
+**Copy link to this search** on the results page makes one of these for you.
+
+`q` also lets you search from the address bar. In Chrome or Edge, add a site search in the browser's search engine settings with this address and a shortcut like `osint`. In Firefox, bookmark it and give the bookmark a keyword.
+
+```
+https://sysadmindoc.github.io/SPECTRE/#q=%s
+```
+
+Then type `osint`, a space, and whatever you're looking up.
 
 ## Technical
 

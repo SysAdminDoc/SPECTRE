@@ -45,3 +45,5 @@
 - Handles with an @, defanged addresses and whole links are cleaned up for sources you paste into too. A phone extension stays out of the number.
 - Reloading the page or coming back to it starts clean, instead of leaving old text in boxes the search no longer used.
 - When nothing matches, the message only points at your filters if they're the reason.
+- Copy link to this search makes a link that fills in and runs the search you're looking at. The address bar stays as it was, so your searches don't pile up in the browser history.
+- Links take every field now, including IP, company, street, ZIP, image, VIN, plate and crypto address. `#q=` reads anything the way the main box does, so you can search SPECTRE from the address bar.

@@ -1063,6 +1063,7 @@ button { font: inherit; color: inherit; }
         <div class="controls-section">
             <button class="btn btn-sm" onclick="openAllLinks()"><span aria-hidden="true">🚀</span> Open All</button>
             <button class="btn btn-sm" onclick="copyAllLinks()"><span aria-hidden="true">📋</span> Copy</button>
+            <button class="btn btn-sm" onclick="copySearchLink()"><span aria-hidden="true">🔗</span> Copy link to this search</button>
             <div class="dropdown" id="exportDropdown">
                 <button class="btn btn-sm" aria-expanded="false" aria-controls="exportMenu" onclick="toggleDropdown('exportDropdown')"><span aria-hidden="true">💾</span> Export</button>
                 <div class="dropdown-menu right" id="exportMenu">
@@ -1753,23 +1754,23 @@ function showResults() {
 // ============================================
 // Every search field, by the id of its input on the results page. `start` is its twin on the start page.
 const FIELDS = {
-    firstName: { start: 'qFirst', label: 'First name' },
-    lastName: { start: 'qLast', label: 'Last name' },
-    username: { start: 'qUsername', label: 'Username' },
-    email: { start: 'qEmail', label: 'Email' },
-    phone: { start: 'qPhone', label: 'Phone' },
-    city: { start: 'qCity', label: 'City' },
-    state: { start: 'qState', label: 'State' },
-    domain: { start: 'qDomain', label: 'Domain' },
-    ip: { start: 'qIP', label: 'IP address' },
-    company: { start: 'qCompany', label: 'Company' },
-    streetAddress: { start: 'qStreet', label: 'Street' },
-    zip: { start: 'qZip', label: 'ZIP' },
-    country: { start: 'qCountry', label: 'Country' },
-    imageUrl: { start: 'qImageUrl', label: 'Image URL' },
-    vin: { start: 'qVIN', label: 'VIN' },
-    licensePlate: { start: 'qPlate', label: 'License plate' },
-    cryptoAddress: { start: 'qCrypto', label: 'Crypto address' }
+    firstName: { start: 'qFirst', link: 'first', label: 'First name' },
+    lastName: { start: 'qLast', link: 'last', label: 'Last name' },
+    username: { start: 'qUsername', link: 'username', label: 'Username' },
+    email: { start: 'qEmail', link: 'email', label: 'Email' },
+    phone: { start: 'qPhone', link: 'phone', label: 'Phone' },
+    city: { start: 'qCity', link: 'city', label: 'City' },
+    state: { start: 'qState', link: 'state', label: 'State' },
+    domain: { start: 'qDomain', link: 'domain', label: 'Domain' },
+    ip: { start: 'qIP', link: 'ip', label: 'IP address' },
+    company: { start: 'qCompany', link: 'company', label: 'Company' },
+    streetAddress: { start: 'qStreet', link: 'street', label: 'Street' },
+    zip: { start: 'qZip', link: 'zip', label: 'ZIP' },
+    country: { start: 'qCountry', link: 'country', label: 'Country' },
+    imageUrl: { start: 'qImageUrl', link: 'image', label: 'Image URL' },
+    vin: { start: 'qVIN', link: 'vin', label: 'VIN' },
+    licensePlate: { start: 'qPlate', link: 'plate', label: 'License plate' },
+    cryptoAddress: { start: 'qCrypto', link: 'crypto', label: 'Crypto address' }
 };
 // What's typed on the page that's showing, as typed.
 function readFields() {
@@ -1821,10 +1822,10 @@ function editSearch(on) {
     document.getElementById('editSearch').setAttribute('aria-expanded', on);
 }
 // Each page has its own inputs. Copy what's typed on the one showing to the other, before switching.
-function syncInputs() {
+function syncInputs(from = state.mode) {
     Object.entries(FIELDS).forEach(([key, field]) => {
         const start = document.getElementById(field.start), results = document.getElementById(key);
-        if (state.mode === 'landing') results.value = start.value;
+        if (from === 'landing') results.value = start.value;
         else start.value = results.value;
     });
     validateInputs();
@@ -2383,25 +2384,28 @@ document.querySelectorAll('.input-pill input, .quick-field input, .adv-input inp
 // SEARCH FROM A LINK
 // ============================================
 // index.html#phone=3055550142 fills in the search and runs it, as other apps link here. Several fields work
-// together (#first=Dana&last=Whitfield&state=FL). It rides after the #, which a browser never sends to a server,
-// so the search stays on this computer like one typed in.
-const LINK_FIELDS = {
-    phone: ['qPhone', 'phone'], email: ['qEmail', 'email'], username: ['qUsername', 'username'],
-    first: ['qFirst', 'firstName'], last: ['qLast', 'lastName'], city: ['qCity', 'city'],
-    state: ['qState', 'state'], domain: ['qDomain', 'domain']
-};
+// together (#first=Dana&last=Whitfield&state=FL), and q is read like the main box (#q=dana@example.com). It all
+// rides after the #, which a browser never sends to a server, so the search stays on this computer like one typed in.
 function searchFromLink() {
     const params = new URLSearchParams(location.hash.slice(1));
-    const found = Object.keys(LINK_FIELDS).filter(key => params.get(key)?.trim());
-    if (!found.length) return false;
+    // Nobody types anything near this long. Counted in whole characters, so the cut can't land inside an emoji.
+    const given = name => [...(params.get(name) || '').trim()].slice(0, 2000).join('');
+    const found = Object.values(FIELDS).filter(field => given(field.link)), text = given('q');
+    if (!found.length && !text) return false;
     resetSearch();
-    found.forEach(key => {
-        const value = [...params.get(key).trim()].slice(0, 200).join('');
-        LINK_FIELDS[key].forEach(id => document.getElementById(id).value = value);
-    });
-    validateInputs();
+    document.getElementById('mainSearchInput').value = text;
+    readMainBox();
+    found.forEach(field => document.getElementById(field.start).value = given(field.link));
+    syncInputs('landing');
     runSearch();
     return true;
+}
+// The address bar keeps its old address, so searches don't pile up in the browser's history.
+function copySearchLink() {
+    if (!state.typed) { toast('Search for something first', 'warning'); return; }
+    const params = new URLSearchParams(Object.entries(FIELDS).filter(([key]) => state.typed[key]).map(([key, field]) => [field.link, state.typed[key]]));
+    copyText(`${location.href.split('#')[0]}#${params}`, location.protocol === 'file:'
+        ? 'Link copied. It opens this file, so it only works on this computer.' : 'Copied a link to this search');
 }
 window.addEventListener('hashchange', searchFromLink);
 

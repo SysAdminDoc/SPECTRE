@@ -401,6 +401,53 @@ def test_a_link_with_no_known_field_changes_nothing(app):
     assert a.urls() == before
 
 
+EVERY_FIELD = {
+    "qFirst": "Dana", "qLast": "de la Cruz & Söhne", "qUsername": "@dana_w", "qEmail": "dana+x@example.com", "qPhone": "+1 305 555 0142",
+    "qCity": "São Paulo", "qState": "FL", "qDomain": "example.com", "qIP": "2001:db8::1", "qCompany": "A=B #1 100%", "qStreet": "1 Main St",
+    "qZip": "33952", "qCountry": "CA", "qImageUrl": "https://example.com/a.jpg?x=1&y=" + "z" * 400, "qVIN": "1HGBH41JXMN109186",
+    "qPlate": "ABC 123", "qCrypto": "0x" + "ab" * 20,
+}
+
+
+def test_a_copied_link_recreates_the_search(app):
+    a = app().search(**EVERY_FIELD)
+    a.page.get_by_role("button", name="Copy link to this search").click()
+    assert any("only works on this computer" in t for t in a.toasts())
+    link = a.page.evaluate("navigator.clipboard.readText()")
+    b = app(url=link)
+    assert b.page.evaluate("state.typed") == a.page.evaluate("state.typed")
+    assert b.urls() == a.urls()
+    assert a.page.url == URL
+    assert a.page.evaluate("history.length") == app().page.evaluate("history.length")
+
+
+def test_there_is_no_link_to_copy_before_a_search(app):
+    a = app()
+    a.page.evaluate("showResults(); navigator.clipboard.writeText('untouched')")
+    a.page.get_by_role("button", name="Copy link to this search").click()
+    assert any("Search for something first" in t for t in a.toasts())
+    assert a.page.evaluate("navigator.clipboard.readText()") == "untouched"
+
+
+@pytest.mark.parametrize(
+    "link, fields",
+    [
+        ("#q=dana%40example.com", {"email": "dana@example.com"}),
+        ("#q=John%20Smith", {"firstName": "John", "lastName": "Smith"}),
+        ("#q=John+Smith&state=FL", {"firstName": "John", "lastName": "Smith", "state": "FL"}),
+        ("#q=8.8.8.8", {"ip": "8.8.8.8"}),
+        ("#ip=8.8.8.8", {"ip": "8.8.8.8"}),
+        ("#image=https%3A%2F%2Fexample.com%2Fa.jpg", {"imageUrl": "https://example.com/a.jpg"}),
+        ("#plate=ABC123&vin=1HGBH41JXMN109186", {"licensePlate": "ABC123", "vin": "1HGBH41JXMN109186"}),
+    ],
+)
+def test_links_take_any_field_or_just_q(app, link, fields):
+    a = app(url=URL + link)
+    a.settle()
+    assert {k: v for k, v in a.page.evaluate("state.typed").items() if v and k != "country"} == fields
+    assert a.urls()
+
+
 # What the results page shows
 
 
