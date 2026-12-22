@@ -96,6 +96,51 @@ def test_the_hijacked_breach_checker_is_gone(app):
     assert "haveibeensold" not in INDEX.read_text(encoding="utf-8").lower()
 
 
+# Starting a search
+
+
+def start_from_main_box(a, text, how):
+    a.page.locator("#mainSearchInput").fill(text)
+    if how == "Enter":
+        a.page.locator("#mainSearchInput").press("Enter")
+    else:
+        a.page.get_by_role("button", name=how).click()
+    a.settle()
+
+
+def test_enter_search_and_lucky_all_read_the_main_box(app):
+    results = {}
+    for how in ("Enter", "Search OSINT", "I'm Feeling Lucky"):
+        a = app()
+        start_from_main_box(a, "John Smith", how)
+        results[how] = a.urls()
+    assert results["Enter"]["FastPeopleSearch"].endswith("/name/john-smith")
+    assert results["Enter"] == results["Search OSINT"] == results["I'm Feeling Lucky"]
+
+
+def test_new_text_in_the_main_box_replaces_what_the_old_text_filled_in(app):
+    a = app()
+    a.page.locator("#mainSearchInput").fill("dana@example.com")
+    a.page.locator("#mainSearchInput").fill("John Smith")
+    assert a.page.input_value("#qEmail") == ""
+    assert a.page.input_value("#qFirst") == "John"
+    # A field corrected by hand wins over the box it was filled from.
+    a.page.locator("#qFirst").fill("Jane")
+    a.page.get_by_role("button", name="Search OSINT").click()
+    a.settle()
+    assert a.urls()["FastPeopleSearch"].endswith("/name/jane-smith")
+
+
+@pytest.mark.parametrize("how", ["Enter", "Search OSINT", "I'm Feeling Lucky"])
+def test_an_empty_search_stays_put_and_says_why(app, how):
+    a = app()
+    assert a.page.input_value("#qCountry") == "US"
+    start_from_main_box(a, "  ", how)
+    assert any("Enter at least one parameter" in t for t in a.toasts())
+    assert a.page.locator("#landingPage").is_visible()
+    assert not a.page.locator("#resultsPage").is_visible()
+
+
 # Building addresses
 
 

@@ -1890,10 +1890,11 @@ function getRelevantCategories(v) {
 // ============================================
 // SEARCH
 // ============================================
+// Country is always filled in, so it doesn't count as something to search for.
+function hasInput(v) { return Object.entries(v).some(([k, val]) => k !== 'country' && val.length > 0); }
 function runSearch(mode = 'normal') {
     const v = getInputValues();
-    const has = Object.entries(v).some(([k, val]) => !['first','last','First','Last','phoneClean','phoneDash'].includes(k) && val?.length > 0);
-    if (!has) { toast('Enter at least one parameter', 'error'); return; }
+    if (!hasInput(v)) { toast('Enter at least one parameter', 'error'); return; }
     syncInputs(v);
     showResults();
     setTimeout(() => renderResults(v, mode), 300);
@@ -2011,8 +2012,7 @@ function setFilter(f) {
         state.badgeFilter = f;
         // Re-render results with new badge filter
         const v = getInputValues();
-        const has = Object.entries(v).some(([k, val]) => !['first','last','First','Last','phoneClean','phoneDash'].includes(k) && val?.length > 0);
-        if (has) renderResults(v, 'normal');
+        if (hasInput(v)) renderResults(v, 'normal');
         return;
     }
     
@@ -2154,21 +2154,26 @@ document.addEventListener('keydown', e => {
 // ============================================
 // MAIN SEARCH INPUT
 // ============================================
-document.getElementById('mainSearchInput')?.addEventListener('keypress', e => {
-    if (e.key === 'Enter') {
-        const v = e.target.value.trim();
-        if (v.includes('@')) document.getElementById('qEmail').value = v;
-        else if (v.match(/^\d{10,}$/)) document.getElementById('qPhone').value = v;
-        else if (v.match(/^[a-z0-9_]+$/i) && !v.includes(' ')) document.getElementById('qUsername').value = v;
-        else if (v.includes('.') && !v.includes(' ')) document.getElementById('qDomain').value = v;
-        else {
-            const p = v.split(/\s+/);
-            document.getElementById('qFirst').value = p[0] || '';
-            document.getElementById('qLast').value = p.slice(1).join(' ') || '';
-        }
-        runSearch();
+// What's typed here fills in the fields below as you go, replacing whatever the previous text filled in.
+let boxFields = [];
+function readMainBox() {
+    const v = document.getElementById('mainSearchInput').value.trim();
+    boxFields.forEach(id => document.getElementById(id).value = '');
+    let found = {};
+    if (v.includes('@')) found = { qEmail: v };
+    else if (/^\d{10,}$/.test(v)) found = { qPhone: v };
+    else if (/^[a-z0-9_]+$/i.test(v)) found = { qUsername: v };
+    else if (v.includes('.') && !v.includes(' ')) found = { qDomain: v };
+    else if (v) {
+        const p = v.split(/\s+/);
+        found = { qFirst: p[0], qLast: p.slice(1).join(' ') };
     }
-});
+    Object.entries(found).forEach(([id, value]) => document.getElementById(id).value = value);
+    boxFields = Object.keys(found);
+    validateInputs();
+}
+document.getElementById('mainSearchInput').addEventListener('input', readMainBox);
+document.getElementById('mainSearchInput').addEventListener('keypress', e => { if (e.key === 'Enter') runSearch(); });
 document.querySelectorAll('.input-pill input, .quick-field input, .adv-input input').forEach(i => {
     i.addEventListener('input', validateInputs);
     i.addEventListener('keypress', e => { if (e.key === 'Enter') runSearch(); });

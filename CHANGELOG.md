@@ -10,3 +10,5 @@
 - HaveIBeenSold is gone from the breach checks. Its address had been taken over by a gambling site.
 - Searches with `&`, `#`, `+`, accents or spaces reach each site exactly as you typed them. Names with a space, like "de la Cruz", work on the people search sites that put the name in the address.
 - ImgOps opens with the image filled in. The old address always gave a 404.
+- The Search and I'm Feeling Lucky buttons use what's typed in the main box. Before, only Enter did.
+- An empty search shows a message and stays where it is.
