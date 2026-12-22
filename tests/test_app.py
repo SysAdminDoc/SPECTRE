@@ -228,6 +228,41 @@ def test_a_link_with_no_known_field_changes_nothing(app):
     assert a.urls() == before
 
 
+# When the browser blocks storage or the clipboard
+
+
+def test_the_page_works_with_storage_blocked(app):
+    block = "Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('denied', 'SecurityError'); } });"
+    a = app(url=URL + "#phone=3055550142", init=block)
+    a.settle()
+    assert a.page.locator("html").get_attribute("data-theme") == "dark"
+    assert "USPhonebook Phone" in a.urls()
+    a.page.locator("#themeSelectResults").select_option("light")
+    a.page.evaluate("showSettingsModal()")
+    assert a.page.locator("html").get_attribute("data-theme") == "light"
+    assert a.page.input_value("#setTheme") == "light"
+    assert a.errors == []
+
+
+def test_copy_puts_the_links_on_the_clipboard(app):
+    a = app().search(qPhone="3055550142")
+    a.page.get_by_role("button", name="Copy", exact=False).filter(has_text="Copy").first.click()
+    a.settle()
+    assert "https://www.usphonebook.com/305-555-0142" in a.page.evaluate("navigator.clipboard.readText()")
+    assert any("Copied" in t for t in a.toasts())
+
+
+def test_a_refused_copy_says_so_and_shows_the_text(app):
+    a = app(permissions=[], init="navigator.clipboard.writeText = () => Promise.reject(new DOMException('no', 'NotAllowedError'));")
+    a.search(qPhone="3055550142")
+    a.page.evaluate("copyAllLinks()")
+    a.settle()
+    assert any("blocked" in t for t in a.toasts())
+    assert not any("Copied" in t for t in a.toasts())
+    assert "https://www.usphonebook.com/305-555-0142" in a.page.evaluate("getSelection().toString()")
+    assert a.errors == []
+
+
 # Fields on both pages
 
 EVERY_FIELD = {

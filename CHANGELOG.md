@@ -24,3 +24,5 @@
 - Everything you type is still there when you go from the start page to the results and back, image addresses and plates included. License plate has a box on the start page too.
 - ZIP code does something: it narrows TruePeopleSearch and the map searches, and a map search needs only a street address.
 - The Sidebar button, which did nothing but throw an error, is gone.
+- A browser that blocks storage no longer stops the page from loading or running a linked search.
+- If your browser refuses a copy, SPECTRE says so and shows the text for you to copy. It used to say it worked.

@@ -1673,15 +1673,21 @@ const toolsDB = {
 // ============================================
 // THEME
 // ============================================
+// Reading or writing localStorage throws when the browser blocks it for this page, and the page works without it.
+function loadSetting(key) {
+    try { return localStorage.getItem(key); } catch { return null; }
+}
+function saveSetting(key, value) {
+    try { localStorage.setItem(key, value); return true; } catch { return false; }
+}
 function setTheme(t) {
     document.documentElement.setAttribute('data-theme', t);
-    localStorage.setItem('spectre-theme', t);
+    saveSetting('spectre-theme', t);
     document.getElementById('themeSelectLanding').value = t;
     document.getElementById('themeSelectResults').value = t;
 }
 function initTheme() {
-    const t = localStorage.getItem('spectre-theme') || 'dark';
-    setTheme(t);
+    setTheme(loadSetting('spectre-theme') || 'dark');
 }
 
 // ============================================
@@ -1926,7 +1932,19 @@ function renderResults(v, mode) {
 // TOOL ACTIONS
 // ============================================
 function toggleCat(h) { h.closest('.category-card').classList.toggle('collapsed'); }
-function copyUrl(u) { navigator.clipboard.writeText(u); toast('URL copied', 'success'); }
+async function copyText(text, done) {
+    try {
+        await navigator.clipboard.writeText(text);
+        toast(done, 'success');
+    } catch {
+        showModal('Copy it yourself', `<p style="margin-bottom:0.75rem;">Your browser didn't let this page copy. Select the text below and copy it.</p>
+            <textarea class="form-input" id="copyFallback" rows="6" readonly aria-label="Text to copy">${esc(text)}</textarea>`,
+            [{ text: 'Close', action: 'closeModal()' }]);
+        document.getElementById('copyFallback').select();
+        toast('Copying was blocked', 'error');
+    }
+}
+function copyUrl(u) { copyText(u, 'URL copied'); }
 // Returns false when the browser blocked the tab. Passing noopener would hide that, since window.open then always
 // returns null, so the link back to this page is cut on the new tab instead.
 function openTab(url) {
@@ -1959,8 +1977,8 @@ function setWaiting(links) {
     document.getElementById('openNextButton').textContent = `Open next: ${links[0].name}`;
 }
 function copyAllLinks() {
-    navigator.clipboard.writeText(state.generatedLinks.map(l => `${l.name}: ${l.url}`).join('\n'));
-    toast(`Copied ${state.generatedLinks.length} links`, 'success');
+    if (!state.generatedLinks.length) { toast('No links to copy', 'warning'); return; }
+    copyText(state.generatedLinks.map(l => `${l.name}: ${l.url}`).join('\n'), `Copied ${state.generatedLinks.length} links`);
 }
 function expandAll() { document.querySelectorAll('.category-card').forEach(c => c.classList.remove('collapsed')); }
 function collapseAll() { document.querySelectorAll('.category-card').forEach(c => c.classList.add('collapsed')); }
@@ -2091,7 +2109,7 @@ function showSettingsModal() {
         <select class="form-input" id="setTheme" onchange="setTheme(this.value)">
             <option value="dark">🌙 Dark</option><option value="light">☀️ Light</option><option value="hacker">💻 Hacker</option>
         </select></div>`, [{text:'Close',action:'closeModal()'}]);
-    document.getElementById('setTheme').value = localStorage.getItem('spectre-theme') || 'dark';
+    document.getElementById('setTheme').value = document.documentElement.getAttribute('data-theme');
 }
 function showAboutModal() {
     showModal('About SPECTRE', `<div style="text-align:center;margin-bottom:1rem;">
