@@ -20,18 +20,20 @@
     --border-emphasis: #45494f;
     --border-active: #3b82f6;
     --text-primary: #f0f2f4;
-    --text-secondary: #9ca3af;
-    --text-muted: #6b7280;
-    --text-subtle: #4b5563;
-    --accent-primary: #3b82f6;
-    --accent-secondary: #8b5cf6;
-    --accent-green: #10b981;
-    --accent-amber: #f59e0b;
-    --accent-red: #ef4444;
-    --accent-cyan: #06b6d4;
+    --text-secondary: #b3bac5;
+    --text-muted: #9ba3b0;
+    --text-subtle: #8d95a3;
+    --accent-primary: #60a5fa;
+    --accent-secondary: #a78bfa;
+    --accent-green: #34d399;
+    --accent-amber: #fbbf24;
+    --accent-red: #f87171;
+    --accent-cyan: #22d3ee;
     --glow-primary: rgba(59, 130, 246, 0.12);
     --glow-green: rgba(16, 185, 129, 0.12);
-    --gradient-primary: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+    --gradient-primary: linear-gradient(135deg, #3b82f6 0%, #9b72f8 100%);
+    --gradient-button: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+    --on-button: #ffffff;
     --gradient-glow: radial-gradient(ellipse at center, rgba(59,130,246,0.08) 0%, transparent 70%);
     --shadow-md: 0 4px 20px rgba(0,0,0,0.4);
     --shadow-lg: 0 8px 40px rgba(0,0,0,0.5);
@@ -43,16 +45,19 @@
     --bg-tertiary: #e2e8f0; --bg-card: #ffffff; --bg-elevated: #ffffff;
     --bg-hover: #f1f5f9; --border-subtle: #e2e8f0; --border-default: #cbd5e1;
     --border-emphasis: #94a3b8; --text-primary: #0f172a; --text-secondary: #475569;
-    --text-muted: #64748b; --accent-primary: #2563eb; --glow-primary: rgba(37,99,235,0.1);
+    --text-muted: #4f5d70; --text-subtle: #566375; --accent-primary: #1d4ed8; --glow-primary: rgba(37,99,235,0.1);
+    --accent-secondary: #6d28d9; --accent-green: #065f46; --accent-amber: #854d0e; --accent-red: #b91c1c; --accent-cyan: #155e75;
+    --gradient-primary: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
     --shadow-md: 0 4px 20px rgba(0,0,0,0.08); --shadow-lg: 0 8px 40px rgba(0,0,0,0.1);
 }
 [data-theme="hacker"] {
     --bg-void: #000000; --bg-primary: #050505; --bg-secondary: #0a0a0a;
     --bg-tertiary: #0f0f0f; --bg-card: #111111; --bg-elevated: #161616;
     --border-subtle: #0d1f0d; --border-default: #1a3d1a; --border-active: #22c55e;
-    --text-primary: #22c55e; --text-secondary: #16a34a; --text-muted: #15803d;
-    --accent-primary: #22c55e; --accent-secondary: #4ade80; --glow-primary: rgba(34,197,94,0.15);
+    --bg-hover: #1c211c; --text-primary: #4ade80; --text-secondary: #34c76a; --text-muted: #2bb25c; --text-subtle: #27a152;
+    --accent-primary: #4ade80; --accent-secondary: #4ade80; --glow-primary: rgba(34,197,94,0.15);
     --gradient-primary: linear-gradient(135deg, #22c55e 0%, #4ade80 100%);
+    --gradient-button: var(--gradient-primary); --on-button: #03140a;
 }
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html { height: 100%; }
@@ -71,6 +76,7 @@ body.results-mode { overflow: hidden; height: 100vh; }
 .hidden, [hidden] { display: none !important; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 button { font: inherit; color: inherit; }
+.icon { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 :focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
 /* These sit in a box that draws the ring around the label and the field together. */
 .search-input:focus-visible, .quick-field input:focus-visible, .input-pill input:focus-visible { outline: none; }
@@ -214,7 +220,7 @@ button { font: inherit; color: inherit; }
 .quick-field:focus-within { border-color: var(--accent-primary); background: var(--bg-secondary); }
 .quick-field.has-value { border-color: var(--accent-green); }
 .quick-field label {
-    font-size: 0.65rem;
+    font-size: 0.75rem;
     color: var(--text-muted);
     text-transform: uppercase;
     letter-spacing: 0.5px;
@@ -251,17 +257,15 @@ button { font: inherit; color: inherit; }
 .btn:hover { background: var(--bg-hover); border-color: var(--border-emphasis); color: var(--text-primary); }
 .btn:active { transform: scale(0.98); }
 .btn-primary {
-    background: var(--gradient-primary);
+    background: var(--gradient-button);
     border: none;
-    color: white;
+    color: var(--on-button);
     font-weight: 600;
     padding: 0.8rem 2.5rem;
 }
-.btn-primary:hover { opacity: 0.9; box-shadow: var(--shadow-md); color: white; }
+.btn-primary:hover { opacity: 0.9; box-shadow: var(--shadow-md); color: var(--on-button); }
 .btn-sm { font-size: 0.75rem; padding: 0.45rem 0.85rem; }
-.btn-xs { font-size: 0.65rem; padding: 0.3rem 0.6rem; }
 .btn-icon { padding: 0.5rem; min-width: 36px; justify-content: center; }
-.btn-ghost { background: transparent; border-color: transparent; }
 .search-buttons { display: flex; gap: 0.75rem; justify-content: center; margin-bottom: 1.5rem; }
 
 /* Advanced Toggle */
@@ -299,7 +303,7 @@ button { font: inherit; color: inherit; }
 }
 .adv-input { display: flex; flex-direction: column; gap: 0.35rem; }
 .adv-input label {
-    font-size: 0.65rem;
+    font-size: 0.75rem;
     color: var(--text-muted);
     text-transform: uppercase;
     letter-spacing: 0.5px;
@@ -447,7 +451,7 @@ button { font: inherit; color: inherit; }
 .input-pill:focus-within { border-color: var(--accent-primary); box-shadow: 0 0 0 2px var(--glow-primary); }
 .input-pill.has-value { border-color: var(--accent-green); }
 .input-pill label {
-    font-size: 0.55rem;
+    font-size: 0.75rem;
     color: var(--text-muted);
     text-transform: uppercase;
     letter-spacing: 0.3px;
@@ -501,6 +505,7 @@ button { font: inherit; color: inherit; }
     color: var(--text-primary);
     font-size: 0.75rem;
 }
+.filter-search input::placeholder { color: var(--text-subtle); }
 .filter-search input:focus { border-color: var(--accent-primary); }
 .filter-search::before {
     content: '🔍';
@@ -508,7 +513,7 @@ button { font: inherit; color: inherit; }
     left: 0.55rem;
     top: 50%;
     transform: translateY(-50%);
-    font-size: 0.6rem;
+    font-size: 0.75rem;
     opacity: 0.5;
 }
 
@@ -532,13 +537,11 @@ button { font: inherit; color: inherit; }
     font-weight: 600;
     color: var(--accent-cyan);
 }
-.stat-label { font-size: 0.6rem; color: var(--text-muted); text-transform: uppercase; }
-.progress-bar { width: 90px; height: 5px; background: var(--bg-tertiary); border-radius: 3px; overflow: hidden; }
-.progress-fill { height: 100%; background: var(--gradient-primary); transition: width 0.3s; }
+.stat-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; }
 .filter-pills, .filter-group { display: flex; align-items: center; gap: 0.25rem 0.4rem; flex-wrap: wrap; }
 .filter-pill {
     font-family: var(--font-mono);
-    font-size: 0.6rem;
+    font-size: 0.75rem;
     padding: 0.25rem 0.6rem;
     border-radius: 20px;
     border: 1px solid var(--border-subtle);
@@ -561,8 +564,6 @@ button { font: inherit; color: inherit; }
     align-items: start;
     gap: 1rem;
 }
-.results-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
-.results-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
 
 /* Category Card */
 .category-card {
@@ -594,14 +595,14 @@ button { font: inherit; color: inherit; }
 .category-count {
     white-space: nowrap;
     font-family: var(--font-mono);
-    font-size: 0.6rem;
+    font-size: 0.75rem;
     color: var(--text-muted);
     background: var(--bg-elevated);
     padding: 0.15rem 0.5rem;
     border-radius: 10px;
 }
 .category-count.active { background: var(--glow-primary); color: var(--accent-primary); }
-.category-toggle { font-size: 0.7rem; color: var(--text-muted); transition: transform 0.2s; }
+.category-toggle { font-size: 0.75rem; color: var(--text-muted); transition: transform 0.2s; }
 .category-header[aria-expanded="false"] .category-toggle { transform: rotate(-90deg); }
 .tool-list { max-height: 380px; overflow-y: auto; }
 .tool-item {
@@ -614,25 +615,10 @@ button { font: inherit; color: inherit; }
 }
 .tool-item:last-child { border-bottom: none; }
 .tool-item:hover { background: var(--bg-tertiary); }
-.tool-item.inactive { opacity: 0.35; }
-.tool-checkbox {
-    width: 16px; height: 16px;
-    border: 2px solid var(--border-default);
-    border-radius: 4px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.6rem;
-    transition: all 0.15s;
-    flex-shrink: 0;
-}
-.tool-checkbox:hover { border-color: var(--accent-primary); }
-.tool-checkbox.checked { background: var(--accent-green); border-color: var(--accent-green); color: white; }
 .tool-subhead { padding: 0.7rem 1rem 0.3rem; font-size: 0.75rem; font-weight: 600; color: var(--text-secondary); }
 .tool-info { flex: 1; min-width: 0; }
 .tool-name {
-    font-size: 0.8rem;
+    font-size: 0.875rem;
     font-weight: 500;
     color: var(--text-primary);
     text-decoration: none;
@@ -642,36 +628,35 @@ button { font: inherit; color: inherit; }
     white-space: nowrap;
 }
 .tool-name:hover { color: var(--accent-primary); }
-.tool-desc { font-size: 0.65rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tool-desc { font-size: 0.75rem; line-height: 1.35; color: var(--text-muted); overflow-wrap: anywhere; }
 .tool-badges { display: flex; gap: 0.25rem; flex-shrink: 0; }
 .badge {
-    font-family: var(--font-mono);
-    font-size: 0.5rem;
-    padding: 0.15rem 0.4rem;
+    font-size: 0.75rem;
+    padding: 0.1rem 0.4rem;
     border-radius: 4px;
-    text-transform: uppercase;
+    text-transform: capitalize;
     font-weight: 600;
 }
 .badge-free { background: rgba(16,185,129,0.15); color: var(--accent-green); }
 .badge-freemium { background: rgba(245,158,11,0.15); color: var(--accent-amber); }
 .badge-paid { background: rgba(239,68,68,0.15); color: var(--accent-red); }
-.badge-manual { background: rgba(6,182,212,0.15); color: var(--accent-cyan); }
+.badge-manual { background: rgba(6,182,212,0.15); color: var(--accent-cyan); text-transform: none; }
 .badge-cli { background: rgba(139,92,246,0.15); color: var(--accent-secondary); }
 .tool-actions { display: flex; gap: 0.2rem; }
 .tool-action {
-    width: 22px; height: 22px;
+    width: 28px; height: 28px;
     border: none;
+    color: var(--text-secondary);
     background: var(--bg-elevated);
     border-radius: 4px;
     cursor: pointer;
-    font-size: 0.65rem;
+    font-size: 0.75rem;
     display: flex;
     align-items: center;
     justify-content: center;
     transition: all 0.15s;
 }
-.tool-action:hover { background: var(--bg-hover); }
-.tool-action.favorited { color: var(--accent-amber); }
+.tool-action:hover { background: var(--bg-hover); color: var(--text-primary); }
 
 /* Empty State */
 .empty-state {
@@ -717,8 +702,7 @@ button { font: inherit; color: inherit; }
     transition: all 0.1s;
 }
 .dropdown-item:hover { background: var(--bg-tertiary); }
-.dropdown-divider { height: 1px; background: var(--border-subtle); margin: 0.4rem 0; }
-.dropdown-header { font-size: 0.55rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; padding: 0.3rem 0.7rem; }
+.dropdown-header { font-size: 0.75rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; padding: 0.3rem 0.7rem; }
 
 /* Toast */
 .toast-container {
@@ -854,6 +838,10 @@ button { font: inherit; color: inherit; }
 </style>
 </head>
 <body>
+<svg hidden>
+    <symbol id="icon-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+    <symbol id="icon-settings" viewBox="0 0 24 24"><path d="M4 6h10m4 0h2M4 12h2m4 0h10M4 18h8m4 0h4"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="18" r="2"/></symbol>
+</svg>
 <!-- Landing Page -->
 <div class="landing-page" id="landingPage">
     <header class="landing-header">
@@ -1024,7 +1012,7 @@ button { font: inherit; color: inherit; }
                 <option value="light">Light</option>
                 <option value="hacker">Hacker</option>
             </select>
-            <button class="btn btn-icon btn-sm" onclick="showSettingsModal()" title="Settings" aria-label="Settings"><span aria-hidden="true">⚙️</span></button>
+            <button class="btn btn-icon btn-sm" onclick="showSettingsModal()" title="Settings" aria-label="Settings"><svg class="icon" aria-hidden="true"><use href="#icon-settings"/></svg></button>
         </div>
     </header>
 
@@ -2018,7 +2006,7 @@ function rowHtml(r) {
             <div class="tool-desc">${esc(r.desc)}</div>
         </div>
         <div class="tool-badges">${r.kind === 'manual' ? '<span class="badge badge-manual">Type it there</span>' : ''}<span class="badge badge-${r.badge}">${r.badge}</span></div>
-        <div class="tool-actions"><button class="tool-action" title="Copy URL" aria-label="Copy the address of ${esc(r.name)}"><span aria-hidden="true">📋</span></button></div>
+        <div class="tool-actions"><button class="tool-action" title="Copy URL" aria-label="Copy the address of ${esc(r.name)}"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg></button></div>
     </div>`;
 }
 // What this search was for, as typed. Country always has a value, so it doesn't count.

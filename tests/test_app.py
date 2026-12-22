@@ -889,3 +889,68 @@ def test_wide_screens_keep_the_fields_in_view(app):
     page = app().search(qUsername="dana_w").page
     assert page.locator("#username").is_visible()
     assert not page.get_by_role("button", name="Edit").is_visible()
+
+
+# Readable text
+
+# Every piece of text on screen that's too faint or too small, and every drawn icon that's too faint. Emoji are skipped:
+# they bring their own colors and always sit next to words.
+FAINT_OR_SMALL = r"""(() => {
+    const parse = c => { const m = c.match(/[\d.]+/g).map(Number); return m.length < 4 ? [...m, 1] : m; };
+    const over = (a, b) => [0, 1, 2].map(i => a[i] * a[3] + b[i] * (1 - a[3])).concat(1);
+    const light = c => {
+        const [r, g, b] = c.slice(0, 3).map(v => v / 255).map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const ratio = (a, b) => { const [hi, lo] = [light(a), light(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+    const stops = s => (s.backgroundImage.match(/rgba?\([^)]+\)/g) || []).map(parse);
+    const painted = s => s.webkitTextFillColor === 'rgba(0, 0, 0, 0)';
+    // What's behind an element. A gradient counts once for each of its colors.
+    const behind = el => {
+        const chain = [];
+        for (let e = el; e; e = e.parentElement) chain.unshift(getComputedStyle(e));
+        return chain.reduce((layers, s) => {
+            layers = layers.map(l => over(parse(s.backgroundColor), l));
+            return stops(s).length && !painted(s) ? layers.flatMap(l => stops(s).map(g => over(g, l))) : layers;
+        }, [[255, 255, 255, 1]]);
+    };
+    const bad = new Set();
+    const check = (el, colors, least, size = 99) => {
+        const worst = Math.min(...behind(el).flatMap(b => colors.map(c => ratio(over(c, b), b))));
+        if (worst < least || size < 12) bad.add(`${el.tagName} #${el.id} .${el.getAttribute('class')} ${worst.toFixed(2)}:1 ${size}px`);
+    };
+    for (const el of document.querySelectorAll('body *')) {
+        if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || el.closest('script, style, .sr-only, symbol')) continue;
+        const s = getComputedStyle(el), size = parseFloat(s.fontSize);
+        if (el.matches('svg')) { check(el, [parse(s.stroke === 'none' ? s.color : s.stroke)], 3); continue; }
+        const words = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('');
+        if (/[\p{L}\p{N}]/u.test(words) || el.matches('input, select')) check(el, painted(s) ? stops(s) : [parse(s.color)], size >= 24 ? 3 : 4.5, size);
+        else if (/[▼✕×]/.test(words)) check(el, [parse(s.color)], 3);
+        if (el.placeholder) check(el, [parse(getComputedStyle(el, '::placeholder').color)], 4.5, size);
+    }
+    return [...bad];
+})()
+"""
+
+
+@pytest.mark.parametrize("theme", ["dark", "light", "hacker"])
+def test_text_and_icons_stand_out_and_nothing_is_tiny(app, theme):
+    page = app().page
+    page.add_style_tag(content="*, *::before, *::after { transition: none !important; animation: none !important }")
+    page.evaluate("theme => setTheme(theme)", theme)
+    page.locator("#mainSearchInput").fill("dana@example.com")
+    page.locator("#advancedToggle").click()
+    assert page.evaluate(FAINT_OR_SMALL) == []
+    page.evaluate("showSettingsModal()")
+    assert page.evaluate(FAINT_OR_SMALL) == []
+    page.evaluate("showAboutModal()")
+    assert page.evaluate(FAINT_OR_SMALL) == []
+    page.evaluate("closeModal(); clearAll(); showResults()")
+    assert page.evaluate(FAINT_OR_SMALL) == []
+    page.evaluate("setPrice('all'); ['firstName', 'username', 'domain'].forEach(id => document.getElementById(id).value = 'dana'); runSearch()")
+    page.evaluate("toggleExtended(); foldAll(false); setWaiting(state.generatedLinks); toast('Copied', 'success')")
+    assert page.locator(".badge").count() > 100
+    assert page.evaluate(FAINT_OR_SMALL) == []
+    for menu in ("presetsDropdown", "exportDropdown"):
+        page.evaluate("menu => toggleDropdown(menu)", menu)
+        assert page.evaluate(FAINT_OR_SMALL) == []
