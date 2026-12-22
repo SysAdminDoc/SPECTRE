@@ -145,9 +145,10 @@ def test_opened_sites_are_not_told_where_the_visitor_came_from(browser):
     page = context.new_page()
     page.goto("https://spectre.example/#email=dana@example.com")
     page.locator("#resultsPage .tool-name").first.click()
+    ready = page.evaluate("state.generatedLinks.length")
     page.get_by_role("button", name="Open All").click()
     page.wait_for_timeout(500)
-    assert len(seen) > 5
+    assert len(seen) == 1 + ready
     assert [r.url for r in seen if "referer" in r.all_headers()] == []
     context.close()
 
@@ -185,6 +186,26 @@ def test_new_text_in_the_main_box_replaces_what_the_old_text_filled_in(app):
     a.page.get_by_role("button", name="Search OSINT").click()
     a.settle()
     assert a.urls()["FastPeopleSearch"].endswith("/name/jane-smith")
+
+
+@pytest.mark.parametrize("text, field", [("j.smith@example.com", "qEmail"), ("John Smith", "qFirst"), ("3055550142", "qPhone")])
+def test_typing_in_the_main_box_leaves_fields_filled_by_hand_alone(app, text, field):
+    a = app()
+    a.page.locator("#qUsername").fill("johndoe123")
+    a.fill(qDomain="example.com")
+    a.page.locator("#mainSearchInput").press_sequentially(text)
+    assert a.page.input_value("#" + field) != ""
+    assert a.page.input_value("#qUsername") == "johndoe123"
+    assert a.page.input_value("#qDomain") == "example.com"
+
+
+def test_the_main_box_forgets_what_it_filled_in_after_clear(app):
+    a = app()
+    start_from_main_box(a, "John Smith", "Enter")
+    a.page.evaluate("clearAll(); goHome()")
+    a.page.locator("#qFirst").fill("Ana")
+    a.page.locator("#mainSearchInput").fill("ana@example.com")
+    assert a.page.input_value("#qFirst") == "Ana"
 
 
 @pytest.mark.parametrize("how", ["Enter", "Search OSINT", "I'm Feeling Lucky"])
@@ -226,6 +247,136 @@ def test_a_link_with_no_known_field_changes_nothing(app):
     a.page.evaluate("location.hash = '#colour=red&phone='")
     a.settle()
     assert a.urls() == before
+
+
+# What the results page shows
+
+
+def visible(a):
+    return a.page.locator("#resultsGrid .tool-item:visible .tool-name").all_inner_texts()
+
+
+def test_filters_work_together_and_survive_a_new_search(app):
+    a = app().search(qFirst="John", qLast="Smith", qUsername="dana_w", qEmail="dana@example.com")
+    everything = len(a.urls())
+    a.page.locator("#scopeSelect").select_option("social")
+    a.page.get_by_role("button", name="Any price").click()
+    assert {r["catId"] for r in a.page.evaluate("state.rows")} == {"social"}
+    a.page.locator("#toolSearch").fill("tele")
+    assert visible(a) == ["Telegram"]
+    assert list(a.urls()) == ["Telegram"]
+    assert a.page.locator("#activeCount").inner_text() == "1"
+    assert a.page.locator(".category-card").count() == 1
+    a.page.locator("#username").fill("someone_else")
+    a.page.locator("#username").press("Enter")
+    assert visible(a) == ["Telegram"] and a.urls()["Telegram"].endswith("someone_else")
+    a.page.locator("#toolSearch").fill("")
+    a.page.get_by_role("button", name="All categories").click()
+    a.page.get_by_role("button", name="Free", exact=True).click()
+    assert len(a.urls()) == everything
+
+
+def test_each_filter_shows_its_own_state(app):
+    a = app().search(qUsername="dana_w")
+    pressed = lambda: a.page.locator(".filter-pill[aria-pressed=true]").all_inner_texts()
+    assert pressed() == ["Free"]
+    assert not a.page.get_by_role("button", name="All categories").is_visible()
+    a.page.locator("#scopeSelect").select_option("group:social")
+    assert pressed() == ["Free"]
+    assert a.page.get_by_role("button", name="All categories").is_visible()
+    a.page.get_by_role("button", name="Any price").click()
+    assert pressed() == ["Any price"]
+    assert a.page.input_value("#scopeSelect") == "group:social"
+
+
+def test_a_preset_can_be_undone_on_the_results_page(app):
+    a = app().search(qUsername="dana_w", qEmail="dana@example.com")
+    before = a.urls()
+    a.page.evaluate("applyPreset('social')")
+    assert a.page.input_value("#scopeSelect") == "group:social"
+    assert "Have I Been Pwned" not in a.urls()
+    a.page.get_by_role("button", name="All categories").click()
+    assert a.urls() == before
+
+
+def test_open_all_and_copy_touch_only_what_is_on_screen(app):
+    a = app().search(qUsername="dana_w")
+    a.page.locator("#toolSearch").fill("reddit")
+    shown = list(a.urls().values())
+    assert 0 < len(shown) < 10
+    a.page.evaluate("copyAllLinks()")
+    a.settle()
+    assert len(a.page.evaluate("navigator.clipboard.readText()").splitlines()) == len(shown)
+    a.page.get_by_role("button", name="Open All").click()
+    a.settle()
+    assert len(a.context.pages) - 1 == len(shown)
+
+
+def test_manual_sources_sit_below_ready_ones_and_say_so(app):
+    a = app().search(qEmail="dana@example.com")
+    card = a.page.locator("[data-category=email]")
+    kinds = ["Type it there" in t for t in card.locator(".tool-item").all_text_contents()]
+    assert kinds == sorted(kinds) and True in kinds and False in kinds
+    assert int(a.page.locator("#activeCount").inner_text()) == len(a.urls())
+    assert all("dana%40example.com" in u for u in a.urls().values())
+
+
+@pytest.mark.parametrize(
+    "fields, source, copied",
+    [
+        ({"qEmail": "Dana@example.com"}, "Emailable", "Dana@example.com"),
+        ({"qFirst": "Dana", "qLast": "de la Cruz"}, "Facebook Search", None),
+        ({"qStreet": "123 Main St", "qCity": "Denver", "qState": "CO"}, "BlockShopper", "123 Main St, Denver, CO"),
+    ],
+)
+def test_opening_a_manual_source_copies_what_to_type(app, fields, source, copied):
+    a = app().search(**fields)
+    a.page.evaluate("navigator.clipboard.writeText('untouched')")
+    a.page.locator(".tool-name", has_text=source).first.click()
+    a.settle()
+    a.page.bring_to_front()
+    assert a.page.evaluate("navigator.clipboard.readText()") == (copied or "untouched")
+    assert len(a.context.pages) == 2
+
+
+def test_reference_links_stay_folded_until_asked_for(app):
+    a = app().search(qFirst="John", qLast="Smith")
+    card = a.page.locator("[data-category=reference]")
+    assert not card.locator(".tool-item").first.is_visible()
+    card.get_by_role("button").first.click()
+    assert card.locator(".tool-item").first.is_visible()
+    # Folding survives a redraw.
+    a.page.locator("[data-category=people] .category-header").click()
+    a.page.get_by_role("button", name="Any price").click()
+    assert not a.page.locator("[data-category=people] .tool-item").first.is_visible()
+    assert card.locator(".tool-item").first.is_visible()
+
+
+def test_no_matches_says_what_was_searched_and_offers_to_clear_filters(app):
+    a = app().search(qFirst="John", qLast="Smith")
+    a.page.evaluate("applyPreset('technical')")
+    box = a.page.locator("#emptyState")
+    assert box.is_visible()
+    for part in ("First name (John)", "Last name (Smith)", "free sources only", "Technical group"):
+        assert part in box.inner_text()
+    a.page.get_by_role("button", name="Clear filters").click()
+    assert not box.is_visible()
+    assert len(a.urls()) > 50
+
+
+def test_a_search_nothing_can_use_does_not_offer_to_clear_filters_twice(app):
+    a = app().search(qZip="33952")
+    a.page.get_by_role("button", name="Clear filters").click()
+    assert "ZIP (33952)" in a.page.locator("#emptyState").inner_text()
+    assert not a.page.get_by_role("button", name="Clear filters").is_visible()
+
+
+def test_a_search_link_is_not_limited_by_the_last_category(app):
+    a = app().search(qUsername="dana_w")
+    a.page.locator("#scopeSelect").select_option("social")
+    a.page.evaluate("location.hash = '#phone=3055550142'")
+    a.settle()
+    assert "USPhonebook Phone" in a.urls()
 
 
 # When the browser blocks storage or the clipboard
@@ -286,13 +437,13 @@ def test_an_image_search_survives_a_filter_change(app):
     a = app().search(qImageUrl="https://example.com/a.jpg")
     before = a.urls()
     assert "TinEye" in before
-    a.page.evaluate("setFilter('all')")
+    a.page.evaluate("setPrice('all')")
     assert set(before) <= set(a.urls())
 
 
 def test_zip_and_plate_reach_sources(app):
     a = app()
-    a.page.evaluate("setFilter('all')")
+    a.page.evaluate("setPrice('all')")
     a.search(qFirst="John", qLast="Smith", qStreet="123 Main St", qZip="33952", qPlate="abc1234")
     assert a.urls()["TruePeopleSearch+ZIP"].endswith("name=john%20smith&citystatezip=33952")
     assert "123%20Main%20St" in a.urls()["Google Maps"] and "33952" in a.urls()["Google Maps"]
@@ -395,8 +546,20 @@ def test_the_open_all_notice_goes_away_with_the_search_it_was_about(blocking_bro
 )
 def test_typed_values_reach_the_source_whole(app, fields, source, expected):
     a = app()
-    a.page.evaluate("setFilter('all')")
+    a.page.evaluate("setPrice('all')")
     assert expected in a.search(**fields).urls()[source]
+
+
+@pytest.mark.parametrize("username", ["@handle", "kekt#1835", "john doe", "100%", "a|b"])
+def test_every_address_offered_is_one_the_browser_can_open(app, username):
+    a = app()
+    a.page.evaluate("setPrice('all')")
+    urls = a.search(qUsername=username).urls()
+    assert len(urls) > 40
+    assert a.page.evaluate("us => us.filter(u => { try { new URL(u); return false; } catch { return true; } })", list(urls.values())) == []
+    assert ("Tumblr" in urls) == (username == "@handle")
+    if username == "@handle":
+        assert urls["Tumblr"] == "https://handle.tumblr.com"
 
 
 def test_every_placeholder_is_a_field_the_page_fills_in(app):

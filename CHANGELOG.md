@@ -8,7 +8,7 @@
 - Open All opens every search right away, without asking first.
 - The keyboard shortcuts (Ctrl+Enter, Ctrl+K, Alt+H) and the Shortcuts page are gone. Enter still searches and Escape still closes a dialog.
 - HaveIBeenSold is gone from the breach checks. Its address had been taken over by a gambling site.
-- Searches with `&`, `#`, `+`, accents or spaces reach each site exactly as you typed them. Names with a space, like "de la Cruz", work on the people search sites that put the name in the address.
+- Searches with `&`, `#`, `+`, accents or spaces reach each site exactly as you typed them. Names with a space, like "de la Cruz", get the hyphens that people search sites use in their addresses.
 - ImgOps opens with the image filled in. The old address always gave a 404.
 - The Search and I'm Feeling Lucky buttons use what's typed in the main box. Before, only Enter did.
 - An empty search shows a message and stays where it is.
@@ -26,3 +26,9 @@
 - The Sidebar button, which did nothing but throw an error, is gone.
 - A browser that blocks storage no longer stops the page from loading or running a linked search.
 - If your browser refuses a copy, SPECTRE says so and shows the text for you to copy. It used to say it worked.
+- Filters stay on for the next search, work together, and show which ones are on. You can narrow results to any category or group and get back with All categories. The Active Only filter is gone, since it did nothing.
+- Open All, Copy and Export use only the links on screen.
+- Sources that need you to type the search in are marked "Type it there", listed below the ones that open filled in, and copy the value for you when you open them. Plain reference links are folded into their own card.
+- A search with no matches tells you what you searched for and which filters are on, with a button to clear them.
+- Open All no longer stops partway when a username, like one with a `#` in it, can't be part of a site's address.
+- Typing in the main box leaves the fields you filled in by hand alone.

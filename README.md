@@ -43,8 +43,11 @@ Cross-reference an email address against breach databases (HaveIBeenPwned), soci
 - **DNS Records:** full DNS enumeration (A, MX, TXT, NS, CNAME)
 - **WHOIS:** domain registration and ownership data
 
+### Honest About What's Filled In
+Most sites open with your search already in them. Some only offer a box to type in, so those are marked "Type it there", sit below the others, and copy what you need to paste when you open them. Pages that are just good to know about are folded away under Reference links.
+
 ### Open Everything at Once
-Open All sends every generated search to its own tab. Browsers only let a page open one tab per click until you allow pop-ups for it, so the first time you'll see how many opened, how to allow the rest, and an Open next button that goes through them one at a time.
+Open All sends every filled-in search on screen to its own tab. Browsers only let a page open one tab per click until you allow pop-ups for it, so the first time you'll see how many opened, how to allow the rest, and an Open next button that goes through them one at a time.
 
 ### Themes
 Dark, Light and Hacker (green terminal).

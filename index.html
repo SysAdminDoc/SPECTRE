@@ -68,7 +68,7 @@ body.results-mode { overflow: hidden; height: 100vh; }
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: var(--bg-primary); }
 ::-webkit-scrollbar-thumb { background: var(--border-default); border-radius: 4px; }
-.hidden { display: none !important; }
+.hidden, [hidden] { display: none !important; }
 
 /* Landing Page */
 .landing-page {
@@ -87,7 +87,6 @@ body.results-mode { overflow: hidden; height: 100vh; }
     background: var(--gradient-glow);
     pointer-events: none;
 }
-.landing-page.fade-out { opacity: 0; transform: scale(0.98); transition: all 0.3s; }
 .landing-header {
     display: flex;
     justify-content: flex-end;
@@ -326,7 +325,7 @@ body.results-mode { overflow: hidden; height: 100vh; }
     transition: all 0.2s;
 }
 .cat-pill:hover { background: var(--bg-hover); border-color: var(--border-default); color: var(--text-primary); }
-.cat-pill.active { background: var(--glow-primary); border-color: var(--accent-primary); color: var(--accent-primary); }
+.cat-pill[aria-pressed="true"] { background: var(--glow-primary); border-color: var(--accent-primary); color: var(--accent-primary); }
 
 /* Landing Footer */
 .landing-footer {
@@ -524,7 +523,7 @@ body.results-mode { overflow: hidden; height: 100vh; }
 .stat-label { font-size: 0.6rem; color: var(--text-muted); text-transform: uppercase; }
 .progress-bar { width: 90px; height: 5px; background: var(--bg-tertiary); border-radius: 3px; overflow: hidden; }
 .progress-fill { height: 100%; background: var(--gradient-primary); transition: width 0.3s; }
-.filter-pills { display: flex; gap: 0.25rem; flex-wrap: wrap; }
+.filter-pills, .filter-group { display: flex; align-items: center; gap: 0.25rem 0.4rem; flex-wrap: wrap; }
 .filter-pill {
     font-family: var(--font-mono);
     font-size: 0.6rem;
@@ -537,7 +536,7 @@ body.results-mode { overflow: hidden; height: 100vh; }
     transition: all 0.15s;
 }
 .filter-pill:hover { border-color: var(--border-default); color: var(--text-secondary); }
-.filter-pill.active { border-color: var(--accent-primary); background: var(--glow-primary); color: var(--accent-primary); }
+.filter-pill[aria-pressed="true"] { border-color: var(--accent-primary); background: var(--glow-primary); color: var(--accent-primary); }
 
 /* Main Layout */
 .main-wrapper { display: flex; flex: 1; overflow: hidden; }
@@ -547,6 +546,7 @@ body.results-mode { overflow: hidden; height: 100vh; }
 .results-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    align-items: start;
     gap: 1rem;
 }
 .results-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
@@ -560,9 +560,13 @@ body.results-mode { overflow: hidden; height: 100vh; }
     overflow: hidden;
     transition: all 0.2s;
 }
-.category-card.has-results { border-color: var(--border-default); }
 .category-card:hover { border-color: var(--border-emphasis); }
 .category-header {
+    width: 100%;
+    border: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -572,10 +576,11 @@ body.results-mode { overflow: hidden; height: 100vh; }
     user-select: none;
 }
 .category-header:hover { background: var(--bg-hover); }
-.category-title { display: flex; align-items: center; gap: 0.5rem; }
+.category-title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; }
 .category-icon { font-size: 1.05rem; }
 .category-name { font-weight: 600; font-size: 0.85rem; }
 .category-count {
+    white-space: nowrap;
     font-family: var(--font-mono);
     font-size: 0.6rem;
     color: var(--text-muted);
@@ -585,9 +590,8 @@ body.results-mode { overflow: hidden; height: 100vh; }
 }
 .category-count.active { background: var(--glow-primary); color: var(--accent-primary); }
 .category-toggle { font-size: 0.7rem; color: var(--text-muted); transition: transform 0.2s; }
-.category-card.collapsed .category-toggle { transform: rotate(-90deg); }
+.category-header[aria-expanded="false"] .category-toggle { transform: rotate(-90deg); }
 .tool-list { max-height: 380px; overflow-y: auto; }
-.category-card.collapsed .tool-list { display: none; }
 .tool-item {
     display: flex;
     align-items: center;
@@ -613,6 +617,7 @@ body.results-mode { overflow: hidden; height: 100vh; }
 }
 .tool-checkbox:hover { border-color: var(--accent-primary); }
 .tool-checkbox.checked { background: var(--accent-green); border-color: var(--accent-green); color: white; }
+.tool-subhead { padding: 0.7rem 1rem 0.3rem; font-size: 0.75rem; font-weight: 600; color: var(--text-secondary); }
 .tool-info { flex: 1; min-width: 0; }
 .tool-name {
     font-size: 0.8rem;
@@ -638,6 +643,7 @@ body.results-mode { overflow: hidden; height: 100vh; }
 .badge-free { background: rgba(16,185,129,0.15); color: var(--accent-green); }
 .badge-freemium { background: rgba(245,158,11,0.15); color: var(--accent-amber); }
 .badge-paid { background: rgba(239,68,68,0.15); color: var(--accent-red); }
+.badge-manual { background: rgba(6,182,212,0.15); color: var(--accent-cyan); }
 .badge-cli { background: rgba(139,92,246,0.15); color: var(--accent-secondary); }
 .tool-actions { display: flex; gap: 0.2rem; opacity: 0; transition: opacity 0.15s; }
 .tool-item:hover .tool-actions { opacity: 1; }
@@ -667,7 +673,7 @@ body.results-mode { overflow: hidden; height: 100vh; }
 }
 .empty-icon { font-size: 3rem; margin-bottom: 1rem; opacity: 0.4; }
 .empty-title { font-size: 1.25rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 0.5rem; }
-.empty-text { font-size: 0.85rem; color: var(--text-muted); max-width: 350px; }
+.empty-text { font-size: 0.85rem; color: var(--text-muted); max-width: 32rem; margin-bottom: 1.25rem; }
 
 /* Dropdown */
 .dropdown { position: relative; }
@@ -715,7 +721,6 @@ body.results-mode { overflow: hidden; height: 100vh; }
     margin-bottom: 1rem; padding: 0.875rem 1rem; font-size: 0.875rem;
     background: var(--bg-elevated); border: 1px solid var(--accent-primary); border-radius: 8px;
 }
-.open-notice[hidden] { display: none; }
 .open-notice > div:first-child { flex: 1 1 20rem; }
 .open-notice p { margin-top: 0.25rem; color: var(--text-secondary); }
 .open-notice-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
@@ -936,14 +941,14 @@ body.results-mode { overflow: hidden; height: 100vh; }
         </div>
 
         <div class="category-pills">
-            <span class="cat-pill active" data-cat="all" onclick="selectCategory('all')">All Tools</span>
-            <span class="cat-pill" data-cat="people" onclick="selectCategory('people')">👤 People</span>
-            <span class="cat-pill" data-cat="social" onclick="selectCategory('social')">💬 Social</span>
-            <span class="cat-pill" data-cat="username" onclick="selectCategory('username')">🔎 Username</span>
-            <span class="cat-pill" data-cat="email" onclick="selectCategory('email')">📧 Email</span>
-            <span class="cat-pill" data-cat="phone" onclick="selectCategory('phone')">📱 Phone</span>
-            <span class="cat-pill" data-cat="domain" onclick="selectCategory('domain')">🌐 Domain</span>
-            <span class="cat-pill" data-cat="business" onclick="selectCategory('business')">🏢 Business</span>
+            <button class="cat-pill" data-scope="all" aria-pressed="true" onclick="setScope('all')">All Tools</button>
+            <button class="cat-pill" data-scope="people" aria-pressed="false" onclick="setScope('people')"><span aria-hidden="true">👤</span> People</button>
+            <button class="cat-pill" data-scope="social" aria-pressed="false" onclick="setScope('social')"><span aria-hidden="true">💬</span> Social</button>
+            <button class="cat-pill" data-scope="username" aria-pressed="false" onclick="setScope('username')"><span aria-hidden="true">🔎</span> Username</button>
+            <button class="cat-pill" data-scope="email" aria-pressed="false" onclick="setScope('email')"><span aria-hidden="true">📧</span> Email</button>
+            <button class="cat-pill" data-scope="phone" aria-pressed="false" onclick="setScope('phone')"><span aria-hidden="true">📱</span> Phone</button>
+            <button class="cat-pill" data-scope="domain" aria-pressed="false" onclick="setScope('domain')"><span aria-hidden="true">🌐</span> Domain</button>
+            <button class="cat-pill" data-scope="business" aria-pressed="false" onclick="setScope('business')"><span aria-hidden="true">🏢</span> Business</button>
         </div>
     </main>
 
@@ -1016,13 +1021,13 @@ body.results-mode { overflow: hidden; height: 100vh; }
         <div class="divider"></div>
         <div class="controls-section">
             <div class="filter-search">
-                <input type="text" id="toolSearch" placeholder="Filter tools..." oninput="filterTools(this.value)">
+                <input type="text" id="toolSearch" placeholder="Filter tools..." oninput="setText(this.value)" aria-label="Filter tools">
             </div>
         </div>
         <div class="divider"></div>
         <div class="controls-section">
-            <button class="btn btn-sm" onclick="expandAll()">⬇️ Expand</button>
-            <button class="btn btn-sm" onclick="collapseAll()">⬆️ Collapse</button>
+            <button class="btn btn-sm" onclick="foldAll(false)">⬇️ Expand</button>
+            <button class="btn btn-sm" onclick="foldAll(true)">⬆️ Collapse</button>
         </div>
         <div class="divider"></div>
         <div class="controls-section">
@@ -1046,17 +1051,18 @@ body.results-mode { overflow: hidden; height: 100vh; }
     <div class="stats-bar">
         <div class="stat-group">
             <div class="stat"><span class="stat-value" id="activeCount">0</span><span class="stat-label">Active</span></div>
+            <div class="stat"><span class="stat-value" id="manualCount">0</span><span class="stat-label">Type it there</span></div>
             <div class="stat"><span class="stat-value" id="totalCount">0</span><span class="stat-label">Total</span></div>
         </div>
-        <div class="filter-pills">
-            <button class="filter-pill" data-filter="all" onclick="setFilter('all')">All</button>
-            <button class="filter-pill active" data-filter="free" onclick="setFilter('free')">Free</button>
-            <button class="filter-pill" data-filter="freemium" onclick="setFilter('freemium')">Freemium</button>
-            <button class="filter-pill" data-filter="active" onclick="setFilter('active')">Active Only</button>
+        <div class="filter-group">
+            <div class="filter-pills" role="group" aria-label="Price">
+                <button class="filter-pill" data-price="free" onclick="setPrice('free')">Free</button>
+                <button class="filter-pill" data-price="freemium" onclick="setPrice('freemium')">Free and freemium</button>
+                <button class="filter-pill" data-price="all" onclick="setPrice('all')">Any price</button>
+            </div>
             <span class="divider"></span>
-            <button class="filter-pill" data-filter="people" onclick="setFilter('people')">People</button>
-            <button class="filter-pill" data-filter="social" onclick="setFilter('social')">Social</button>
-            <button class="filter-pill" data-filter="technical" onclick="setFilter('technical')">Technical</button>
+            <button class="filter-pill" id="allCategories" onclick="setScope('all')">All categories</button>
+            <select class="select" id="scopeSelect" aria-label="Categories to show" onchange="setScope(this.value)"></select>
         </div>
     </div>
 
@@ -1073,12 +1079,13 @@ body.results-mode { overflow: hidden; height: 100vh; }
                     <button class="btn btn-sm" onclick="setWaiting([])">Dismiss</button>
                 </div>
             </div>
-            <div class="results-grid" id="resultsGrid"></div>
             <div class="empty-state" id="emptyState">
-                <div class="empty-icon">🔎</div>
-                <div class="empty-title">Ready to Search</div>
-                <div class="empty-text">Enter search parameters above to query <span class="source-count"></span> OSINT sources.</div>
+                <div class="empty-icon" aria-hidden="true">🔎</div>
+                <div class="empty-title" id="emptyTitle"></div>
+                <div class="empty-text" id="emptyText"></div>
+                <button class="btn" id="clearFilters" onclick="clearFilters()">Clear filters</button>
             </div>
+            <div class="results-grid" id="resultsGrid"></div>
         </main>
     </div>
 </div>
@@ -1092,11 +1099,15 @@ body.results-mode { overflow: hidden; height: 100vh; }
 // ============================================
 const state = {
     mode: 'landing',
-    filter: 'free',
-    badgeFilter: 'free',
-    searchTerm: '',
-    selectedCategory: 'all',
-    generatedLinks: [], waiting: []
+    price: 'free',       // free, freemium (which includes free) or all
+    scope: 'all',        // all, one group ("group:people") or one category's id
+    text: '',            // what's typed in the results page's filter box
+    typed: null,         // the search on screen, as typed
+    values: null,        // the same search, tidied up for addresses
+    collapsed: new Set(['reference']),
+    rows: [],            // every row on screen
+    generatedLinks: [],  // the rows whose address carries the search
+    waiting: []          // links Open All still has to open
 };
 
 // ============================================
@@ -1696,34 +1707,46 @@ function initTheme() {
 function goHome() {
     syncInputs();
     document.getElementById('resultsPage').classList.remove('active');
-    document.getElementById('landingPage').classList.remove('hidden', 'fade-out');
+    document.getElementById('landingPage').classList.remove('hidden');
     document.body.classList.remove('results-mode');
     state.mode = 'landing';
 }
 function showResults() {
-    document.getElementById('landingPage').classList.add('fade-out');
-    setTimeout(() => {
-        document.getElementById('landingPage').classList.add('hidden');
-        document.getElementById('resultsPage').classList.add('active');
-        document.body.classList.add('results-mode');
-        state.mode = 'results';
-    }, 200);
+    document.getElementById('landingPage').classList.add('hidden');
+    document.getElementById('resultsPage').classList.add('active');
+    document.body.classList.add('results-mode');
+    state.mode = 'results';
 }
 
 // ============================================
 // INPUT HANDLING
 // ============================================
-// Every search field, by the id of its input on the results page, with the id of its twin on the start page.
+// Every search field, by the id of its input on the results page. `start` is its twin on the start page.
 const FIELDS = {
-    firstName: 'qFirst', lastName: 'qLast', username: 'qUsername', email: 'qEmail', phone: 'qPhone',
-    city: 'qCity', state: 'qState', domain: 'qDomain', ip: 'qIP', company: 'qCompany',
-    streetAddress: 'qStreet', zip: 'qZip', country: 'qCountry', imageUrl: 'qImageUrl',
-    vin: 'qVIN', licensePlate: 'qPlate', cryptoAddress: 'qCrypto'
+    firstName: { start: 'qFirst', label: 'First name' },
+    lastName: { start: 'qLast', label: 'Last name' },
+    username: { start: 'qUsername', label: 'Username' },
+    email: { start: 'qEmail', label: 'Email' },
+    phone: { start: 'qPhone', label: 'Phone' },
+    city: { start: 'qCity', label: 'City' },
+    state: { start: 'qState', label: 'State' },
+    domain: { start: 'qDomain', label: 'Domain' },
+    ip: { start: 'qIP', label: 'IP address' },
+    company: { start: 'qCompany', label: 'Company' },
+    streetAddress: { start: 'qStreet', label: 'Street' },
+    zip: { start: 'qZip', label: 'ZIP' },
+    country: { start: 'qCountry', label: 'Country' },
+    imageUrl: { start: 'qImageUrl', label: 'Image URL' },
+    vin: { start: 'qVIN', label: 'VIN' },
+    licensePlate: { start: 'qPlate', label: 'License plate' },
+    cryptoAddress: { start: 'qCrypto', label: 'Crypto address' }
 };
-function getInputValues() {
-    const v = {};
-    Object.entries(FIELDS).forEach(([key, startId]) =>
-        v[key] = document.getElementById(state.mode === 'landing' ? startId : key).value.trim());
+// What's typed on the page that's showing, as typed.
+function readFields() {
+    return Object.fromEntries(Object.entries(FIELDS).map(([key, field]) =>
+        [key, document.getElementById(state.mode === 'landing' ? field.start : key).value.trim()]));
+}
+function getInputValues(v = readFields()) {
     const digits = v.phone.replace(/\D/g, '');
     const ten = digits.length === 11 && digits[0] === '1' ? digits.slice(1) : digits;
     const first = v.firstName.toLowerCase(), last = v.lastName.toLowerCase();
@@ -1732,6 +1755,7 @@ function getInputValues() {
         first, last, firstName: first, lastName: last,
         First: first.charAt(0).toUpperCase() + first.slice(1),
         Last: last.charAt(0).toUpperCase() + last.slice(1),
+        username: v.username.replace(/^@/, ''),
         state: v.state.toUpperCase(), email: v.email.toLowerCase(),
         phoneClean: digits,
         phoneDash: ten.length === 10 ? `${ten.slice(0, 3)}-${ten.slice(3, 6)}-${ten.slice(6)}` : digits,
@@ -1742,8 +1766,8 @@ function getInputValues() {
 }
 // Each page has its own inputs. Copy what's typed on the one showing to the other, before switching.
 function syncInputs() {
-    Object.entries(FIELDS).forEach(([key, startId]) => {
-        const start = document.getElementById(startId), results = document.getElementById(key);
+    Object.entries(FIELDS).forEach(([key, field]) => {
+        const start = document.getElementById(field.start), results = document.getElementById(key);
         if (state.mode === 'landing') results.value = start.value;
         else start.value = results.value;
     });
@@ -1843,95 +1867,120 @@ function getRelevantCategories(v) {
 // Country is always filled in, so it doesn't count as something to search for.
 function hasInput(v) { return Object.entries(v).some(([k, val]) => k !== 'country' && val.length > 0); }
 function runSearch(mode = 'normal') {
-    const v = getInputValues();
+    const typed = readFields(), v = getInputValues(typed);
     if (!hasInput(v)) { toast('Enter at least one parameter', 'error'); return; }
     syncInputs();
     // The extra fields sit in a bar that starts closed. Open it when one of them is part of the search.
     if ([...document.querySelectorAll('#extendedBar input')].some(i => i.value.trim() && i.value !== i.defaultValue))
         document.getElementById('extendedBar').classList.add('visible');
+    state.typed = typed;
+    state.values = v;
     showResults();
-    setTimeout(() => renderResults(v, mode), 300);
+    renderResults();
+    if (mode !== 'lucky') return;
+    const first = state.generatedLinks[0];
+    if (!first) toast('None of these sources can open with your search filled in', 'warning');
+    else if (openTab(first.url)) toast(`Opened ${first.name}`, 'success');
+    else toast(`Your browser blocked the new tab. Click ${first.name} in the list to open it.`, 'warning');
 }
-function renderResults(v, mode) {
-    const grid = document.getElementById('resultsGrid');
-    grid.innerHTML = '';
-    document.getElementById('emptyState').style.display = 'none';
-    state.generatedLinks = [];
+
+// A source is "ready" when its address carries the search, "manual" when it has a box to type the search into,
+// and "reference" when it's a page to read.
+function kindOf(tool) { return tool.url.includes('{') ? 'ready' : tool.fields.length ? 'manual' : 'reference'; }
+// What to paste into a manual source: "Dana Whitfield", or "123 Main St, Denver, CO".
+function pasteValue(tool, typed) {
+    const names = tool.fields.filter(k => /Name$/.test(k)).map(k => typed[k]).join(' ');
+    const rest = tool.fields.filter(k => !/Name$/.test(k)).map(k => typed[k]);
+    return [names, ...rest].filter(Boolean).join(', ');
+}
+const PRICES = { free: ['free'], freemium: ['free', 'freemium'], all: ['free', 'freemium', 'paid', 'cli'] };
+function inScope(catId) { return ['all', catId, 'group:' + toolsDB[catId].group].includes(state.scope); }
+function findRows() {
+    if (!state.values) return [];
+    const relevant = getRelevantCategories(state.values), text = state.text.trim().toLowerCase();
+    return Object.entries(toolsDB).filter(([catId]) => relevant.has(catId) && inScope(catId)).flatMap(([catId, cat]) =>
+        cat.tools.map((tool, i) => ({ ...tool, id: `${catId}-${i}`, catId, category: cat.name, kind: kindOf(tool) }))
+            .filter(row => hasFields(row, state.values) && PRICES[state.price].includes(row.badge)
+                && (row.name.toLowerCase().includes(text) || row.desc.toLowerCase().includes(text)))
+            .map(row => ({ ...row, url: buildUrl(row.url, state.values), paste: pasteValue(row, state.typed) })))
+        .filter(row => opens(row.url));
+}
+// Some sites put the username before their own name (dana.tumblr.com), and not every username can go there.
+function opens(url) {
+    try { return !new URL(url).hostname.includes('%'); } catch { return false; }
+}
+
+// Draws everything that depends on the search or a filter. Nothing else hides or shows rows.
+function renderResults() {
+    state.rows = findRows();
+    state.generatedLinks = state.rows.filter(r => r.kind === 'ready');
     setWaiting([]);
-    let totalActive = 0, totalTools = 0;
-    
-    // Get relevant categories based on input
-    const relevantCategories = getRelevantCategories(v);
-
-    Object.entries(toolsDB).forEach(([catId, cat]) => {
-        if (!cat.tools?.length) return;
-        if (state.selectedCategory !== 'all' && catId !== state.selectedCategory) return;
-        
-        // Skip categories that aren't relevant to the current search inputs
-        if (!relevantCategories.has(catId)) return;
-        
-        // Filter tools by badge type and active status
-        const filteredTools = cat.tools.filter(t => {
-            const isActive = hasFields(t, v);
-            if (!isActive) return false; // Hide inactive tools
-            
-            // Badge filter
-            if (state.badgeFilter === 'free') return t.badge === 'free';
-            if (state.badgeFilter === 'freemium') return t.badge === 'free' || t.badge === 'freemium';
-            return true; // 'all' shows everything active
-        });
-        
-        totalTools += cat.tools.length;
-        totalActive += filteredTools.length;
-
-        if (filteredTools.length === 0) return; // Skip empty categories
-
-        const card = document.createElement('div');
-        card.className = 'category-card has-results';
-        card.dataset.category = catId;
-        card.dataset.group = cat.group;
-
-        const toolsHtml = filteredTools.map((t, idx) => {
-            const url = buildUrl(t.url, v);
-            const tid = `${catId}-${idx}`;
-            state.generatedLinks.push({ id: tid, category: cat.name, name: t.name, url, badge: t.badge });
-            return `<div class="tool-item" data-tid="${tid}" data-badge="${t.badge}">
-                <div class="tool-info">
-                    <a href="${esc(url)}" target="_blank" rel="noopener noreferrer" class="tool-name">${t.name}</a>
-                    ${t.desc ? `<div class="tool-desc">${t.desc}</div>` : ''}
-                </div>
-                <div class="tool-badges"><span class="badge badge-${t.badge}">${t.badge}</span></div>
-                <div class="tool-actions">
-                    <button class="tool-action" data-url="${esc(url)}" onclick="copyUrl(this.dataset.url)" title="Copy URL">📋</button>
-                </div>
-            </div>`;
-        }).join('');
-
-        card.innerHTML = `<div class="category-header" onclick="toggleCat(this)">
-            <div class="category-title">
-                <span class="category-icon">${cat.icon}</span>
-                <span class="category-name">${cat.name}</span>
-                <span class="category-count active">${filteredTools.length}</span>
-            </div>
-            <span class="category-toggle">▼</span>
-        </div>
-        <div class="tool-list">${toolsHtml}</div>`;
-        grid.appendChild(card);
+    const manual = state.rows.filter(r => r.kind === 'manual'), reference = state.rows.filter(r => r.kind === 'reference');
+    const cards = Object.keys(toolsDB).map(catId => {
+        const ready = state.generatedLinks.filter(r => r.catId === catId), type = manual.filter(r => r.catId === catId);
+        if (!ready.length && !type.length) return '';
+        const counts = [ready.length && `<span class="category-count active">${ready.length} ready</span>`,
+            type.length && `<span class="category-count">${type.length} to type in</span>`].filter(Boolean).join('');
+        return cardHtml(catId, toolsDB[catId], counts, [...ready, ...type].map(rowHtml).join(''));
     });
-
-    document.getElementById('activeCount').textContent = totalActive;
-    document.getElementById('totalCount').textContent = totalTools;
-    if (mode === 'lucky' && state.generatedLinks.length > 0) {
-        const first = state.generatedLinks[0];
-        if (openTab(first.url)) toast(`Opened ${first.name}`, 'success');
-        else toast(`Your browser blocked the new tab. Click ${first.name} in the list to open it.`, 'warning');
+    if (reference.length) {
+        const list = reference.map((r, i) => (r.catId === reference[i - 1]?.catId ? '' : `<h3 class="tool-subhead">${esc(r.category)}</h3>`) + rowHtml(r));
+        cards.push(cardHtml('reference', { name: 'Reference links', icon: '📚' }, `<span class="category-count">${reference.length}</span>`, list.join('')));
     }
+    document.getElementById('resultsGrid').innerHTML = cards.join('');
+    document.getElementById('activeCount').textContent = state.generatedLinks.length;
+    document.getElementById('manualCount').textContent = manual.length;
+    showFilters();
+    showEmptyState(state.generatedLinks.length + manual.length);
+}
+function cardHtml(id, cat, counts, rows) {
+    const open = !state.collapsed.has(id);
+    return `<section class="category-card" data-category="${id}">
+        <h2><button class="category-header" aria-expanded="${open}">
+            <span class="category-title"><span class="category-icon" aria-hidden="true">${cat.icon}</span>
+            <span class="category-name">${esc(cat.name)}</span>${counts}</span>
+            <span class="category-toggle" aria-hidden="true">▼</span>
+        </button></h2>
+        <div class="tool-list"${open ? '' : ' hidden'}>${rows}</div>
+    </section>`;
+}
+function rowHtml(r) {
+    const hint = r.kind === 'manual' ? ` title="Copies ${esc(r.paste)} for you to paste there"` : '';
+    return `<div class="tool-item" data-id="${r.id}">
+        <div class="tool-info">
+            <a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" class="tool-name"${hint}>${esc(r.name)}</a>
+            <div class="tool-desc">${esc(r.desc)}</div>
+        </div>
+        <div class="tool-badges">${r.kind === 'manual' ? '<span class="badge badge-manual">Type it there</span>' : ''}<span class="badge badge-${r.badge}">${r.badge}</span></div>
+        <div class="tool-actions"><button class="tool-action" title="Copy URL" aria-label="Copy the address of ${esc(r.name)}"><span aria-hidden="true">📋</span></button></div>
+    </div>`;
+}
+function scopeName() {
+    return document.querySelector(`#scopeSelect option[value="${state.scope}"]`).textContent;
+}
+function showEmptyState(found) {
+    const box = document.getElementById('emptyState'), clear = document.getElementById('clearFilters');
+    box.hidden = found > 0;
+    clear.hidden = true;
+    if (found) return;
+    const title = document.getElementById('emptyTitle'), text = document.getElementById('emptyText');
+    if (!state.values) {
+        title.textContent = 'Ready to Search';
+        text.textContent = `Enter search parameters above to query ${sourceCount()} OSINT sources.`;
+        return;
+    }
+    const used = Object.keys(FIELDS).filter(k => k !== 'country' && state.typed[k]).map(k => `${FIELDS[k].label} (${state.typed[k]})`);
+    const filters = [state.price !== 'all' && document.querySelector(`[data-price="${state.price}"]`).textContent.toLowerCase() + ' sources only',
+        state.scope !== 'all' && scopeName(), state.text.trim() && `names with "${state.text.trim()}"`].filter(Boolean);
+    clear.hidden = !filters.length;
+    title.textContent = 'No sources match';
+    text.textContent = `You searched by ${used.join(', ')}. ` + (filters.length ? `These filters are on: ${filters.join(', ')}.`
+        : 'No source works with only that. Try adding something else you know, like a city with its state.');
 }
 
 // ============================================
 // TOOL ACTIONS
 // ============================================
-function toggleCat(h) { h.closest('.category-card').classList.toggle('collapsed'); }
 async function copyText(text, done) {
     try {
         await navigator.clipboard.writeText(text);
@@ -1944,7 +1993,22 @@ async function copyText(text, done) {
         toast('Copying was blocked', 'error');
     }
 }
-function copyUrl(u) { copyText(u, 'URL copied'); }
+function onResultsClick(e) {
+    const header = e.target.closest('.category-header');
+    if (header) { foldCard(header, header.getAttribute('aria-expanded') === 'true'); return; }
+    const row = state.rows.find(r => r.id === e.target.closest('.tool-item')?.dataset.id);
+    if (!row) return;
+    if (e.target.closest('.tool-action')) copyText(row.url, 'URL copied');
+    else if (e.target.closest('.tool-name') && row.kind === 'manual') copyText(row.paste, `Copied ${row.paste}. Paste it on ${row.name}.`);
+}
+document.getElementById('resultsGrid').addEventListener('click', onResultsClick);
+document.getElementById('resultsGrid').addEventListener('auxclick', e => { if (e.button === 1) onResultsClick(e); });
+function foldCard(header, fold) {
+    const card = header.closest('.category-card');
+    state.collapsed[fold ? 'add' : 'delete'](card.dataset.category);
+    header.setAttribute('aria-expanded', !fold);
+    card.querySelector('.tool-list').hidden = fold;
+}
 // Returns false when the browser blocked the tab. Passing noopener would hide that, since window.open then always
 // returns null, so the link back to this page is cut on the new tab instead.
 function openTab(url) {
@@ -1980,65 +2044,39 @@ function copyAllLinks() {
     if (!state.generatedLinks.length) { toast('No links to copy', 'warning'); return; }
     copyText(state.generatedLinks.map(l => `${l.name}: ${l.url}`).join('\n'), `Copied ${state.generatedLinks.length} links`);
 }
-function expandAll() { document.querySelectorAll('.category-card').forEach(c => c.classList.remove('collapsed')); }
-function collapseAll() { document.querySelectorAll('.category-card').forEach(c => c.classList.add('collapsed')); }
+function foldAll(fold) { document.querySelectorAll('.category-header').forEach(h => foldCard(h, fold)); }
 // Back to how each field starts, which leaves Country at US.
-function resetFields() {
+function resetSearch() {
     document.querySelectorAll('input').forEach(i => i.value = i.defaultValue);
-    boxFields = [];
+    replaced = {};
+    state.text = '';
+    state.scope = 'all';
+    validateInputs();
 }
 function clearAll() {
-    resetFields();
-    state.generatedLinks = [];
-    setWaiting([]);
-    document.getElementById('resultsGrid').innerHTML = '';
-    document.getElementById('emptyState').style.display = '';
-    document.getElementById('activeCount').textContent = '0';
-    validateInputs();
+    resetSearch();
+    state.typed = state.values = null;
+    renderResults();
     toast('Cleared', 'info');
 }
 
 // ============================================
 // FILTERS
 // ============================================
-function setFilter(f) {
-    state.filter = f;
-    document.querySelectorAll('.filter-pill').forEach(p => p.classList.toggle('active', p.dataset.filter === f));
-    
-    // Handle badge filters
-    if (['free', 'freemium', 'all'].includes(f)) {
-        state.badgeFilter = f;
-        // Re-render results with new badge filter
-        const v = getInputValues();
-        if (hasInput(v)) renderResults(v, 'normal');
-        return;
-    }
-    
-    // Handle active-only filter
-    if (f === 'active') {
-        // Already showing only active tools by default now
-        return;
-    }
-    
-    // Handle category group filters
-    document.querySelectorAll('.category-card').forEach(c => {
-        const g = c.dataset.group;
-        let show = true;
-        if (['people','social','technical','records'].includes(f)) show = g === f;
-        c.style.display = show ? '' : 'none';
-    });
+function setPrice(price) { state.price = price; renderResults(); }
+function setScope(scope) { state.scope = scope; renderResults(); }
+function setText(text) { state.text = text; renderResults(); }
+function clearFilters() {
+    state.price = 'all';
+    state.scope = 'all';
+    state.text = document.getElementById('toolSearch').value = '';
+    renderResults();
 }
-function filterTools(term) {
-    const t = term.toLowerCase();
-    document.querySelectorAll('.tool-item').forEach(i => {
-        const n = i.querySelector('.tool-name')?.textContent.toLowerCase() || '';
-        const d = i.querySelector('.tool-desc')?.textContent.toLowerCase() || '';
-        i.style.display = n.includes(t) || d.includes(t) ? '' : 'none';
-    });
-}
-function selectCategory(cat) {
-    state.selectedCategory = cat;
-    document.querySelectorAll('.cat-pill').forEach(p => p.classList.toggle('active', p.dataset.cat === cat));
+function showFilters() {
+    document.querySelectorAll('[data-price]').forEach(b => b.setAttribute('aria-pressed', b.dataset.price === state.price));
+    document.querySelectorAll('[data-scope]').forEach(b => b.setAttribute('aria-pressed', b.dataset.scope === state.scope));
+    document.getElementById('scopeSelect').value = state.scope;
+    document.getElementById('allCategories').hidden = state.scope === 'all';
 }
 
 // ============================================
@@ -2054,8 +2092,8 @@ function toggleExtended() { document.getElementById('extendedBar').classList.tog
 // PRESETS
 // ============================================
 function applyPreset(p) {
-    const map = { person: 'people', social: 'social', technical: 'domain', business: 'business' };
-    state.selectedCategory = map[p] || 'all';
+    state.scope = { person: 'group:people', social: 'group:social', technical: 'group:technical', business: 'business' }[p];
+    showFilters();
     closeDropdowns();
     runSearch();
 }
@@ -2137,7 +2175,10 @@ function toast(msg, type = 'info') {
     const c = document.getElementById('toastContainer');
     const t = document.createElement('div');
     t.className = `toast ${type}`;
-    t.innerHTML = `<span>${{success:'✓',error:'✕',warning:'⚠',info:'ℹ'}[type]||'ℹ'}</span><span>${msg}</span>`;
+    const icon = document.createElement('span'), text = document.createElement('span');
+    icon.textContent = { success: '✓', error: '✕', warning: '⚠', info: 'ℹ' }[type];
+    text.textContent = msg;
+    t.append(icon, text);
     c.appendChild(t);
     setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 200); }, 3000);
 }
@@ -2152,11 +2193,13 @@ document.addEventListener('keydown', e => {
 // ============================================
 // MAIN SEARCH INPUT
 // ============================================
-// What's typed here fills in the fields below as you go, replacing whatever the previous text filled in.
-let boxFields = [];
+// What's typed here fills in the fields below as you go. Each keystroke puts back what the last one replaced, so a
+// name typed halfway, which looks like a username, doesn't wipe a username filled in by hand.
+let replaced = {};
 function readMainBox() {
     const v = document.getElementById('mainSearchInput').value.trim();
-    boxFields.forEach(id => document.getElementById(id).value = '');
+    Object.entries(replaced).forEach(([id, value]) => document.getElementById(id).value = value);
+    replaced = {};
     let found = {};
     if (v.includes('@')) found = { qEmail: v };
     else if (/^\d{10,}$/.test(v)) found = { qPhone: v };
@@ -2166,14 +2209,17 @@ function readMainBox() {
         const p = v.split(/\s+/);
         found = { qFirst: p[0], qLast: p.slice(1).join(' ') };
     }
-    Object.entries(found).forEach(([id, value]) => document.getElementById(id).value = value);
-    boxFields = Object.keys(found);
+    Object.entries(found).forEach(([id, value]) => {
+        const field = document.getElementById(id);
+        replaced[id] = field.value;
+        field.value = value;
+    });
     validateInputs();
 }
 document.getElementById('mainSearchInput').addEventListener('input', readMainBox);
 document.getElementById('mainSearchInput').addEventListener('keypress', e => { if (e.key === 'Enter') runSearch(); });
 document.querySelectorAll('.input-pill input, .quick-field input, .adv-input input').forEach(i => {
-    i.addEventListener('input', validateInputs);
+    i.addEventListener('input', () => { delete replaced[i.id]; validateInputs(); });
     i.addEventListener('keypress', e => { if (e.key === 'Enter') runSearch(); });
 });
 
@@ -2192,7 +2238,7 @@ function searchFromLink() {
     const params = new URLSearchParams(location.hash.slice(1));
     const found = Object.keys(LINK_FIELDS).filter(key => params.get(key)?.trim());
     if (!found.length) return false;
-    resetFields();
+    resetSearch();
     found.forEach(key => {
         const value = [...params.get(key).trim()].slice(0, 200).join('');
         LINK_FIELDS[key].forEach(id => document.getElementById(id).value = value);
@@ -2210,6 +2256,12 @@ document.addEventListener('DOMContentLoaded', () => {
     initTheme();
     document.querySelectorAll('.source-count').forEach(e => e.textContent = sourceCount());
     document.getElementById('totalCount').textContent = sourceCount();
+    const groups = { people: 'People', social: 'Social', technical: 'Technical', records: 'Records', general: 'General' };
+    const option = (value, name) => `<option value="${value}">${esc(name)}</option>`;
+    document.getElementById('scopeSelect').innerHTML = option('all', 'All categories')
+        + `<optgroup label="Groups">${Object.entries(groups).map(([id, name]) => option('group:' + id, name + ' group')).join('')}</optgroup>`
+        + `<optgroup label="One category">${Object.entries(toolsDB).map(([id, cat]) => option(id, cat.name)).join('')}</optgroup>`;
+    renderResults();
     if (!searchFromLink()) document.getElementById('mainSearchInput')?.focus();
 });
 </script>
