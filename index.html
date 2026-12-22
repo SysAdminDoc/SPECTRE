@@ -1357,6 +1357,7 @@ const toolsDB = {
             { name: "WHOIS Lookup", url: "https://www.whois.com/whois/{domain}", badge: "free", fields: ["domain"], desc: "Domain registration information" },
             { name: "ViewDNS WHOIS", url: "https://viewdns.info/whois/?domain={domain}", badge: "free", fields: ["domain"], desc: "WHOIS with additional DNS tools" },
             { name: "ICANN WHOIS", url: "https://lookup.icann.org/lookup?name={domain}", badge: "free", fields: ["domain"], desc: "Official ICANN WHOIS lookup" },
+            { name: "RDAP Lookup", url: "https://client.rdap.org/?type=domain&object={domain}", badge: "free", fields: ["domain"], desc: "The registration record straight from the registry" },
             { name: "DomainTools", url: "https://whois.domaintools.com/{domain}", badge: "freemium", fields: ["domain"], desc: "Professional WHOIS research" },
             { name: "DNSdumpster", url: "https://dnsdumpster.com/", badge: "free", fields: ["domain"], desc: "DNS reconnaissance and mapping" },
             { name: "SecurityTrails", url: "https://securitytrails.com/domain/{domain}/dns", badge: "freemium", fields: ["domain"], desc: "Historical DNS and WHOIS data" },
@@ -1370,6 +1371,7 @@ const toolsDB = {
             { name: "Netcraft", url: "https://sitereport.netcraft.com/?url={domain}", badge: "free", fields: ["domain"], desc: "Site report and risk rating" },
             { name: "URLScan.io", url: "https://urlscan.io/search/#domain:{domain}", badge: "free", fields: ["domain"], desc: "URL and website scanner" },
             { name: "MXToolbox", url: "https://mxtoolbox.com/SuperTool.aspx?action=dns:{domain}", badge: "free", fields: ["domain"], desc: "DNS and mail server diagnostics" },
+            { name: "Google Public DNS", url: "https://dns.google/query?name={domain}", badge: "free", fields: ["domain"], desc: "The addresses a domain points to right now" },
             { name: "Robtex", url: "https://www.robtex.com/dns-lookup/{domain}", badge: "free", fields: ["domain"], desc: "DNS and network intelligence" },
             { name: "DNSlytics", url: "https://dnslytics.com/", badge: "freemium", fields: ["domain"], desc: "DNS intelligence and analytics" },
             { name: "ViewDNS Reverse NS", url: "https://viewdns.info/reversens/?ns={domain}", badge: "free", fields: ["domain"], desc: "Find domains using same nameserver" },
@@ -1386,6 +1388,7 @@ const toolsDB = {
         name: "IP & Network", icon: "🔌", group: "technical",
         tools: [
             { name: "Shodan IP", url: "https://www.shodan.io/host/{ip}", badge: "freemium", fields: ["ip"], desc: "Open ports and services on IP" },
+            { name: "Shodan InternetDB", url: "https://internetdb.shodan.io/{ip}", badge: "free", fields: ["ip"], desc: "Open ports and known flaws as plain data, free for non-commercial use" },
             { name: "Censys IP", url: "https://platform.censys.io/", badge: "freemium", fields: ["ip"], desc: "IP security scanning data" },
             { name: "VirusTotal IP", url: "https://www.virustotal.com/gui/ip-address/{ip}", badge: "free", fields: ["ip"], desc: "IP reputation and malware analysis" },
             { name: "IPinfo.io", url: "https://ipinfo.io/{ip}", badge: "freemium", fields: ["ip"], desc: "IP geolocation and ASN data" },
@@ -1401,6 +1404,7 @@ const toolsDB = {
             { name: "MaxMind GeoIP", url: "https://www.maxmind.com/en/geoip-demo", badge: "free", fields: ["ip"], desc: "IP geolocation database demo" },
             { name: "Whois IP", url: "https://www.whois.com/whois/{ip}", badge: "free", fields: ["ip"], desc: "IP WHOIS information" },
             { name: "ARIN WHOIS", url: "https://whois.arin.net/rest/ip/{ip}", badge: "free", fields: ["ip"], desc: "American Registry IP WHOIS" },
+            { name: "RDAP IP Lookup", url: "https://client.rdap.org/?type=ip&object={ip}", badge: "free", fields: ["ip"], desc: "Who an address block is registered to, from the registry" },
             { name: "RIPE Database", url: "https://apps.db.ripe.net/db-web-ui/query?searchtext={ip}", badge: "free", fields: ["ip"], desc: "European IP registry" },
             { name: "Nmap", url: "https://nmap.org/", badge: "cli", fields: ["ip"], desc: "CLI tool: Network scanner" },
             { name: "Masscan", url: "https://github.com/robertdavidgraham/masscan", badge: "cli", fields: ["ip"], desc: "CLI tool: Fast port scanner" }
@@ -1410,6 +1414,7 @@ const toolsDB = {
         name: "Breach & Leaks", icon: "🔓", group: "technical",
         tools: [
             { name: "Have I Been Pwned", url: "https://haveibeenpwned.com/account/{email}", badge: "free", fields: ["email"], desc: "Check email in known data breaches" },
+            { name: "XposedOrNot", url: "https://api.xposedornot.com/v1/check-email/{email}", badge: "free", fields: ["email"], desc: "Breaches an email was in, as plain data. \"Not found\" means none" },
             { name: "Mozilla Monitor", url: "https://monitor.mozilla.org/", badge: "free", fields: ["email"], desc: "Mozilla's breach notification service" },
             { name: "DeHashed", url: "https://dehashed.com/search?query={email}", badge: "paid", fields: ["email"], desc: "Leaked credentials database search" },
             { name: "LeakCheck", url: "https://leakcheck.io/", badge: "freemium", fields: ["email"], desc: "Email breach lookup" },
@@ -1569,6 +1574,7 @@ const toolsDB = {
         name: "Vehicle Search", icon: "🚗", group: "records",
         tools: [
             { name: "NHTSA VIN Decoder", url: "https://vpic.nhtsa.dot.gov/decoder/", badge: "free", fields: ["vin"], region: "US", desc: "Official US VIN decoder" },
+            { name: "NHTSA VIN Data", url: "https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/{vin}?format=xml", badge: "free", fields: ["vin"], region: "US", desc: "The same decode as plain data, with the VIN filled in" },
             { name: "NHTSA Recalls", url: "https://www.nhtsa.gov/recalls?vin={vin}", badge: "free", fields: ["vin"], region: "US", desc: "Vehicle recall lookup" },
             { name: "VINCheck NICB", url: "https://www.nicb.org/vincheck", badge: "free", fields: ["vin"], region: "US", desc: "Check if vehicle was reported stolen" },
             { name: "CarFax", url: "https://www.carfax.com/vehicle-history-reports/?vin={vin}", badge: "paid", fields: ["vin"], region: "US", desc: "Comprehensive vehicle history" },

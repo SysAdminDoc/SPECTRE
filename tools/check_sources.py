@@ -35,7 +35,7 @@ VALUES = {
     "first": "john", "last": "smith", "First": "John", "Last": "Smith", "firstName": "john", "lastName": "smith",
     "username": "test", "email": "test@example.com", "phone": "202-555-0142", "phoneClean": "2025550142",
     "phoneDash": "202-555-0142", "city": "Washington", "state": "DC", "streetAddress": "1600 Pennsylvania Ave NW",
-    "zip": "20500", "country": "us", "company": "Example", "domain": "example.com", "ip": "192.0.2.7",
+    "zip": "20500", "country": "us", "company": "Example", "domain": "example.com", "ip": "8.8.8.8",
     "imageUrl": "https://www.python.org/static/img/python-logo.png", "vin": "1M8GDM9AXKP042788", "licensePlate": "ABC1234",
     "cryptoAddress": "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
 }

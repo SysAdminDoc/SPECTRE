@@ -1015,6 +1015,8 @@ def test_an_export_says_when_filters_hide_marked_sources(app):
         ({"qUsername": "dana_w"}, "Cash App", "https://cash.app/$dana_w"),
         ({"qImageUrl": "https://example.com/a b.jpg?x=1&y=2"}, "TinEye",
          "url=https%3A%2F%2Fexample.com%2Fa%20b.jpg%3Fx%3D1%26y%3D2"),
+        ({"qIP": "2001:4860:4860::8888"}, "RDAP IP Lookup", "?type=ip&object=2001%3A4860%3A4860%3A%3A8888"),
+        ({"qVIN": "1hgcm82633a004352"}, "NHTSA VIN Data", "/DecodeVinValues/1HGCM82633A004352?format=xml"),
         ({"qImageUrl": "https://example.com/a.jpg"}, "ImgOps", "https://imgops.com/start?url=https%3A%2F%2Fexample.com%2Fa.jpg"),
     ],
 )
