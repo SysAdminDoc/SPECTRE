@@ -96,6 +96,43 @@ def test_the_hijacked_breach_checker_is_gone(app):
     assert "haveibeensold" not in INDEX.read_text(encoding="utf-8").lower()
 
 
+# What leaves the browser
+
+
+def test_loading_searching_and_exporting_contact_nobody(app):
+    a = app().search(qFirst="John", qLast="Smith")
+    for theme in ("light", "hacker", "dark"):
+        a.page.locator("#themeSelectResults").select_option(theme)
+        assert a.page.locator("html").get_attribute("data-theme") == theme
+    with a.page.expect_download() as download:
+        a.page.evaluate("exportAs('json')")
+    assert "john-smith" in pathlib.Path(download.value.path()).read_text(encoding="utf-8")
+    assert [r.url for r in a.requests] == []
+    assert a.errors == []
+
+
+def test_opened_sites_are_not_told_where_the_visitor_came_from(browser):
+    context = browser.new_context()
+    seen = []
+
+    def answer(route):
+        if route.request.url.startswith("https://spectre.example/"):
+            route.fulfill(body=INDEX.read_text(encoding="utf-8"), content_type="text/html")
+        else:
+            seen.append(route.request)
+            route.fulfill(body="ok", content_type="text/html")
+
+    context.route("**/*", answer)
+    page = context.new_page()
+    page.goto("https://spectre.example/#email=dana@example.com")
+    page.locator("#resultsPage .tool-name").first.click()
+    page.get_by_role("button", name="Open All").click()
+    page.wait_for_timeout(500)
+    assert len(seen) > 5
+    assert [r.url for r in seen if "referer" in r.all_headers()] == []
+    context.close()
+
+
 # Starting a search
 
 
