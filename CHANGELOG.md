@@ -19,3 +19,5 @@
 - Moved sources open at their new addresses: Lobbying Disclosure, Mozilla Monitor, AirNav Radar, Arkham, Flashpoint, Marginalia, Threads, Emailable and Censys.
 - The page shows how many sources it really has.
 - About, Settings and the theme menu on the start page can be clicked again. The search block sat on top of them.
+- Google Maps, SEC full-text search, Stack Overflow, Chronicling America and the Google resume search open with your search filled in.
+- UserSearch, Hunter.io domain search, Email Checker, Redfin, Ahmia, NHTSA's VIN decoder and DNSlytics open the page where you type it, since their old addresses dropped it on the way. Google Street View and Wayback Availability are gone.
