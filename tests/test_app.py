@@ -178,6 +178,37 @@ def test_an_empty_search_stays_put_and_says_why(app, how):
     assert not a.page.locator("#resultsPage").is_visible()
 
 
+# Links into the page
+
+
+def test_a_link_fills_in_the_search_and_runs_it(app):
+    a = app(url=URL + "#first=Dana&last=Whitfield&state=FL")
+    a.settle()
+    assert a.urls()["USPhonebook"] == "https://www.usphonebook.com/dana-whitfield/FL"
+
+
+def test_a_second_link_starts_from_empty_fields(app):
+    a = app(url=URL + "#first=Dana&last=Whitfield&state=FL")
+    a.settle()
+    a.page.evaluate("location.hash = '#phone=3055550142'")
+    a.settle()
+    v = a.page.evaluate("getInputValues()")
+    assert (v["firstName"], v["lastName"], v["state"]) == ("", "", "")
+    assert v["phone"] == "3055550142"
+    assert v["country"] == "US"
+    assert "USPhonebook" not in a.urls()
+    assert "USPhonebook Phone" in a.urls()
+
+
+def test_a_link_with_no_known_field_changes_nothing(app):
+    a = app(url=URL + "#first=Dana&last=Whitfield")
+    a.settle()
+    before = a.urls()
+    a.page.evaluate("location.hash = '#colour=red&phone='")
+    a.settle()
+    assert a.urls() == before
+
+
 # Open All
 
 

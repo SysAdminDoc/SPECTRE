@@ -2037,8 +2037,13 @@ function copyAllLinks() {
 }
 function expandAll() { document.querySelectorAll('.category-card').forEach(c => c.classList.remove('collapsed')); }
 function collapseAll() { document.querySelectorAll('.category-card').forEach(c => c.classList.add('collapsed')); }
+// Back to how each field starts, which leaves Country at US.
+function resetFields() {
+    document.querySelectorAll('input').forEach(i => i.value = i.defaultValue);
+    boxFields = [];
+}
 function clearAll() {
-    document.querySelectorAll('input').forEach(i => { if (!['country','qCountry'].includes(i.id)) i.value = ''; });
+    resetFields();
     state.generatedLinks = [];
     setWaiting([]);
     document.getElementById('resultsGrid').innerHTML = '';
@@ -2239,16 +2244,17 @@ const LINK_FIELDS = {
     state: ['qState', 'state'], domain: ['qDomain', 'domain']
 };
 function searchFromLink() {
-    const params = new URLSearchParams(location.hash.replace(/^#/, ''));
-    let filled = false;
-    Object.entries(LINK_FIELDS).forEach(([key, ids]) => {
-        const value = (params.get(key) || '').trim().slice(0, 200);
-        if (!value) return;
-        ids.forEach(id => { const el = document.getElementById(id); if (el) el.value = value; });
-        filled = true;
+    const params = new URLSearchParams(location.hash.slice(1));
+    const found = Object.keys(LINK_FIELDS).filter(key => params.get(key)?.trim());
+    if (!found.length) return false;
+    resetFields();
+    found.forEach(key => {
+        const value = [...params.get(key).trim()].slice(0, 200).join('');
+        LINK_FIELDS[key].forEach(id => document.getElementById(id).value = value);
     });
-    if (filled) { validateInputs(); runSearch(); }
-    return filled;
+    validateInputs();
+    runSearch();
+    return true;
 }
 window.addEventListener('hashchange', searchFromLink);
 

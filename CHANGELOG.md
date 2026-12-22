@@ -14,3 +14,4 @@
 - An empty search shows a message and stays where it is.
 - Open All says how many tabs your browser let through. If it stopped some, you can open the rest one click at a time, or allow pop-ups and open them together.
 - Opening the page no longer contacts Google for fonts, and the sites you open aren't told you came from SPECTRE.
+- A new search link in the same tab starts a fresh search. It used to keep the last person's name next to the new phone number.
