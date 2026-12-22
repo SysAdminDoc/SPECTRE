@@ -7,3 +7,4 @@
 - Search terms with quotes or angle brackets no longer break the result links or the copy button.
 - Open All opens every search right away, without asking first.
 - The keyboard shortcuts (Ctrl+Enter, Ctrl+K, Alt+H) and the Shortcuts page are gone. Enter still searches and Escape still closes a dialog.
+- HaveIBeenSold is gone from the breach checks. Its address had been taken over by a gambling site.
