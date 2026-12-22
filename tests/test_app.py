@@ -9,6 +9,7 @@ import datetime
 import io
 import json
 import pathlib
+import re
 
 import pytest
 from playwright.sync_api import sync_playwright
@@ -164,6 +165,31 @@ def test_every_source_entry_is_usable(app):
     assert [t["name"] for t in tools if not set(t["fields"]) <= fields] == []
     assert [t["name"] for t in tools if not t["url"].startswith(("https://", "http://"))] == []
     assert len({(t["id"], t["name"]) for t in tools}) == len(tools)
+
+
+def test_the_page_says_how_old_it_is_and_where_the_current_copy_lives(app):
+    a = app()
+    footer = a.page.locator(".landing-footer")
+    assert re.search(r"Sources checked \d{4}-\d\d-\d\d\b", footer.inner_text())
+    assert footer.get_by_role("link", name="Open the latest copy").get_attribute("href") == "https://sysadmindoc.github.io/SPECTRE/"
+    a.page.evaluate("showAboutModal()")
+    assert "Sources checked" in a.page.locator(".modal").inner_text()
+
+
+def test_the_live_page_shows_its_version_and_no_link_to_itself(browser):
+    # A stand-in for the live site, on a build that has a version number.
+    page_html = re.sub(r"const VERSION = '[^']*'", "const VERSION = '9.8.7'", INDEX.read_text(encoding="utf-8"))
+    context = browser.new_context()
+    try:
+        context.route("**/*", lambda route: route.fulfill(body=page_html, content_type="text/html"))
+        page = context.new_page()
+        page.goto("https://spectre.example/")
+        assert "v9.8.7 · Sources checked" in page.locator(".landing-footer").inner_text()
+        page.evaluate("showAboutModal()")
+        assert "v9.8.7 · Sources checked" in page.locator(".modal").inner_text()
+        assert page.get_by_text("Open the latest copy").count() == 0
+    finally:
+        context.close()
 
 
 # What leaves the browser

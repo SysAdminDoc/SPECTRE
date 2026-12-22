@@ -55,3 +55,4 @@
 - State takes full names: "Florida" works the same as FL. Outside the US, type whatever the region is called, and US sources that need a state stay out of the way.
 - Opening a source marks it with the time, and you can mark it Found, Nothing or Blocked and add a note. The marks go into every export. They aren't saved, so export before you close the page or start another search.
 - New sources that open with your search filled in: RDAP for domains and IP addresses, Google Public DNS, Shodan InternetDB, XposedOrNot and NHTSA's VIN data.
+- The start page and About show when the sources were last checked. A copy you downloaded also links to the current one.

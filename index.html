@@ -356,7 +356,8 @@ button { font: inherit; color: inherit; }
     position: relative;
     z-index: 10;
 }
-.footer-section { display: flex; gap: 1.5rem; align-items: center; }
+.text-link { color: var(--accent-primary); }
+.footer-section { display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; align-items: center; }
 .footer-link { background: none; border: none; cursor: pointer; font-size: 0.8rem; color: var(--text-muted); text-decoration: none; transition: color 0.2s; }
 .footer-link:hover { color: var(--text-primary); }
 .tool-count {
@@ -1007,6 +1008,7 @@ button { font: inherit; color: inherit; }
     <footer class="landing-footer">
         <div class="footer-section">
             <span class="tool-count">Powered by <strong class="source-count">0</strong> OSINT sources</span>
+            <span class="tool-count about-copy"></span>
         </div>
         <div class="footer-section">
             <button class="footer-link" onclick="showHelpModal()">Help</button>
@@ -1154,6 +1156,10 @@ button { font: inherit; color: inherit; }
 <dialog class="modal" id="modal" aria-labelledby="modalTitle" onclick="if (event.target === this) this.close()"></dialog>
 
 <script>
+const VERSION = '';                     // set by the first release, and shown once there is one
+const SOURCES_CHECKED = '2026-12-22';   // the last full pass with tools/check_sources.py
+const LIVE_COPY = 'https://sysadmindoc.github.io/SPECTRE/';
+
 // ============================================
 // STATE
 // ============================================
@@ -2394,13 +2400,19 @@ function showSettingsModal() {
         </select></div>`);
     document.getElementById('setTheme').value = document.documentElement.getAttribute('data-theme');
 }
+// How old this copy is. One saved to disk also says where the current one lives.
+function aboutCopy() {
+    return `${VERSION && `v${VERSION} · `}Sources checked ${SOURCES_CHECKED}`
+        + (location.protocol === 'file:' ? `. <a class="text-link" href="${LIVE_COPY}" target="_blank" rel="noopener noreferrer">Open the latest copy</a>` : '');
+}
 function showAboutModal() {
     showModal('About SPECTRE', `<div style="text-align:center;margin-bottom:1rem;">
         <div style="font-size:2.5rem;margin-bottom:0.5rem;" aria-hidden="true">👁️</div>
         <p style="font-size:1.4rem;font-weight:600;">SPECTRE</p>
         <p style="color:var(--text-muted);">Open Source Intelligence Platform</p>
     </div>
-    <p style="color:var(--text-secondary);font-size:0.9rem;">SPECTRE turns what you know about someone or something into ready-made searches on ${sourceCount()} open-source intelligence sites.</p>`);
+    <p style="color:var(--text-secondary);font-size:0.9rem;">SPECTRE turns what you know about someone or something into ready-made searches on ${sourceCount()} open-source intelligence sites.</p>
+    <p style="color:var(--text-muted);font-size:0.85rem;margin-top:0.75rem;">${aboutCopy()}</p>`);
 }
 function showHelpModal() {
     showModal('Help', `<h3 style="margin-bottom:0.75rem;">Getting Started</h3>
@@ -2551,6 +2563,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initTheme();
     document.querySelectorAll('.source-count').forEach(e => e.textContent = sourceCount());
     document.getElementById('totalCount').textContent = sourceCount();
+    document.querySelector('.about-copy').innerHTML = aboutCopy();
     const groups = { people: 'People', social: 'Social', technical: 'Technical', records: 'Records', general: 'General' };
     const typeMenu = document.getElementById('detectedType');
     Object.entries(INPUT_TYPES).forEach(([type, name]) => typeMenu.add(new Option(name, type)));
