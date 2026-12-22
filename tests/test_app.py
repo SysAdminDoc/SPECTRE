@@ -448,6 +448,96 @@ def test_a_search_link_is_not_limited_by_the_last_category(app):
     assert "USPhonebook Phone" in a.urls()
 
 
+# Keyboard and screen readers
+
+NAMELESS = """root => [...document.querySelectorAll(root + ' button, ' + root + ' input, ' + root + ' select, ' + root + ' a')]
+    .filter(e => !e.closest('[hidden]') && !(e.getAttribute('aria-label') || e.labels?.length || e.textContent.replace(/[^\\p{L}\\p{N}]/gu, '')))
+    .map(e => e.outerHTML.slice(0, 90))"""
+MOUSE_ONLY = """() => [...document.querySelectorAll('[onclick]')].filter(e => !['BUTTON', 'A', 'DIALOG'].includes(e.tagName)
+    || (e.tagName === 'A' && !e.hasAttribute('href'))).map(e => e.outerHTML.slice(0, 90))"""
+
+
+def test_every_control_has_a_name_and_a_keyboard_way_in(app):
+    a = app().search(qFirst="John", qLast="Smith", qEmail="dana@example.com")
+    a.page.evaluate("showSettingsModal()")
+    assert a.page.evaluate(NAMELESS, "body") == []
+    assert a.page.evaluate(MOUSE_ONLY) == []
+
+
+def tab_to(page, name, limit=60):
+    """Press Tab until the control with this text or label has the focus, and return everything passed on the way."""
+    passed = []
+    for _ in range(limit):
+        page.keyboard.press("Tab")
+        label = page.evaluate("(e => e.getAttribute('aria-label') || e.labels?.[0]?.textContent || e.textContent.trim())(document.activeElement)")
+        passed.append(label)
+        if name in label:
+            ring = page.evaluate("getComputedStyle(document.activeElement).outlineStyle")
+            assert ring != "none", name
+            return passed
+    raise AssertionError(f"{name!r} not reached, passed {passed}")
+
+
+def test_the_start_page_works_without_a_mouse(app):
+    a = app()
+    page = a.page
+    page.keyboard.type("dana_w")
+    passed = tab_to(page, "Advanced Options")
+    assert "Phone" not in passed
+    assert page.evaluate("document.activeElement.getAttribute('aria-expanded')") == "false"
+    page.keyboard.press("Enter")
+    assert page.evaluate("document.activeElement.getAttribute('aria-expanded')") == "true"
+    tab_to(page, "Phone")
+    tab_to(page, "Social")
+    page.keyboard.press("Space")
+    assert page.evaluate("document.activeElement.getAttribute('aria-pressed')") == "true"
+    page.locator("#mainSearchInput").focus()
+    page.keyboard.press("Enter")
+    assert page.evaluate("document.activeElement.id") == "resultsHeading"
+    assert "GitHub" in a.urls()
+
+
+def test_the_results_page_works_without_a_mouse(app):
+    a = app().search(qUsername="dana_w")
+    page = a.page
+    page.locator(".results-logo").focus()
+    tab_to(page, "Presets")
+    page.keyboard.press("Enter")
+    assert page.evaluate("document.activeElement.getAttribute('aria-expanded')") == "true"
+    tab_to(page, "Social Sweep")
+    page.keyboard.press("Escape")
+    assert "Presets" in page.evaluate("document.activeElement.textContent")
+    assert not page.locator("#presetsMenu").is_visible()
+    tab_to(page, "Export")
+    page.keyboard.press("Enter")
+    tab_to(page, "JSON")
+    with page.expect_download():
+        page.keyboard.press("Enter")
+    tab_to(page, "Social Media")
+    page.keyboard.press("Enter")
+    assert page.evaluate("document.activeElement.getAttribute('aria-expanded')") == "false"
+    assert not page.locator("[data-category=social] .tool-item").first.is_visible()
+
+
+def test_a_dialog_keeps_the_focus_and_gives_it_back(app):
+    a = app()
+    a.page.get_by_role("button", name="Settings").click()
+    dialog = a.page.get_by_role("dialog", name="Settings")
+    assert dialog.is_visible()
+    for _ in range(6):
+        a.page.keyboard.press("Tab")
+        assert a.page.evaluate("document.activeElement === document.body || !!document.activeElement.closest('dialog')")
+    a.page.keyboard.press("Escape")
+    assert not dialog.is_visible()
+    assert a.page.evaluate("document.activeElement.textContent") == "Settings"
+
+
+def test_messages_are_announced(app):
+    a = app()
+    a.page.evaluate("runSearch()")
+    assert "Enter at least one parameter" in a.page.locator("[role=status]", has_text="Enter at least").inner_text()
+
+
 # When the browser blocks storage or the clipboard
 
 

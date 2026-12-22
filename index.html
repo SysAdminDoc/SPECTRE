@@ -69,6 +69,13 @@ body.results-mode { overflow: hidden; height: 100vh; }
 ::-webkit-scrollbar-track { background: var(--bg-primary); }
 ::-webkit-scrollbar-thumb { background: var(--border-default); border-radius: 4px; }
 .hidden, [hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+/* These sit in a box that draws the ring around the label and the field together. */
+.search-input:focus-visible, .quick-field input:focus-visible, .input-pill input:focus-visible { outline: none; }
+.search-box:focus-within, .quick-field:focus-within, .input-pill:focus-within { outline: 2px solid var(--accent-primary); outline-offset: 1px; }
+.category-header:focus-visible, .dropdown-item:focus-visible { outline-offset: -2px; }
 
 /* Landing Page */
 .landing-page {
@@ -96,6 +103,9 @@ body.results-mode { overflow: hidden; height: 100vh; }
     z-index: 10;
 }
 .header-link {
+    background: none;
+    border: none;
+    cursor: pointer;
     font-size: 0.85rem;
     color: var(--text-muted);
     text-decoration: none;
@@ -173,7 +183,6 @@ body.results-mode { overflow: hidden; height: 100vh; }
     font-size: 1rem;
     color: var(--text-primary);
     padding: 0.85rem 0;
-    outline: none;
     font-family: var(--font-display);
 }
 .search-input::placeholder { color: var(--text-subtle); }
@@ -217,7 +226,6 @@ body.results-mode { overflow: hidden; height: 100vh; }
     color: var(--text-primary);
     font-size: 0.85rem;
     width: 90px;
-    outline: none;
     font-family: var(--font-mono);
 }
 .quick-field input::placeholder { color: var(--text-subtle); }
@@ -258,6 +266,8 @@ body.results-mode { overflow: hidden; height: 100vh; }
 
 /* Advanced Toggle */
 .advanced-toggle {
+    background: none;
+    border: none;
     display: flex;
     align-items: center;
     gap: 0.5rem;
@@ -270,7 +280,7 @@ body.results-mode { overflow: hidden; height: 100vh; }
 }
 .advanced-toggle:hover { color: var(--text-primary); }
 .advanced-toggle svg { transition: transform 0.3s; }
-.advanced-toggle.open svg { transform: rotate(180deg); }
+.advanced-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
 
 /* Advanced Options Panel */
 .advanced-panel {
@@ -279,12 +289,9 @@ body.results-mode { overflow: hidden; height: 100vh; }
     background: var(--bg-secondary);
     border: 1px solid var(--border-subtle);
     border-radius: 16px;
-    max-height: 0;
-    overflow: hidden;
-    transition: all 0.35s ease;
+    padding: 1.5rem;
     margin-bottom: 1.5rem;
 }
-.advanced-panel.open { padding: 1.5rem; max-height: 400px; }
 .advanced-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
@@ -307,7 +314,7 @@ body.results-mode { overflow: hidden; height: 100vh; }
     font-family: var(--font-mono);
     transition: all 0.2s;
 }
-.adv-input input:focus { outline: none; border-color: var(--accent-primary); box-shadow: 0 0 0 3px var(--glow-primary); }
+.adv-input input:focus { border-color: var(--accent-primary); box-shadow: 0 0 0 3px var(--glow-primary); }
 .adv-input input::placeholder { color: var(--text-subtle); }
 
 /* Category Pills */
@@ -345,7 +352,7 @@ body.results-mode { overflow: hidden; height: 100vh; }
     z-index: 10;
 }
 .footer-section { display: flex; gap: 1.5rem; align-items: center; }
-.footer-link { font-size: 0.8rem; color: var(--text-muted); text-decoration: none; transition: color 0.2s; }
+.footer-link { background: none; border: none; cursor: pointer; font-size: 0.8rem; color: var(--text-muted); text-decoration: none; transition: color 0.2s; }
 .footer-link:hover { color: var(--text-primary); }
 .tool-count {
     font-family: var(--font-mono);
@@ -369,7 +376,7 @@ body.results-mode { overflow: hidden; height: 100vh; }
     background-repeat: no-repeat;
     background-position: right 0.6rem center;
 }
-.select:focus { outline: none; border-color: var(--accent-primary); }
+.select:focus { border-color: var(--accent-primary); }
 
 /* ============================================
    RESULTS PAGE STYLES
@@ -394,6 +401,8 @@ body.results-mode { overflow: hidden; height: 100vh; }
     z-index: 100;
 }
 .results-logo {
+    background: none;
+    border: none;
     display: flex;
     align-items: center;
     gap: 0.5rem;
@@ -450,7 +459,6 @@ body.results-mode { overflow: hidden; height: 100vh; }
     font-family: var(--font-mono);
     font-size: 0.75rem;
     width: 75px;
-    outline: none;
 }
 .input-pill input::placeholder { color: var(--text-subtle); }
 .input-pill input.w-sm { width: 45px; }
@@ -463,12 +471,11 @@ body.results-mode { overflow: hidden; height: 100vh; }
     background: var(--bg-secondary);
     border-bottom: 1px solid var(--border-subtle);
     padding: 0.5rem 1rem;
-    display: none;
+    display: flex;
     flex-wrap: wrap;
     gap: 0.4rem;
     align-items: center;
 }
-.extended-bar.visible { display: flex; }
 
 /* Controls Bar */
 .controls-bar {
@@ -492,7 +499,6 @@ body.results-mode { overflow: hidden; height: 100vh; }
     border-radius: 6px;
     color: var(--text-primary);
     font-size: 0.75rem;
-    outline: none;
 }
 .filter-search input:focus { border-color: var(--accent-primary); }
 .filter-search::before {
@@ -650,8 +656,7 @@ body.results-mode { overflow: hidden; height: 100vh; }
 .badge-paid { background: rgba(239,68,68,0.15); color: var(--accent-red); }
 .badge-manual { background: rgba(6,182,212,0.15); color: var(--accent-cyan); }
 .badge-cli { background: rgba(139,92,246,0.15); color: var(--accent-secondary); }
-.tool-actions { display: flex; gap: 0.2rem; opacity: 0; transition: opacity 0.15s; }
-.tool-item:hover .tool-actions { opacity: 1; }
+.tool-actions { display: flex; gap: 0.2rem; }
 .tool-action {
     width: 22px; height: 22px;
     border: none;
@@ -698,6 +703,9 @@ body.results-mode { overflow: hidden; height: 100vh; }
 .dropdown-menu.right { left: auto; right: 0; }
 .dropdown.open .dropdown-menu { display: block; }
 .dropdown-item {
+    width: 100%;
+    background: none;
+    border: none;
     display: flex;
     align-items: center;
     gap: 0.5rem;
@@ -751,33 +759,19 @@ body.results-mode { overflow: hidden; height: 100vh; }
 }
 
 /* Modal */
-.modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,0.75);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 10000;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.2s;
-}
-.modal-backdrop.open { opacity: 1; pointer-events: auto; }
+.modal::backdrop { background: rgba(0,0,0,0.75); }
 .modal {
+    margin: auto;
+    padding: 0;
+    color: var(--text-primary);
     background: var(--bg-secondary);
     border: 1px solid var(--border-default);
     border-radius: 14px;
     width: 90%;
     max-width: 480px;
     max-height: 80vh;
-    display: flex;
-    flex-direction: column;
     box-shadow: var(--shadow-lg);
-    transform: scale(0.95);
-    transition: transform 0.2s;
 }
-.modal-backdrop.open .modal { transform: scale(1); }
 .modal-header {
     padding: 1rem 1.25rem;
     border-bottom: 1px solid var(--border-subtle);
@@ -815,7 +809,7 @@ body.results-mode { overflow: hidden; height: 100vh; }
     font-size: 0.85rem;
     transition: all 0.15s;
 }
-.form-input:focus { outline: none; border-color: var(--accent-primary); box-shadow: 0 0 0 3px var(--glow-primary); }
+.form-input:focus { border-color: var(--accent-primary); box-shadow: 0 0 0 3px var(--glow-primary); }
 
 /* Responsive */
 @media (max-width: 768px) {
@@ -833,26 +827,26 @@ body.results-mode { overflow: hidden; height: 100vh; }
 <!-- Landing Page -->
 <div class="landing-page" id="landingPage">
     <header class="landing-header">
-        <a href="#" class="header-link" onclick="showAboutModal(); return false;">About</a>
-        <a href="#" class="header-link" onclick="showSettingsModal(); return false;">Settings</a>
-        <select class="select" id="themeSelectLanding" onchange="setTheme(this.value)">
-            <option value="dark">🌙 Dark</option>
-            <option value="light">☀️ Light</option>
-            <option value="hacker">💻 Hacker</option>
+        <button class="header-link" onclick="showAboutModal()">About</button>
+        <button class="header-link" onclick="showSettingsModal()">Settings</button>
+        <select class="select" id="themeSelectLanding" aria-label="Theme" onchange="setTheme(this.value)">
+            <option value="dark">Dark</option>
+            <option value="light">Light</option>
+            <option value="hacker">Hacker</option>
         </select>
     </header>
 
     <main class="landing-main">
         <div class="logo-container">
-            <div class="logo-icon">👁️</div>
-            <div class="logo-text">SPECTRE</div>
+            <div class="logo-icon" aria-hidden="true">👁️</div>
+            <h1 class="logo-text">SPECTRE</h1>
             <div class="logo-tagline">Open Source Intelligence</div>
         </div>
 
         <div class="search-container">
             <div class="search-box">
-                <span class="search-icon">🔍</span>
-                <input type="text" class="search-input" id="mainSearchInput" 
+                <span class="search-icon" aria-hidden="true">🔍</span>
+                <input type="text" class="search-input" id="mainSearchInput" aria-label="Search"
                     placeholder="Search by name, username, email, phone, domain..." autocomplete="off">
             </div>
             <div class="detected" id="detected" hidden>
@@ -863,93 +857,93 @@ body.results-mode { overflow: hidden; height: 100vh; }
 
         <div class="quick-fields" id="quickFields">
             <div class="quick-field">
-                <label>First</label>
+                <label for="qFirst">First</label>
                 <input type="text" id="qFirst" placeholder="John">
             </div>
             <div class="quick-field">
-                <label>Last</label>
+                <label for="qLast">Last</label>
                 <input type="text" id="qLast" placeholder="Doe">
             </div>
             <div class="quick-field">
-                <label>Username</label>
+                <label for="qUsername">Username</label>
                 <input type="text" id="qUsername" class="w-lg" placeholder="johndoe123">
             </div>
             <div class="quick-field">
-                <label>Email</label>
+                <label for="qEmail">Email</label>
                 <input type="email" id="qEmail" class="w-lg" placeholder="john@example.com">
             </div>
         </div>
 
         <div class="search-buttons">
-            <button class="btn btn-primary" onclick="runSearch()">🔍 Search OSINT</button>
-            <button class="btn" onclick="runSearch('lucky')">⚡ I'm Feeling Lucky</button>
+            <button class="btn btn-primary" onclick="runSearch()"><span aria-hidden="true">🔍</span> Search OSINT</button>
+            <button class="btn" onclick="runSearch('lucky')"><span aria-hidden="true">⚡</span> I'm Feeling Lucky</button>
         </div>
 
-        <div class="advanced-toggle" id="advancedToggle" onclick="toggleAdvanced()">
+        <button class="advanced-toggle" id="advancedToggle" aria-expanded="false" aria-controls="advancedPanel" onclick="toggleAdvanced()">
             <span>Advanced Options</span>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path d="M6 9l6 6 6-6"/>
             </svg>
-        </div>
+        </button>
 
-        <div class="advanced-panel" id="advancedPanel">
+        <div class="advanced-panel" id="advancedPanel" hidden>
             <div class="advanced-grid">
                 <div class="adv-input">
-                    <label>Phone</label>
+                    <label for="qPhone">Phone</label>
                     <input type="tel" id="qPhone" placeholder="555-123-4567">
                 </div>
                 <div class="adv-input">
-                    <label>City</label>
+                    <label for="qCity">City</label>
                     <input type="text" id="qCity" placeholder="New York">
                 </div>
                 <div class="adv-input">
-                    <label>State</label>
+                    <label for="qState">State</label>
                     <input type="text" id="qState" placeholder="NY" maxlength="2">
                 </div>
                 <div class="adv-input">
-                    <label>Domain</label>
+                    <label for="qDomain">Domain</label>
                     <input type="text" id="qDomain" placeholder="example.com">
                 </div>
                 <div class="adv-input">
-                    <label>IP Address</label>
+                    <label for="qIP">IP Address</label>
                     <input type="text" id="qIP" placeholder="192.168.1.1">
                 </div>
                 <div class="adv-input">
-                    <label>Company</label>
+                    <label for="qCompany">Company</label>
                     <input type="text" id="qCompany" placeholder="Acme Inc">
                 </div>
                 <div class="adv-input">
-                    <label>Street</label>
+                    <label for="qStreet">Street</label>
                     <input type="text" id="qStreet" placeholder="123 Main St">
                 </div>
                 <div class="adv-input">
-                    <label>ZIP</label>
+                    <label for="qZip">ZIP</label>
                     <input type="text" id="qZip" placeholder="10001">
                 </div>
                 <div class="adv-input">
-                    <label>Image URL</label>
+                    <label for="qImageUrl">Image URL</label>
                     <input type="url" id="qImageUrl" placeholder="https://...">
                 </div>
                 <div class="adv-input">
-                    <label>VIN</label>
+                    <label for="qVIN">VIN</label>
                     <input type="text" id="qVIN" placeholder="1HGBH41JXMN...">
                 </div>
                 <div class="adv-input">
-                    <label>License plate</label>
+                    <label for="qPlate">License plate</label>
                     <input type="text" id="qPlate" placeholder="ABC1234">
                 </div>
                 <div class="adv-input">
-                    <label>Crypto</label>
+                    <label for="qCrypto">Crypto</label>
                     <input type="text" id="qCrypto" placeholder="0x...">
                 </div>
                 <div class="adv-input">
-                    <label>Country</label>
+                    <label for="qCountry">Country</label>
                     <input type="text" id="qCountry" placeholder="US" value="US">
                 </div>
             </div>
         </div>
 
-        <div class="category-pills">
+        <div class="category-pills" role="group" aria-label="Categories to show">
             <button class="cat-pill" data-scope="all" aria-pressed="true" onclick="setScope('all')">All Tools</button>
             <button class="cat-pill" data-scope="people" aria-pressed="false" onclick="setScope('people')"><span aria-hidden="true">👤</span> People</button>
             <button class="cat-pill" data-scope="social" aria-pressed="false" onclick="setScope('social')"><span aria-hidden="true">💬</span> Social</button>
@@ -966,7 +960,7 @@ body.results-mode { overflow: hidden; height: 100vh; }
             <span class="tool-count">Powered by <strong class="source-count">0</strong> OSINT sources</span>
         </div>
         <div class="footer-section">
-            <a href="#" class="footer-link" onclick="showHelpModal(); return false;">Help</a>
+            <button class="footer-link" onclick="showHelpModal()">Help</button>
         </div>
     </footer>
 </div>
@@ -974,56 +968,56 @@ body.results-mode { overflow: hidden; height: 100vh; }
 <!-- Results Page -->
 <div class="results-page" id="resultsPage">
     <header class="results-header">
-        <a class="results-logo" onclick="goHome()">
-            <div class="results-logo-icon">👁️</div>
-            <span class="results-logo-text">SPECTRE</span>
-        </a>
+        <button class="results-logo" onclick="goHome()" aria-label="SPECTRE, back to the start page">
+            <span class="results-logo-icon" aria-hidden="true">👁️</span>
+            <span class="results-logo-text" aria-hidden="true">SPECTRE</span>
+        </button>
 
         <div class="results-inputs" id="resultsInputs">
-            <div class="input-pill"><label>First</label><input type="text" id="firstName" placeholder="John"></div>
-            <div class="input-pill"><label>Last</label><input type="text" id="lastName" placeholder="Doe"></div>
-            <div class="input-pill"><label>User</label><input type="text" id="username" class="w-lg" placeholder="username"></div>
-            <div class="input-pill"><label>Email</label><input type="email" id="email" class="w-xl" placeholder="email@example.com"></div>
-            <div class="input-pill"><label>Phone</label><input type="tel" id="phone" placeholder="555-1234"></div>
-            <button class="btn btn-icon btn-sm" onclick="toggleExtended()" title="More fields">⚙️</button>
-            <button class="btn btn-primary btn-sm" onclick="runSearch()">🔍</button>
+            <div class="input-pill"><label for="firstName">First</label><input type="text" id="firstName" placeholder="John"></div>
+            <div class="input-pill"><label for="lastName">Last</label><input type="text" id="lastName" placeholder="Doe"></div>
+            <div class="input-pill"><label for="username">Username</label><input type="text" id="username" class="w-lg" placeholder="username"></div>
+            <div class="input-pill"><label for="email">Email</label><input type="email" id="email" class="w-xl" placeholder="email@example.com"></div>
+            <div class="input-pill"><label for="phone">Phone</label><input type="tel" id="phone" placeholder="555-1234"></div>
+            <button class="btn btn-sm" id="extendedToggle" aria-expanded="false" aria-controls="extendedBar" onclick="toggleExtended()">More fields</button>
+            <button class="btn btn-primary btn-sm" onclick="runSearch()">Search</button>
         </div>
 
         <div class="header-actions">
-            <select class="select" id="themeSelectResults" onchange="setTheme(this.value)">
-                <option value="dark">🌙</option>
-                <option value="light">☀️</option>
-                <option value="hacker">💻</option>
+            <select class="select" id="themeSelectResults" aria-label="Theme" onchange="setTheme(this.value)">
+                <option value="dark">Dark</option>
+                <option value="light">Light</option>
+                <option value="hacker">Hacker</option>
             </select>
-            <button class="btn btn-icon btn-sm" onclick="showSettingsModal()" title="Settings">⚙️</button>
+            <button class="btn btn-icon btn-sm" onclick="showSettingsModal()" title="Settings" aria-label="Settings"><span aria-hidden="true">⚙️</span></button>
         </div>
     </header>
 
-    <div class="extended-bar" id="extendedBar">
-        <div class="input-pill"><label>City</label><input type="text" id="city" placeholder="Denver"></div>
-        <div class="input-pill"><label>ST</label><input type="text" id="state" class="w-sm" maxlength="2" placeholder="CO"></div>
-        <div class="input-pill"><label>Domain</label><input type="text" id="domain" class="w-lg" placeholder="example.com"></div>
-        <div class="input-pill"><label>IP</label><input type="text" id="ip" placeholder="192.168.1.1"></div>
-        <div class="input-pill"><label>Company</label><input type="text" id="company" class="w-lg" placeholder="Acme Inc"></div>
-        <div class="input-pill"><label>Street</label><input type="text" id="streetAddress" class="w-xl" placeholder="123 Main St"></div>
-        <div class="input-pill"><label>ZIP</label><input type="text" id="zip" class="w-sm" placeholder="80014"></div>
-        <div class="input-pill"><label>Country</label><input type="text" id="country" class="w-sm" value="US"></div>
-        <div class="input-pill"><label>Image</label><input type="url" id="imageUrl" class="w-xl" placeholder="https://..."></div>
-        <div class="input-pill"><label>VIN</label><input type="text" id="vin" class="w-xl" placeholder="1HGBH41JXMN..."></div>
-        <div class="input-pill"><label>Plate</label><input type="text" id="licensePlate" placeholder="ABC123"></div>
-        <div class="input-pill"><label>Crypto</label><input type="text" id="cryptoAddress" class="w-xl" placeholder="0x..."></div>
+    <div class="extended-bar" id="extendedBar" hidden>
+        <div class="input-pill"><label for="city">City</label><input type="text" id="city" placeholder="Denver"></div>
+        <div class="input-pill"><label for="state">State</label><input type="text" id="state" class="w-sm" maxlength="2" placeholder="CO"></div>
+        <div class="input-pill"><label for="domain">Domain</label><input type="text" id="domain" class="w-lg" placeholder="example.com"></div>
+        <div class="input-pill"><label for="ip">IP</label><input type="text" id="ip" placeholder="192.168.1.1"></div>
+        <div class="input-pill"><label for="company">Company</label><input type="text" id="company" class="w-lg" placeholder="Acme Inc"></div>
+        <div class="input-pill"><label for="streetAddress">Street</label><input type="text" id="streetAddress" class="w-xl" placeholder="123 Main St"></div>
+        <div class="input-pill"><label for="zip">ZIP</label><input type="text" id="zip" class="w-sm" placeholder="80014"></div>
+        <div class="input-pill"><label for="country">Country</label><input type="text" id="country" class="w-sm" value="US"></div>
+        <div class="input-pill"><label for="imageUrl">Image</label><input type="url" id="imageUrl" class="w-xl" placeholder="https://..."></div>
+        <div class="input-pill"><label for="vin">VIN</label><input type="text" id="vin" class="w-xl" placeholder="1HGBH41JXMN..."></div>
+        <div class="input-pill"><label for="licensePlate">Plate</label><input type="text" id="licensePlate" placeholder="ABC123"></div>
+        <div class="input-pill"><label for="cryptoAddress">Crypto</label><input type="text" id="cryptoAddress" class="w-xl" placeholder="0x..."></div>
     </div>
 
     <div class="controls-bar">
         <div class="controls-section">
             <div class="dropdown" id="presetsDropdown">
-                <button class="btn btn-sm" onclick="toggleDropdown('presetsDropdown')">⚡ Presets</button>
-                <div class="dropdown-menu">
+                <button class="btn btn-sm" aria-expanded="false" aria-controls="presetsMenu" onclick="toggleDropdown('presetsDropdown')"><span aria-hidden="true">⚡</span> Presets</button>
+                <div class="dropdown-menu" id="presetsMenu">
                     <div class="dropdown-header">Quick Presets</div>
-                    <div class="dropdown-item" onclick="applyPreset('person')">👤 Person Dossier</div>
-                    <div class="dropdown-item" onclick="applyPreset('social')">📱 Social Sweep</div>
-                    <div class="dropdown-item" onclick="applyPreset('technical')">🔧 Technical Recon</div>
-                    <div class="dropdown-item" onclick="applyPreset('business')">🏢 Business Intel</div>
+                    <button class="dropdown-item" onclick="applyPreset('person')"><span aria-hidden="true">👤</span> Person Dossier</button>
+                    <button class="dropdown-item" onclick="applyPreset('social')"><span aria-hidden="true">📱</span> Social Sweep</button>
+                    <button class="dropdown-item" onclick="applyPreset('technical')"><span aria-hidden="true">🔧</span> Technical Recon</button>
+                    <button class="dropdown-item" onclick="applyPreset('business')"><span aria-hidden="true">🏢</span> Business Intel</button>
                 </div>
             </div>
         </div>
@@ -1035,30 +1029,30 @@ body.results-mode { overflow: hidden; height: 100vh; }
         </div>
         <div class="divider"></div>
         <div class="controls-section">
-            <button class="btn btn-sm" onclick="foldAll(false)">⬇️ Expand</button>
-            <button class="btn btn-sm" onclick="foldAll(true)">⬆️ Collapse</button>
+            <button class="btn btn-sm" onclick="foldAll(false)"><span aria-hidden="true">⬇️</span> Expand</button>
+            <button class="btn btn-sm" onclick="foldAll(true)"><span aria-hidden="true">⬆️</span> Collapse</button>
         </div>
         <div class="divider"></div>
         <div class="controls-section">
-            <button class="btn btn-sm" onclick="openAllLinks()">🚀 Open All</button>
-            <button class="btn btn-sm" onclick="copyAllLinks()">📋 Copy</button>
+            <button class="btn btn-sm" onclick="openAllLinks()"><span aria-hidden="true">🚀</span> Open All</button>
+            <button class="btn btn-sm" onclick="copyAllLinks()"><span aria-hidden="true">📋</span> Copy</button>
             <div class="dropdown" id="exportDropdown">
-                <button class="btn btn-sm" onclick="toggleDropdown('exportDropdown')">💾 Export</button>
-                <div class="dropdown-menu right">
-                    <div class="dropdown-item" onclick="exportAs('json')">📄 JSON</div>
-                    <div class="dropdown-item" onclick="exportAs('csv')">📊 CSV</div>
-                    <div class="dropdown-item" onclick="exportAs('markdown')">📝 Markdown</div>
+                <button class="btn btn-sm" aria-expanded="false" aria-controls="exportMenu" onclick="toggleDropdown('exportDropdown')"><span aria-hidden="true">💾</span> Export</button>
+                <div class="dropdown-menu right" id="exportMenu">
+                    <button class="dropdown-item" onclick="exportAs('json')"><span aria-hidden="true">📄</span> JSON</button>
+                    <button class="dropdown-item" onclick="exportAs('csv')"><span aria-hidden="true">📊</span> CSV</button>
+                    <button class="dropdown-item" onclick="exportAs('markdown')"><span aria-hidden="true">📝</span> Markdown</button>
                 </div>
             </div>
         </div>
         <div class="divider"></div>
         <div class="controls-section">
-            <button class="btn btn-sm" onclick="clearAll()">✕ Clear</button>
+            <button class="btn btn-sm" onclick="clearAll()"><span aria-hidden="true">✕</span> Clear</button>
         </div>
     </div>
 
     <div class="stats-bar">
-        <div class="stat-group">
+        <div class="stat-group" role="status">
             <div class="stat"><span class="stat-value" id="activeCount">0</span><span class="stat-label">Active</span></div>
             <div class="stat"><span class="stat-value" id="manualCount">0</span><span class="stat-label">Type it there</span></div>
             <div class="stat"><span class="stat-value" id="totalCount">0</span><span class="stat-label">Total</span></div>
@@ -1077,6 +1071,7 @@ body.results-mode { overflow: hidden; height: 100vh; }
 
     <div class="main-wrapper">
         <main class="main-content" id="mainContent">
+            <h1 class="sr-only" id="resultsHeading" tabindex="-1">Results</h1>
             <div class="open-notice" id="openNotice" role="status" hidden>
                 <div>
                     <strong id="openCount"></strong>
@@ -1099,8 +1094,8 @@ body.results-mode { overflow: hidden; height: 100vh; }
     </div>
 </div>
 
-<div class="toast-container" id="toastContainer"></div>
-<div id="modalContainer"></div>
+<div class="toast-container" id="toastContainer" role="status"></div>
+<dialog class="modal" id="modal" aria-labelledby="modalTitle" onclick="if (event.target === this) this.close()"></dialog>
 
 <script>
 // ============================================
@@ -1719,6 +1714,7 @@ function goHome() {
     document.getElementById('landingPage').classList.remove('hidden');
     document.body.classList.remove('results-mode');
     state.mode = 'landing';
+    document.getElementById('mainSearchInput').focus();
 }
 function showResults() {
     document.getElementById('landingPage').classList.add('hidden');
@@ -1898,11 +1894,13 @@ function runSearch(mode = 'normal') {
     syncInputs();
     // The extra fields sit in a bar that starts closed. Open it when one of them is part of the search.
     if ([...document.querySelectorAll('#extendedBar input')].some(i => i.value.trim() && i.value !== i.defaultValue))
-        document.getElementById('extendedBar').classList.add('visible');
+        showPanel('extendedToggle', 'extendedBar', true);
     state.typed = typed;
     state.values = v;
+    const fromStart = state.mode === 'landing';
     showResults();
     renderResults();
+    if (fromStart) document.getElementById('resultsHeading').focus();
     if (mode !== 'lucky') return;
     const first = state.generatedLinks[0];
     if (!first) toast('None of these sources can open with your search filled in', 'warning');
@@ -2013,8 +2011,7 @@ async function copyText(text, done) {
         toast(done, 'success');
     } catch {
         showModal('Copy it yourself', `<p style="margin-bottom:0.75rem;">Your browser didn't let this page copy. Select the text below and copy it.</p>
-            <textarea class="form-input" id="copyFallback" rows="6" readonly aria-label="Text to copy">${esc(text)}</textarea>`,
-            [{ text: 'Close', action: 'closeModal()' }]);
+            <textarea class="form-input" id="copyFallback" rows="6" readonly aria-label="Text to copy">${esc(text)}</textarea>`);
         document.getElementById('copyFallback').select();
         toast('Copying was blocked', 'error');
     }
@@ -2110,10 +2107,13 @@ function showFilters() {
 // UI TOGGLES
 // ============================================
 function toggleAdvanced() {
-    document.getElementById('advancedToggle').classList.toggle('open');
-    document.getElementById('advancedPanel').classList.toggle('open');
+    showPanel('advancedToggle', 'advancedPanel', document.getElementById('advancedPanel').hidden);
 }
-function toggleExtended() { document.getElementById('extendedBar').classList.toggle('visible'); }
+function toggleExtended() { showPanel('extendedToggle', 'extendedBar', document.getElementById('extendedBar').hidden); }
+function showPanel(buttonId, panelId, show) {
+    document.getElementById(panelId).hidden = !show;
+    document.getElementById(buttonId).setAttribute('aria-expanded', show);
+}
 
 // ============================================
 // PRESETS
@@ -2151,38 +2151,45 @@ function toggleDropdown(id) {
     const dd = document.getElementById(id);
     const open = dd.classList.contains('open');
     closeDropdowns();
-    if (!open) dd.classList.add('open');
+    dd.classList.toggle('open', !open);
+    dd.querySelector('button').setAttribute('aria-expanded', !open);
 }
-function closeDropdowns() { document.querySelectorAll('.dropdown').forEach(d => d.classList.remove('open')); }
+function closeDropdowns() {
+    document.querySelectorAll('.dropdown.open').forEach(d => {
+        const button = d.querySelector('button');
+        if (d.contains(document.activeElement)) button.focus();
+        button.setAttribute('aria-expanded', false);
+        d.classList.remove('open');
+    });
+}
 document.addEventListener('click', e => { if (!e.target.closest('.dropdown')) closeDropdowns(); });
 
 // ============================================
 // MODALS
 // ============================================
-function showModal(title, content, buttons = []) {
-    document.getElementById('modalContainer').innerHTML = `<div class="modal-backdrop open" id="activeModal" onclick="if(event.target===this)closeModal()">
-        <div class="modal">
-            <div class="modal-header"><span class="modal-title">${title}</span><button class="modal-close" onclick="closeModal()">&times;</button></div>
-            <div class="modal-body">${content}</div>
-            ${buttons.length ? `<div class="modal-footer">${buttons.map(b => `<button class="btn ${b.class||''}" onclick="${b.action}">${b.text}</button>`).join('')}</div>` : ''}
-        </div>
-    </div>`;
+// The browser keeps Tab inside an open <dialog>, closes it on Escape and puts the focus back where it was.
+function showModal(title, content) {
+    const modal = document.getElementById('modal');
+    modal.innerHTML = `<div class="modal-header"><h2 class="modal-title" id="modalTitle">${title}</h2><button class="modal-close" onclick="closeModal()" aria-label="Close">&times;</button></div>
+        <div class="modal-body">${content}</div>
+        <div class="modal-footer"><button class="btn" onclick="closeModal()">Close</button></div>`;
+    if (!modal.open) modal.showModal();
 }
-function closeModal() { document.getElementById('modalContainer').innerHTML = ''; }
+function closeModal() { document.getElementById('modal').close(); }
 function showSettingsModal() {
-    showModal('Settings', `<div class="form-group"><label class="form-label">Theme</label>
+    showModal('Settings', `<div class="form-group"><label class="form-label" for="setTheme">Theme</label>
         <select class="form-input" id="setTheme" onchange="setTheme(this.value)">
-            <option value="dark">🌙 Dark</option><option value="light">☀️ Light</option><option value="hacker">💻 Hacker</option>
-        </select></div>`, [{text:'Close',action:'closeModal()'}]);
+            <option value="dark">Dark</option><option value="light">Light</option><option value="hacker">Hacker</option>
+        </select></div>`);
     document.getElementById('setTheme').value = document.documentElement.getAttribute('data-theme');
 }
 function showAboutModal() {
     showModal('About SPECTRE', `<div style="text-align:center;margin-bottom:1rem;">
-        <div style="font-size:2.5rem;margin-bottom:0.5rem;">👁️</div>
-        <h2 style="margin:0;">SPECTRE</h2>
+        <div style="font-size:2.5rem;margin-bottom:0.5rem;" aria-hidden="true">👁️</div>
+        <p style="font-size:1.4rem;font-weight:600;">SPECTRE</p>
         <p style="color:var(--text-muted);">Open Source Intelligence Platform</p>
     </div>
-    <p style="color:var(--text-secondary);font-size:0.9rem;">SPECTRE turns what you know about someone or something into ready-made searches on ${sourceCount()} open-source intelligence sites.</p>`, [{text:'Close',action:'closeModal()'}]);
+    <p style="color:var(--text-secondary);font-size:0.9rem;">SPECTRE turns what you know about someone or something into ready-made searches on ${sourceCount()} open-source intelligence sites.</p>`);
 }
 function showHelpModal() {
     showModal('Help', `<h3 style="margin-bottom:0.75rem;">Getting Started</h3>
@@ -2193,7 +2200,7 @@ function showHelpModal() {
         <li>Use badge filters to include freemium/paid tools</li>
         <li>Use category filters to focus on specific types</li>
         <li>Export results for documentation</li>
-    </ul>`, [{text:'Close',action:'closeModal()'}]);
+    </ul>`);
 }
 // ============================================
 // TOAST
@@ -2214,7 +2221,7 @@ function toast(msg, type = 'info') {
 // KEYBOARD
 // ============================================
 document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { closeModal(); closeDropdowns(); }
+    if (e.key === 'Escape') closeDropdowns();
 });
 
 // ============================================
