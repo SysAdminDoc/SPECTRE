@@ -1894,6 +1894,7 @@ function runSearch(mode = 'normal') {
         showPanel('extendedToggle', 'extendedBar', true);
     state.typed = typed;
     state.values = v;
+    state.searched = new Date();
     const fromStart = state.mode === 'landing';
     showResults();
     renderResults();
@@ -1976,6 +1977,10 @@ function rowHtml(r) {
         <div class="tool-actions"><button class="tool-action" title="Copy URL" aria-label="Copy the address of ${esc(r.name)}"><span aria-hidden="true">📋</span></button></div>
     </div>`;
 }
+// What this search was for, as typed. Country always has a value, so it doesn't count.
+function searchedFields() {
+    return Object.keys(FIELDS).filter(k => k !== 'country' && state.typed[k]).map(k => ({ key: k, label: FIELDS[k].label, value: state.typed[k] }));
+}
 function scopeName() {
     return document.querySelector(`#scopeSelect option[value="${state.scope}"]`).textContent;
 }
@@ -1990,7 +1995,7 @@ function showEmptyState(found) {
         text.textContent = `Enter search parameters above to query ${sourceCount()} OSINT sources.`;
         return;
     }
-    const used = Object.keys(FIELDS).filter(k => k !== 'country' && state.typed[k]).map(k => `${FIELDS[k].label} (${state.typed[k]})`);
+    const used = searchedFields().map(s => `${s.label} (${s.value})`);
     const filters = [state.price !== 'all' && document.querySelector(`[data-price="${state.price}"]`).textContent.toLowerCase() + ' sources only',
         state.scope !== 'all' && scopeName(), state.text.trim() && `names with "${state.text.trim()}"`].filter(Boolean);
     clear.hidden = !filters.length;
@@ -2125,18 +2130,43 @@ function applyPreset(p) {
 // ============================================
 // EXPORT
 // ============================================
+// Local time with its distance from UTC: 2026-03-04T15:30:00-05:00.
+function timestamp(date) {
+    const offset = -date.getTimezoneOffset(), two = n => String(Math.floor(n)).padStart(2, '0');
+    return new Date(date.getTime() + offset * 60000).toISOString().slice(0, 19)
+        + (offset < 0 ? '-' : '+') + two(Math.abs(offset) / 60) + ':' + two(Math.abs(offset) % 60);
+}
+// A spreadsheet runs a cell that starts with one of these as a formula. The apostrophe makes it plain text.
+function csvCell(text) {
+    return `"${String(text).replace(/^\s*[=+\-@\t\r\n]/, "'$&").replace(/"/g, '""')}"`;
+}
+function mdText(text) { return String(text).replace(/[\\`*_[\]<>&|~#]/g, '\\$&').replace(/\s+/g, ' '); }
+function mdLink(name, url) { return `[${mdText(name)}](${url.replace(/[()]/g, c => (c === '(' ? '%28' : '%29'))})`; }
+const EXPORTS = {
+    json: { file: 'spectre.json', type: 'application/json', write: (rows, searched, search) => JSON.stringify({
+        searched, search: Object.fromEntries(search.map(s => [s.key, s.value])),
+        results: rows.map(r => ({ category: r.category, name: r.name, url: r.url, ...(r.kind === 'manual' && { typeThere: r.paste }) }))
+    }, null, 2) },
+    // The mark at the start tells Excel the file is UTF-8, so accents survive.
+    csv: { file: 'spectre.csv', type: 'text/csv', write: (rows, searched, search) => '\ufeff' + [
+        ['Category', 'Name', 'URL', 'Type there', 'Search', 'Searched'],
+        ...rows.map(r => [r.category, r.name, r.url, r.kind === 'manual' ? r.paste : '', search.map(s => `${s.label}: ${s.value}`).join(', '), searched])
+    ].map(line => line.map(csvCell).join(',')).join('\r\n') + '\r\n' },
+    markdown: { file: 'spectre.md', type: 'text/markdown', write: (rows, searched, search) => [
+        '# SPECTRE Results', '', `Searched ${searched}`, '', ...search.map(s => `- ${s.label}: ${mdText(s.value)}`), '', '## Links', '',
+        ...rows.map(r => `- ${mdLink(r.name, r.url)} (${mdText(r.category)})${r.kind === 'manual' ? `, type in: ${mdText(r.paste)}` : ''}`)
+    ].join('\n') + '\n' }
+};
 function exportAs(fmt) {
-    const d = state.generatedLinks;
-    if (!d.length) { toast('No results', 'warning'); return; }
-    let content, filename, type;
-    if (fmt === 'json') { content = JSON.stringify(d, null, 2); filename = 'spectre.json'; type = 'application/json'; }
-    else if (fmt === 'csv') { content = 'Category,Name,URL\n' + d.map(x => `"${x.category}","${x.name}","${x.url}"`).join('\n'); filename = 'spectre.csv'; type = 'text/csv'; }
-    else if (fmt === 'markdown') { content = '# SPECTRE Results\n\n' + d.map(x => `- [${x.name}](${x.url}) - ${x.category}`).join('\n'); filename = 'spectre.md'; type = 'text/markdown'; }
-    const blob = new Blob([content], { type });
+    const rows = state.rows.filter(r => r.kind !== 'reference');
+    if (!rows.length) { toast('No results', 'warning'); return; }
+    const { file, type, write } = EXPORTS[fmt];
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = filename;
+    a.href = URL.createObjectURL(new Blob([write(rows, timestamp(state.searched), searchedFields())], { type }));
+    a.download = file;
     a.click();
+    // Some browsers are still reading it when click() returns.
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     closeDropdowns();
     toast(`Exported ${fmt.toUpperCase()}`, 'success');
 }

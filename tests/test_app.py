@@ -4,6 +4,10 @@
     py -3.13 -m playwright install chromium
     py -3.13 -m pytest tests
 """
+import csv
+import datetime
+import io
+import json
 import pathlib
 
 import pytest
@@ -63,10 +67,28 @@ class App:
         return self
 
     def settle(self):
-        self.page.wait_for_timeout(450)
+        self.page.wait_for_timeout(100)
+
+    def tabs(self, count):
+        """The tabs the page opened, once there are that many. A tab can take a moment to show up."""
+        for _ in range(100):
+            if len(self.context.pages) > count:
+                break
+            self.page.wait_for_timeout(50)
+        self.settle()
+        opened = self.context.pages[1:]
+        assert len(opened) == count
+        for tab in opened:
+            tab.wait_for_load_state()
+        return opened
 
     def urls(self):
         return {l["name"]: l["url"] for l in self.page.evaluate("state.generatedLinks")}
+
+    def export(self, kind):
+        with self.page.expect_download() as download:
+            self.page.evaluate("kind => exportAs(kind)", kind)
+        return pathlib.Path(download.value.path()).read_bytes().decode("utf-8")
 
     def toasts(self):
         return self.page.locator(".toast").all_inner_texts()
@@ -377,8 +399,7 @@ def test_open_all_and_copy_touch_only_what_is_on_screen(app):
     a.settle()
     assert len(a.page.evaluate("navigator.clipboard.readText()").splitlines()) == len(shown)
     a.page.get_by_role("button", name="Open All").click()
-    a.settle()
-    assert len(a.context.pages) - 1 == len(shown)
+    a.tabs(len(shown))
 
 
 def test_manual_sources_sit_below_ready_ones_and_say_so(app):
@@ -402,10 +423,9 @@ def test_opening_a_manual_source_copies_what_to_type(app, fields, source, copied
     a = app().search(**fields)
     a.page.evaluate("navigator.clipboard.writeText('untouched')")
     a.page.locator(".tool-name", has_text=source).first.click()
-    a.settle()
+    a.tabs(1)
     a.page.bring_to_front()
     assert a.page.evaluate("navigator.clipboard.readText()") == (copied or "untouched")
-    assert len(a.context.pages) == 2
 
 
 def test_reference_links_stay_folded_until_asked_for(app):
@@ -646,15 +666,13 @@ def test_open_all_counts_blocked_tabs_and_opens_the_rest_one_per_click(blocking_
         a.search(qPhone="3055550142")
         total = len(a.urls())
         a.page.get_by_role("button", name="Open All").click()
-        a.settle()
-        assert len(a.context.pages) - 1 == 1
+        a.tabs(1)
         notice = a.page.locator("#openNotice")
         assert f"Opened 1 of {total}" in notice.inner_text()
         assert "allow pop-ups" in notice.inner_text().lower()
         for opened in (2, 3):
             a.page.get_by_role("button", name="Open next").click()
-            a.settle()
-            assert len(a.context.pages) - 1 == opened
+            a.tabs(opened)
             assert f"Opened {opened} of {total}" in notice.inner_text()
         assert len({p.url for p in a.context.pages}) == 4
     finally:
@@ -664,8 +682,7 @@ def test_open_all_counts_blocked_tabs_and_opens_the_rest_one_per_click(blocking_
 def test_open_all_opens_everything_when_popups_are_allowed(app):
     a = app().search(qPhone="3055550142")
     a.page.get_by_role("button", name="Open All").click()
-    a.settle()
-    tabs = a.context.pages[1:]
+    tabs = a.tabs(len(a.urls()))
     assert sorted(t.url.rstrip("/") for t in tabs) == sorted(u.rstrip("/") for u in a.urls().values())
     assert all(t.evaluate("window.opener") is None for t in tabs)
     assert not a.page.locator("#openNotice").is_visible()
@@ -728,3 +745,70 @@ def test_every_placeholder_is_a_field_the_page_fills_in(app):
             .filter(t => [...t.url.matchAll(/\\{([^}|]*)[^}]*\\}/g)].some(m => !keys.includes(m[1]))).map(t => t.name); }"""
     )
     assert unknown == []
+
+
+# Exports
+
+
+def test_a_quote_or_comma_in_a_name_stays_inside_its_csv_cell(app):
+    a = app().search(qFirst='Jo"hn', qLast="Smith, Jr")
+    rows = list(csv.DictReader(io.StringIO(a.export("csv").removeprefix("\ufeff"))))
+    assert len(rows) == a.page.evaluate("state.rows.filter(r => r.kind !== 'reference').length")
+    assert {r["Search"] for r in rows} == {'First name: Jo"hn, Last name: Smith, Jr'}
+    ready = {r["Name"]: r["URL"] for r in rows if not r["Type there"]}
+    assert ready == a.urls()
+
+
+def test_a_spreadsheet_never_reads_an_exported_cell_as_a_formula(app):
+    a = app().search(qPhone="+1 305 555 0142", qUsername="@dana")
+    rows = list(csv.DictReader(io.StringIO(a.export("csv").removeprefix("\ufeff"))))
+    typed = {r["Type there"] for r in rows}
+    assert "'+1 305 555 0142" in typed
+    assert not [cell for r in rows for cell in r.values() if cell.startswith(("=", "+", "-", "@", "\t"))]
+    cells = a.page.evaluate("""["=1+1", "+1", "-1", "@SUM(A1)", "\\t=1", "  =1", "plain", "a=b"].map(csvCell)""")
+    assert cells == ['"\'=1+1"', '"\'+1"', '"\'-1"', '"\'@SUM(A1)"', '"\'\t=1"', '"\'  =1"', '"plain"', '"a=b"']
+
+
+def test_markdown_exports_survive_brackets_and_markup(app):
+    a = app().search(qFirst="[x](http://a.example)", qLast="<b>_Cruz_</b>")
+    text = a.export("markdown")
+    assert r"- First name: \[x\](http://a.example)" in text
+    assert r"- Last name: \<b\>\_Cruz\_\</b\>" in text
+    links = [line for line in text.splitlines() if line.startswith("- [")]
+    assert len(links) == a.page.evaluate("state.rows.filter(r => r.kind !== 'reference').length")
+    # The address ends at the first closing bracket, so there can't be another one inside it.
+    assert all(line.split("](", 1)[1].split(")", 1)[1].startswith(" (") for line in links)
+
+
+@pytest.mark.parametrize("zone, offset", [("America/New_York", "-05:00"), ("Asia/Kolkata", "+05:30"), ("UTC", "+00:00")])
+def test_every_export_says_what_was_searched_and_when(app, zone, offset):
+    a = app(timezone_id=zone)
+    a.page.clock.set_fixed_time(datetime.datetime(2026, 1, 15, 12, 0, tzinfo=datetime.timezone.utc))
+    a.search(qFirst="Dana", qLast="de la Cruz", qCity="Denver")
+    data = json.loads(a.export("json"))
+    assert data["search"] == {"firstName": "Dana", "lastName": "de la Cruz", "city": "Denver"}
+    assert data["searched"].endswith(offset)
+    assert datetime.datetime.fromisoformat(data["searched"]) == datetime.datetime(2026, 1, 15, 12, 0, tzinfo=datetime.timezone.utc)
+    assert "First name: Dana, Last name: de la Cruz, City: Denver" in a.export("csv")
+    assert data["searched"] in a.export("csv")
+    assert f"Searched {data['searched']}" in a.export("markdown")
+    assert "- Last name: de la Cruz" in a.export("markdown")
+
+
+def test_exports_say_which_sources_need_typing(app):
+    a = app().search(qFirst="Dana", qLast="Cruz")
+    by_name = {r["name"]: r for r in json.loads(a.export("json"))["results"]}
+    manual = a.page.evaluate("state.rows.filter(r => r.kind === 'manual').map(r => r.name)")
+    assert manual
+    assert {n for n, r in by_name.items() if "typeThere" in r} == set(manual)
+    assert by_name[manual[0]]["typeThere"] == "Dana Cruz"
+
+
+def test_exported_files_are_let_go(app):
+    a = app(init="""const gone = URL.revokeObjectURL; window.let_go = [];
+        URL.revokeObjectURL = u => { let_go.push(u); gone.call(URL, u); };""")
+    a.page.clock.install()
+    a.search(qUsername="dana")
+    a.export("csv")
+    a.page.clock.run_for(60000)
+    assert len(a.page.evaluate("let_go")) == 1
