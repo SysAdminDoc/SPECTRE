@@ -1139,28 +1139,28 @@ const toolsDB = {
         tools: [
             { name: "TruePeopleSearch", url: "https://www.truepeoplesearch.com/results?name={first}%20{last}", badge: "free", fields: ["firstName", "lastName"], desc: "Free comprehensive US people search with addresses, phones, relatives" },
             { name: "TruePeopleSearch+Loc", url: "https://www.truepeoplesearch.com/results?name={first}%20{last}&citystatezip={city}%20{state}", badge: "free", fields: ["firstName", "lastName", "city", "state"], desc: "Location-refined people search" },
-            { name: "FastPeopleSearch", url: "https://www.fastpeoplesearch.com/name/{first}-{last}", badge: "free", fields: ["firstName", "lastName"], desc: "Quick US people lookup with contact info" },
-            { name: "ThatsThem", url: "https://thatsthem.com/name/{First}-{Last}", badge: "free", fields: ["firstName", "lastName"], desc: "Free people search with IP & address history" },
-            { name: "ThatsThem+State", url: "https://thatsthem.com/name/{First}-{Last}/{state}", badge: "free", fields: ["firstName", "lastName", "state"], desc: "State-filtered people search" },
-            { name: "USPhonebook", url: "https://www.usphonebook.com/{first}-{last}/{state}", badge: "free", fields: ["firstName", "lastName", "state"], desc: "Free phone and address directory" },
+            { name: "FastPeopleSearch", url: "https://www.fastpeoplesearch.com/name/{first|slug}-{last|slug}", badge: "free", fields: ["firstName", "lastName"], desc: "Quick US people lookup with contact info" },
+            { name: "ThatsThem", url: "https://thatsthem.com/name/{First|slug}-{Last|slug}", badge: "free", fields: ["firstName", "lastName"], desc: "Free people search with IP & address history" },
+            { name: "ThatsThem+State", url: "https://thatsthem.com/name/{First|slug}-{Last|slug}/{state}", badge: "free", fields: ["firstName", "lastName", "state"], desc: "State-filtered people search" },
+            { name: "USPhonebook", url: "https://www.usphonebook.com/{first|slug}-{last|slug}/{state}", badge: "free", fields: ["firstName", "lastName", "state"], desc: "Free phone and address directory" },
             { name: "FamilyTreeNow", url: "https://www.familytreenow.com/search/people/results?first={first}&last={last}", badge: "free", fields: ["firstName", "lastName"], desc: "Genealogy-based people search with family connections" },
             { name: "Nuwber", url: "https://nuwber.com/search?name={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "People search with social profiles" },
-            { name: "CyberBackgroundChecks", url: "https://www.cyberbackgroundchecks.com/people/{first}-{last}", badge: "free", fields: ["firstName", "lastName"], desc: "Free background check previews" },
+            { name: "CyberBackgroundChecks", url: "https://www.cyberbackgroundchecks.com/people/{first|slug}-{last|slug}", badge: "free", fields: ["firstName", "lastName"], desc: "Free background check previews" },
             { name: "ZabaSearch", url: "https://www.zabasearch.com/people/{first}+{last}/", badge: "free", fields: ["firstName", "lastName"], desc: "Classic free people finder" },
             { name: "AnyWho", url: "https://www.anywho.com/people/{first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "White pages style people search" },
-            { name: "411.com", url: "https://www.411.com/name/{First}-{Last}/", badge: "free", fields: ["firstName", "lastName"], desc: "Directory-style people lookup" },
+            { name: "411.com", url: "https://www.411.com/name/{First|slug}-{Last|slug}/", badge: "free", fields: ["firstName", "lastName"], desc: "Directory-style people lookup" },
             { name: "Webmii", url: "https://webmii.com/people?n=%22{first}+{last}%22", badge: "free", fields: ["firstName", "lastName"], desc: "Global web presence search" },
             { name: "PeekYou", url: "https://www.peekyou.com/{first}_{last}", badge: "freemium", fields: ["firstName", "lastName"], desc: "Social profile aggregator" },
-            { name: "WhitePages", url: "https://www.whitepages.com/name/{First}-{Last}/{city}-{state}", badge: "freemium", fields: ["firstName", "lastName", "city", "state"], desc: "Premium people search with full reports" },
-            { name: "Spokeo", url: "https://www.spokeo.com/{First}-{Last}/{state}/{city}", badge: "freemium", fields: ["firstName", "lastName", "state", "city"], desc: "Aggregated people search engine" },
-            { name: "BeenVerified", url: "https://www.beenverified.com/people/{first}-{last}/", badge: "freemium", fields: ["firstName", "lastName"], desc: "Background check service" },
-            { name: "Intelius", url: "https://www.intelius.com/people-search/{first}-{last}/", badge: "freemium", fields: ["firstName", "lastName"], desc: "Comprehensive background reports" },
-            { name: "Radaris", url: "https://radaris.com/p/{First}/{Last}/", badge: "freemium", fields: ["firstName", "lastName"], desc: "People search with property records" },
-            { name: "SearchPeopleFree", url: "https://www.searchpeoplefree.com/find/{first}-{last}", badge: "free", fields: ["firstName", "lastName"], desc: "Free people finder with basic info" },
-            { name: "PublicRecordsNow", url: "https://www.publicrecordsnow.com/name/{First}-{Last}/", badge: "freemium", fields: ["firstName", "lastName"], desc: "Public records aggregator" },
+            { name: "WhitePages", url: "https://www.whitepages.com/name/{First|slug}-{Last|slug}/{city|slug}-{state}", badge: "freemium", fields: ["firstName", "lastName", "city", "state"], desc: "Premium people search with full reports" },
+            { name: "Spokeo", url: "https://www.spokeo.com/{First|slug}-{Last|slug}/{state}/{city|slug}", badge: "freemium", fields: ["firstName", "lastName", "state", "city"], desc: "Aggregated people search engine" },
+            { name: "BeenVerified", url: "https://www.beenverified.com/people/{first|slug}-{last|slug}/", badge: "freemium", fields: ["firstName", "lastName"], desc: "Background check service" },
+            { name: "Intelius", url: "https://www.intelius.com/people-search/{first|slug}-{last|slug}/", badge: "freemium", fields: ["firstName", "lastName"], desc: "Comprehensive background reports" },
+            { name: "Radaris", url: "https://radaris.com/p/{First|slug}/{Last|slug}/", badge: "freemium", fields: ["firstName", "lastName"], desc: "People search with property records" },
+            { name: "SearchPeopleFree", url: "https://www.searchpeoplefree.com/find/{first|slug}-{last|slug}", badge: "free", fields: ["firstName", "lastName"], desc: "Free people finder with basic info" },
+            { name: "PublicRecordsNow", url: "https://www.publicrecordsnow.com/name/{First|slug}-{Last|slug}/", badge: "freemium", fields: ["firstName", "lastName"], desc: "Public records aggregator" },
             { name: "Addresses.com", url: "https://www.addresses.com/people/{first}+{last}/", badge: "free", fields: ["firstName", "lastName"], desc: "Address-focused people search" },
-            { name: "That'sThem Address", url: "https://thatsthem.com/address/{streetAddress}-{city}-{state}", badge: "free", fields: ["streetAddress", "city", "state"], desc: "Search people by address" },
-            { name: "Clustrmaps", url: "https://clustrmaps.com/persons/{first}-{last}", badge: "free", fields: ["firstName", "lastName"], desc: "People search with location mapping" },
+            { name: "That'sThem Address", url: "https://thatsthem.com/address/{streetAddress|slug}-{city|slug}-{state}", badge: "free", fields: ["streetAddress", "city", "state"], desc: "Search people by address" },
+            { name: "Clustrmaps", url: "https://clustrmaps.com/persons/{first|slug}-{last|slug}", badge: "free", fields: ["firstName", "lastName"], desc: "People search with location mapping" },
             { name: "Yasni", url: "http://www.yasni.com/{first}+{last}/check+people", badge: "free", fields: ["firstName", "lastName"], desc: "International people search engine" }
         ]
     },
@@ -1424,7 +1424,7 @@ const toolsDB = {
             { name: "Search4faces", url: "https://search4faces.com/", badge: "free", fields: ["imageUrl"], desc: "VK and OK.ru face search" },
             { name: "SauceNAO", url: "https://saucenao.com/search.php?url={imageUrl}", badge: "free", fields: ["imageUrl"], desc: "Anime and artwork source finder" },
             { name: "IQDB", url: "https://iqdb.org/?url={imageUrl}", badge: "free", fields: ["imageUrl"], desc: "Anime image search" },
-            { name: "ImgOps", url: "https://imgops.com/{imageUrl}", badge: "free", fields: ["imageUrl"], desc: "Multi-engine image search tool" },
+            { name: "ImgOps", url: "https://imgops.com/start?url={imageUrl}", badge: "free", fields: ["imageUrl"], desc: "Multi-engine image search tool" },
             { name: "FotoForensics", url: "https://fotoforensics.com/", badge: "free", fields: ["imageUrl"], desc: "Image manipulation analysis (ELA)" },
             { name: "Pic2Map", url: "https://www.pic2map.com/", badge: "free", fields: ["imageUrl"], desc: "Extract GPS from photos" },
             { name: "Forensically", url: "https://29a.ch/photo-forensics/", badge: "free", fields: ["imageUrl"], desc: "Photo forensics toolkit" },
@@ -1439,9 +1439,9 @@ const toolsDB = {
             { name: "SEC EDGAR", url: "https://www.sec.gov/cgi-bin/browse-edgar?company={company}&action=getcompany", badge: "free", fields: ["company"], desc: "US public company SEC filings" },
             { name: "SEC Full-Text", url: "https://efts.sec.gov/LATEST/search-index?q={company}", badge: "free", fields: ["company"], desc: "SEC full-text search" },
             { name: "Crunchbase", url: "https://www.crunchbase.com/textsearch?q={company}", badge: "freemium", fields: ["company"], desc: "Startup and company database" },
-            { name: "LinkedIn Company", url: "https://www.linkedin.com/company/{company}/", badge: "free", fields: ["company"], desc: "Company LinkedIn page" },
+            { name: "LinkedIn Company", url: "https://www.linkedin.com/company/{company|slug}/", badge: "free", fields: ["company"], desc: "Company LinkedIn page" },
             { name: "Glassdoor", url: "https://www.glassdoor.com/Search/results.htm?keyword={company}", badge: "free", fields: ["company"], desc: "Company reviews and salaries" },
-            { name: "Indeed Company", url: "https://www.indeed.com/cmp/{company}", badge: "free", fields: ["company"], desc: "Company reviews on Indeed" },
+            { name: "Indeed Company", url: "https://www.indeed.com/cmp/{company|slug}", badge: "free", fields: ["company"], desc: "Company reviews on Indeed" },
             { name: "BBB", url: "https://www.bbb.org/search?find_text={company}", badge: "free", fields: ["company"], desc: "Better Business Bureau ratings" },
             { name: "Companies House (UK)", url: "https://find-and-update.company-information.service.gov.uk/search/companies?q={company}", badge: "free", fields: ["company"], desc: "UK company registry" },
             { name: "Handelsregister (DE)", url: "https://www.handelsregister.de/", badge: "free", fields: ["company"], desc: "German company registry" },
@@ -1453,7 +1453,7 @@ const toolsDB = {
             { name: "OpenSanctions", url: "https://www.opensanctions.org/search/?q={company}", badge: "free", fields: ["company"], desc: "Global sanctions database" },
             { name: "Corporation Wiki", url: "https://www.corporationwiki.com/search/results?term={company}", badge: "free", fields: ["company"], desc: "US corporation search" },
             { name: "Bizapedia", url: "https://www.bizapedia.com/search.aspx?q={company}", badge: "free", fields: ["company"], desc: "US business entity search" },
-            { name: "Owler", url: "https://www.owler.com/company/{company}", badge: "freemium", fields: ["company"], desc: "Competitive intelligence" }
+            { name: "Owler", url: "https://www.owler.com/company/{company|slug}", badge: "freemium", fields: ["company"], desc: "Competitive intelligence" }
         ]
     },
     court: {
@@ -1475,9 +1475,9 @@ const toolsDB = {
     property: {
         name: "Property Records", icon: "🏠", group: "records",
         tools: [
-            { name: "Zillow", url: "https://www.zillow.com/homes/{streetAddress}-{city},-{state}_rb/", badge: "free", fields: ["streetAddress", "city", "state"], desc: "US property records and values" },
+            { name: "Zillow", url: "https://www.zillow.com/homes/{streetAddress|slug}-{city|slug},-{state}_rb/", badge: "free", fields: ["streetAddress", "city", "state"], desc: "US property records and values" },
             { name: "Redfin", url: "https://www.redfin.com/search?search_term={streetAddress}+{city}+{state}", badge: "free", fields: ["streetAddress", "city", "state"], desc: "Real estate property search" },
-            { name: "Realtor.com", url: "https://www.realtor.com/realestateandhomes-search/{city}_{state}/address-{streetAddress}", badge: "free", fields: ["streetAddress", "city", "state"], desc: "Property listings and history" },
+            { name: "Realtor.com", url: "https://www.realtor.com/realestateandhomes-search/{city|slug}_{state}/address-{streetAddress|slug}", badge: "free", fields: ["streetAddress", "city", "state"], desc: "Property listings and history" },
             { name: "Trulia", url: "https://www.trulia.com/homes/{state}/{city}/", badge: "free", fields: ["city", "state"], desc: "Property and neighborhood data" },
             { name: "County Assessor", url: "https://www.google.com/search?q={state}+{city}+county+assessor+property+search", badge: "free", fields: ["city", "state"], desc: "Find local assessor database" },
             { name: "NETR Online", url: "https://publicrecords.netronline.com/state/{state}", badge: "free", fields: ["state"], desc: "Public records by state" },
@@ -1778,7 +1778,7 @@ function getInputValues() {
         streetAddress: gv('qStreet', 'streetAddress'), zip: gv('qZip', 'zip'),
         country: gv('qCountry', 'country') || 'us', company: gv('qCompany', 'company'),
         domain: gv('qDomain', 'domain').toLowerCase().replace(/^https?:\/\//, '').replace(/\/$/, ''),
-        ip: gv('qIP', 'ip'), imageUrl: encodeURIComponent(gv('qImageUrl', 'imageUrl')),
+        ip: gv('qIP', 'ip'), imageUrl: gv('qImageUrl', 'imageUrl'),
         vin: gv('qVIN', 'vin').toUpperCase(), licensePlate: gv('', 'licensePlate').toUpperCase(),
         cryptoAddress: gv('qCrypto', 'cryptoAddress')
     };
@@ -1804,10 +1804,10 @@ function hasFields(t, v) { return !t.fields?.length || t.fields.every(f => v[f]?
 function esc(s) {
     return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
+// {last} is encoded as typed. {last|slug} joins the words with hyphens first, for sites whose addresses are names.
 function buildUrl(tpl, v) {
-    let u = tpl;
-    Object.entries(v).forEach(([k, val]) => u = u.replace(new RegExp(`{${k}}`, 'g'), val));
-    return u;
+    return tpl.replace(/\{(\w+)(\|slug)?\}/g, (all, key, slug) =>
+        key in v ? encodeURIComponent(slug ? v[key].replace(/\s+/g, '-') : v[key]) : all);
 }
 function validateInputs() {
     document.querySelectorAll('.input-pill, .quick-field').forEach(g => {

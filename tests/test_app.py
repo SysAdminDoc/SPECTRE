@@ -94,3 +94,38 @@ def test_the_hijacked_breach_checker_is_gone(app):
     assert "Have I Been Pwned" in a.urls()
     assert "HaveIBeenSold" not in a.page.content()
     assert "haveibeensold" not in INDEX.read_text(encoding="utf-8").lower()
+
+
+# Building addresses
+
+
+@pytest.mark.parametrize(
+    "fields, source, expected",
+    [
+        ({"qCompany": "AT&T Corp #1"}, "SEC EDGAR", "company=AT%26T%20Corp%20%231&"),
+        ({"qCompany": "AT&T Corp #1"}, "LinkedIn Company", "https://www.linkedin.com/company/AT%26T-Corp-%231/"),
+        ({"qEmail": "a+b@example.com"}, "Have I Been Pwned", "https://haveibeenpwned.com/account/a%2Bb%40example.com"),
+        ({"qFirst": "Maria", "qLast": "de la Cruz"}, "FastPeopleSearch", "/name/maria-de-la-cruz"),
+        ({"qFirst": "Maria", "qLast": "de la Cruz"}, "Google Exact", "%22maria+de%20la%20cruz%22"),
+        ({"qFirst": "Pat", "qLast": "O'Brien"}, "FastPeopleSearch", "/name/pat-o'brien"),
+        ({"qFirst": "José", "qLast": "Díaz"}, "FastPeopleSearch", "/name/jos%C3%A9-d%C3%ADaz"),
+        ({"qFirst": "Ann", "qLast": "$&x"}, "FastPeopleSearch", "/name/ann-%24%26x"),
+        ({"qUsername": "dana_w"}, "Cash App", "https://cash.app/$dana_w"),
+        ({"qImageUrl": "https://example.com/a b.jpg?x=1&y=2"}, "TinEye",
+         "url=https%3A%2F%2Fexample.com%2Fa%20b.jpg%3Fx%3D1%26y%3D2"),
+        ({"qImageUrl": "https://example.com/a.jpg"}, "ImgOps", "https://imgops.com/start?url=https%3A%2F%2Fexample.com%2Fa.jpg"),
+    ],
+)
+def test_typed_values_reach_the_source_whole(app, fields, source, expected):
+    a = app()
+    a.page.evaluate("setFilter('all')")
+    assert expected in a.search(**fields).urls()[source]
+
+
+def test_every_placeholder_is_a_field_the_page_fills_in(app):
+    a = app()
+    unknown = a.page.evaluate(
+        """() => { const keys = Object.keys(getInputValues()); return Object.values(toolsDB).flatMap(c => c.tools)
+            .filter(t => [...t.url.matchAll(/\\{([^}|]*)[^}]*\\}/g)].some(m => !keys.includes(m[1]))).map(t => t.name); }"""
+    )
+    assert unknown == []
