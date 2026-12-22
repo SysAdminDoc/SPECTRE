@@ -318,6 +318,7 @@ button { font: inherit; color: inherit; }
     font-family: var(--font-mono);
     transition: all 0.2s;
 }
+.adv-input .select { flex: 1; font-size: 0.85rem; }
 .adv-input input:focus { border-color: var(--accent-primary); box-shadow: 0 0 0 3px var(--glow-primary); }
 .adv-input input::placeholder { color: var(--text-subtle); }
 
@@ -920,7 +921,7 @@ button { font: inherit; color: inherit; }
                 </div>
                 <div class="adv-input">
                     <label for="qState">State</label>
-                    <input autocomplete="off" type="text" id="qState" placeholder="NY" maxlength="2">
+                    <input autocomplete="off" type="text" id="qState" placeholder="NY">
                 </div>
                 <div class="adv-input">
                     <label for="qDomain">Domain</label>
@@ -960,7 +961,7 @@ button { font: inherit; color: inherit; }
                 </div>
                 <div class="adv-input">
                     <label for="qCountry">Country</label>
-                    <input autocomplete="off" type="text" id="qCountry" placeholder="US" value="US">
+                    <select autocomplete="off" class="select" id="qCountry"></select>
                 </div>
             </div>
         </div>
@@ -1022,13 +1023,12 @@ button { font: inherit; color: inherit; }
 
     <div class="extended-bar" id="extendedBar" hidden>
         <div class="input-pill"><label for="city">City</label><input autocomplete="off" type="text" id="city" placeholder="Denver"></div>
-        <div class="input-pill"><label for="state">State</label><input autocomplete="off" type="text" id="state" class="w-sm" maxlength="2" placeholder="CO"></div>
+        <div class="input-pill"><label for="state">State</label><input autocomplete="off" type="text" id="state" placeholder="CO"></div>
         <div class="input-pill"><label for="domain">Domain</label><input autocomplete="off" type="text" id="domain" class="w-lg" placeholder="example.com"></div>
         <div class="input-pill"><label for="ip">IP</label><input autocomplete="off" type="text" id="ip" placeholder="192.168.1.1"></div>
         <div class="input-pill"><label for="company">Company</label><input autocomplete="off" type="text" id="company" class="w-lg" placeholder="Acme Inc"></div>
         <div class="input-pill"><label for="streetAddress">Street</label><input autocomplete="off" type="text" id="streetAddress" class="w-xl" placeholder="123 Main St"></div>
         <div class="input-pill"><label for="zip">ZIP</label><input autocomplete="off" type="text" id="zip" class="w-sm" placeholder="80014"></div>
-        <div class="input-pill"><label for="country">Country</label><input autocomplete="off" type="text" id="country" class="w-sm" value="US"></div>
         <div class="input-pill"><label for="imageUrl">Image</label><input autocomplete="off" type="url" id="imageUrl" class="w-xl" placeholder="https://..."></div>
         <div class="input-pill"><label for="vin">VIN</label><input autocomplete="off" type="text" id="vin" class="w-xl" placeholder="1HGBH41JXMN..."></div>
         <div class="input-pill"><label for="licensePlate">Plate</label><input autocomplete="off" type="text" id="licensePlate" placeholder="ABC123"></div>
@@ -1094,6 +1094,7 @@ button { font: inherit; color: inherit; }
             <span class="divider"></span>
             <button class="filter-pill" id="allCategories" onclick="setScope('all'); document.getElementById('scopeSelect').focus()">All categories</button>
             <select autocomplete="off" class="select" id="scopeSelect" aria-label="Categories to show" onchange="setScope(this.value)"></select>
+            <select autocomplete="off" class="select" id="country" aria-label="Country" onchange="setCountry(this.value)"></select>
         </div>
     </div>
 
@@ -1149,29 +1150,29 @@ const toolsDB = {
     people: {
         name: "People Search", icon: "👤", group: "people",
         tools: [
-            { name: "TruePeopleSearch", url: "https://www.truepeoplesearch.com/results?name={first}%20{last}", badge: "free", fields: ["firstName", "lastName"], desc: "Free comprehensive US people search with addresses, phones, relatives" },
-            { name: "TruePeopleSearch+ZIP", url: "https://www.truepeoplesearch.com/results?name={first}%20{last}&citystatezip={zip}", badge: "free", fields: ["firstName", "lastName", "zip"], desc: "TruePeopleSearch near a ZIP code" },
-            { name: "TruePeopleSearch+Loc", url: "https://www.truepeoplesearch.com/results?name={first}%20{last}&citystatezip={city}%20{state}", badge: "free", fields: ["firstName", "lastName", "city", "state"], desc: "Location-refined people search" },
-            { name: "FastPeopleSearch", url: "https://www.fastpeoplesearch.com/name/{first|slug}-{last|slug}", badge: "free", fields: ["firstName", "lastName"], desc: "Quick US people lookup with contact info" },
-            { name: "ThatsThem", url: "https://thatsthem.com/name/{First|slug}-{Last|slug}", badge: "free", fields: ["firstName", "lastName"], desc: "Free people search with IP & address history" },
-            { name: "ThatsThem+State", url: "https://thatsthem.com/name/{First|slug}-{Last|slug}/{state}", badge: "free", fields: ["firstName", "lastName", "state"], desc: "State-filtered people search" },
-            { name: "USPhonebook", url: "https://www.usphonebook.com/{first|slug}-{last|slug}/{state}", badge: "free", fields: ["firstName", "lastName", "state"], desc: "Free phone and address directory" },
-            { name: "FamilyTreeNow", url: "https://www.familytreenow.com/search/people/results?first={first}&last={last}", badge: "free", fields: ["firstName", "lastName"], desc: "Genealogy-based people search with family connections" },
-            { name: "Nuwber", url: "https://nuwber.com/search?name={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "People search with social profiles" },
-            { name: "CyberBackgroundChecks", url: "https://www.cyberbackgroundchecks.com/people/{first|slug}-{last|slug}", badge: "free", fields: ["firstName", "lastName"], desc: "Free background check previews" },
-            { name: "ZabaSearch", url: "https://www.zabasearch.com/people/{first}+{last}/", badge: "free", fields: ["firstName", "lastName"], desc: "Classic free people finder" },
-            { name: "AnyWho", url: "https://www.anywho.com/people/{first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "White pages style people search" },
-            { name: "411.com", url: "https://www.411.com/name/{First|slug}-{Last|slug}/", badge: "free", fields: ["firstName", "lastName"], desc: "Directory-style people lookup" },
+            { name: "TruePeopleSearch", url: "https://www.truepeoplesearch.com/results?name={first}%20{last}", badge: "free", fields: ["firstName", "lastName"], region: "US", desc: "Free comprehensive US people search with addresses, phones, relatives" },
+            { name: "TruePeopleSearch+ZIP", url: "https://www.truepeoplesearch.com/results?name={first}%20{last}&citystatezip={zip}", badge: "free", fields: ["firstName", "lastName", "zip"], region: "US", desc: "TruePeopleSearch near a ZIP code" },
+            { name: "TruePeopleSearch+Loc", url: "https://www.truepeoplesearch.com/results?name={first}%20{last}&citystatezip={city}%20{state}", badge: "free", fields: ["firstName", "lastName", "city", "state"], region: "US", desc: "Location-refined people search" },
+            { name: "FastPeopleSearch", url: "https://www.fastpeoplesearch.com/name/{first|slug}-{last|slug}", badge: "free", fields: ["firstName", "lastName"], region: "US", desc: "Quick US people lookup with contact info" },
+            { name: "ThatsThem", url: "https://thatsthem.com/name/{First|slug}-{Last|slug}", badge: "free", fields: ["firstName", "lastName"], region: "US", desc: "Free people search with IP & address history" },
+            { name: "ThatsThem+State", url: "https://thatsthem.com/name/{First|slug}-{Last|slug}/{state}", badge: "free", fields: ["firstName", "lastName", "state"], region: "US", desc: "State-filtered people search" },
+            { name: "USPhonebook", url: "https://www.usphonebook.com/{first|slug}-{last|slug}/{state}", badge: "free", fields: ["firstName", "lastName", "state"], region: "US", desc: "Free phone and address directory" },
+            { name: "FamilyTreeNow", url: "https://www.familytreenow.com/search/people/results?first={first}&last={last}", badge: "free", fields: ["firstName", "lastName"], region: "US", desc: "Genealogy-based people search with family connections" },
+            { name: "Nuwber", url: "https://nuwber.com/search?name={first}+{last}", badge: "free", fields: ["firstName", "lastName"], region: "US", desc: "People search with social profiles" },
+            { name: "CyberBackgroundChecks", url: "https://www.cyberbackgroundchecks.com/people/{first|slug}-{last|slug}", badge: "free", fields: ["firstName", "lastName"], region: "US", desc: "Free background check previews" },
+            { name: "ZabaSearch", url: "https://www.zabasearch.com/people/{first}+{last}/", badge: "free", fields: ["firstName", "lastName"], region: "US", desc: "Classic free people finder" },
+            { name: "AnyWho", url: "https://www.anywho.com/people/{first}+{last}", badge: "free", fields: ["firstName", "lastName"], region: "US", desc: "White pages style people search" },
+            { name: "411.com", url: "https://www.411.com/name/{First|slug}-{Last|slug}/", badge: "free", fields: ["firstName", "lastName"], region: "US", desc: "Directory-style people lookup" },
             { name: "Webmii", url: "https://webmii.com/people?n=%22{first}+{last}%22", badge: "free", fields: ["firstName", "lastName"], desc: "Global web presence search" },
-            { name: "WhitePages", url: "https://www.whitepages.com/name/{First|slug}-{Last|slug}/{city|slug}-{state}", badge: "freemium", fields: ["firstName", "lastName", "city", "state"], desc: "Premium people search with full reports" },
-            { name: "Spokeo", url: "https://www.spokeo.com/{First|slug}-{Last|slug}/{state}/{city|slug}", badge: "freemium", fields: ["firstName", "lastName", "state", "city"], desc: "Aggregated people search engine" },
-            { name: "BeenVerified", url: "https://www.beenverified.com/people/{first|slug}-{last|slug}/", badge: "freemium", fields: ["firstName", "lastName"], desc: "Background check service" },
-            { name: "Intelius", url: "https://www.intelius.com/people-search/{first|slug}-{last|slug}/", badge: "freemium", fields: ["firstName", "lastName"], desc: "Comprehensive background reports" },
-            { name: "Radaris", url: "https://radaris.com/p/{First|slug}/{Last|slug}/", badge: "freemium", fields: ["firstName", "lastName"], desc: "People search with property records" },
-            { name: "SearchPeopleFree", url: "https://www.searchpeoplefree.com/find/{first|slug}-{last|slug}", badge: "free", fields: ["firstName", "lastName"], desc: "Free people finder with basic info" },
-            { name: "PublicRecordsNow", url: "https://www.publicrecordsnow.com/name/{First|slug}-{Last|slug}/", badge: "freemium", fields: ["firstName", "lastName"], desc: "Public records aggregator" },
-            { name: "Addresses.com", url: "https://www.addresses.com/people/{first}+{last}/", badge: "free", fields: ["firstName", "lastName"], desc: "Address-focused people search" },
-            { name: "That'sThem Address", url: "https://thatsthem.com/address/{streetAddress|slug}-{city|slug}-{state}", badge: "free", fields: ["streetAddress", "city", "state"], desc: "Search people by address" },
+            { name: "WhitePages", url: "https://www.whitepages.com/name/{First|slug}-{Last|slug}/{city|slug}-{state}", badge: "freemium", fields: ["firstName", "lastName", "city", "state"], region: "US", desc: "Premium people search with full reports" },
+            { name: "Spokeo", url: "https://www.spokeo.com/{First|slug}-{Last|slug}/{state}/{city|slug}", badge: "freemium", fields: ["firstName", "lastName", "state", "city"], region: "US", desc: "Aggregated people search engine" },
+            { name: "BeenVerified", url: "https://www.beenverified.com/people/{first|slug}-{last|slug}/", badge: "freemium", fields: ["firstName", "lastName"], region: "US", desc: "Background check service" },
+            { name: "Intelius", url: "https://www.intelius.com/people-search/{first|slug}-{last|slug}/", badge: "freemium", fields: ["firstName", "lastName"], region: "US", desc: "Comprehensive background reports" },
+            { name: "Radaris", url: "https://radaris.com/p/{First|slug}/{Last|slug}/", badge: "freemium", fields: ["firstName", "lastName"], region: "US", desc: "People search with property records" },
+            { name: "SearchPeopleFree", url: "https://www.searchpeoplefree.com/find/{first|slug}-{last|slug}", badge: "free", fields: ["firstName", "lastName"], region: "US", desc: "Free people finder with basic info" },
+            { name: "PublicRecordsNow", url: "https://www.publicrecordsnow.com/name/{First|slug}-{Last|slug}/", badge: "freemium", fields: ["firstName", "lastName"], region: "US", desc: "Public records aggregator" },
+            { name: "Addresses.com", url: "https://www.addresses.com/people/{first}+{last}/", badge: "free", fields: ["firstName", "lastName"], region: "US", desc: "Address-focused people search" },
+            { name: "That'sThem Address", url: "https://thatsthem.com/address/{streetAddress|slug}-{city|slug}-{state}", badge: "free", fields: ["streetAddress", "city", "state"], region: "US", desc: "Search people by address" },
             { name: "Yasni", url: "http://www.yasni.com/{first}+{last}/check+people", badge: "free", fields: ["firstName", "lastName"], desc: "International people search engine" }
         ]
     },
@@ -1232,8 +1233,8 @@ const toolsDB = {
             { name: "Minecraft (NameMC)", url: "https://namemc.com/profile/{username}", badge: "free", fields: ["username"], desc: "View Minecraft profile history" },
             { name: "Chess.com", url: "https://www.chess.com/member/{username}", badge: "free", fields: ["username"], desc: "View Chess.com player profile" },
             { name: "Lichess", url: "https://lichess.org/@/{username}", badge: "free", fields: ["username"], desc: "View Lichess chess profile" },
-            { name: "Venmo", url: "https://venmo.com/{username}", badge: "free", fields: ["username"], desc: "View Venmo payment profile" },
-            { name: "Cash App", url: "https://cash.app/${username}", badge: "free", fields: ["username"], desc: "Cash App profile link" },
+            { name: "Venmo", url: "https://venmo.com/{username}", badge: "free", fields: ["username"], region: "US", desc: "View Venmo payment profile" },
+            { name: "Cash App", url: "https://cash.app/${username}", badge: "free", fields: ["username"], region: "US", desc: "Cash App profile link" },
             { name: "PayPal.me", url: "https://www.paypal.com/paypalme/{username}", badge: "free", fields: ["username"], desc: "PayPal.me payment link" },
             { name: "Substack", url: "https://substack.com/@{username}", badge: "free", fields: ["username"], desc: "View Substack profile and newsletters" },
             { name: "Gumroad", url: "https://gumroad.com/{username}", badge: "free", fields: ["username"], desc: "View Gumroad creator store" },
@@ -1288,7 +1289,7 @@ const toolsDB = {
             { name: "EmailRep.io", url: "https://emailrep.io/", badge: "freemium", fields: ["email"], desc: "Email reputation and risk scoring" },
             { name: "Hunter.io Verify", url: "https://hunter.io/email-verifier/{email}", badge: "freemium", fields: ["email"], desc: "Verify email deliverability" },
             { name: "Hunter.io Domain", url: "https://hunter.io/domain-search", badge: "freemium", fields: ["domain"], desc: "Find email addresses by company domain" },
-            { name: "ThatsThem Email", url: "https://thatsthem.com/email/{email}", badge: "free", fields: ["email"], desc: "Reverse email lookup" },
+            { name: "ThatsThem Email", url: "https://thatsthem.com/email/{email}", badge: "free", fields: ["email"], region: "US", desc: "Reverse email lookup" },
             { name: "Epieos", url: "https://epieos.com/?q={email}", badge: "free", fields: ["email"], desc: "Google account and social media discovery" },
             { name: "Skymem", url: "http://www.skymem.info/srch?q={email}", badge: "free", fields: ["email"], desc: "Email breach search" },
             { name: "Phonebook.cz", url: "https://phonebook.cz/", badge: "paid", fields: ["email"], desc: "Breach data email search" },
@@ -1307,18 +1308,18 @@ const toolsDB = {
     phone: {
         name: "Phone Lookup", icon: "📱", group: "people",
         tools: [
-            { name: "ThatsThem Phone", url: "https://thatsthem.com/phone/{phoneDash}", badge: "free", fields: ["phone"], desc: "Free reverse phone lookup" },
-            { name: "Spy Dialer", url: "https://spydialer.com/default.aspx?rp={phoneClean}", badge: "free", fields: ["phone"], desc: "Free reverse phone with voicemail" },
-            { name: "FastPeopleSearch Phone", url: "https://www.fastpeoplesearch.com/{phoneDash}", badge: "free", fields: ["phone"], desc: "Free phone number lookup" },
-            { name: "USPhonebook Phone", url: "https://www.usphonebook.com/{phoneDash}", badge: "free", fields: ["phone"], desc: "US phone directory search" },
+            { name: "ThatsThem Phone", url: "https://thatsthem.com/phone/{phoneDash}", badge: "free", fields: ["phone"], region: "US", desc: "Free reverse phone lookup" },
+            { name: "Spy Dialer", url: "https://spydialer.com/default.aspx?rp={phoneClean}", badge: "free", fields: ["phone"], region: "US", desc: "Free reverse phone with voicemail" },
+            { name: "FastPeopleSearch Phone", url: "https://www.fastpeoplesearch.com/{phoneDash}", badge: "free", fields: ["phone"], region: "US", desc: "Free phone number lookup" },
+            { name: "USPhonebook Phone", url: "https://www.usphonebook.com/{phoneDash}", badge: "free", fields: ["phone"], region: "US", desc: "US phone directory search" },
             { name: "Carrier Lookup", url: "https://freecarrierlookup.com/", badge: "free", fields: ["phone"], desc: "Identify phone carrier/provider" },
             { name: "NumVerify", url: "https://numverify.com/", badge: "freemium", fields: ["phone"], desc: "Phone number validation API" },
-            { name: "Phone Validator", url: "https://www.phonevalidator.com/index.aspx?p={phoneClean}", badge: "free", fields: ["phone"], desc: "Validate US phone numbers" },
+            { name: "Phone Validator", url: "https://www.phonevalidator.com/index.aspx?p={phoneClean}", badge: "free", fields: ["phone"], region: "US", desc: "Validate US phone numbers" },
             { name: "Sync.me", url: "https://sync.me/search/?number={phoneClean}", badge: "freemium", fields: ["phone"], desc: "Caller ID and spam blocking" },
-            { name: "411 Phone", url: "https://www.411.com/phone/1-{phoneDash}", badge: "free", fields: ["phone"], desc: "Reverse phone directory" },
-            { name: "WhitePages Phone", url: "https://www.whitepages.com/phone/{phoneClean}", badge: "freemium", fields: ["phone"], desc: "Premium reverse phone lookup" },
+            { name: "411 Phone", url: "https://www.411.com/phone/1-{phoneDash}", badge: "free", fields: ["phone"], region: "US", desc: "Reverse phone directory" },
+            { name: "WhitePages Phone", url: "https://www.whitepages.com/phone/{phoneClean}", badge: "freemium", fields: ["phone"], region: "US", desc: "Premium reverse phone lookup" },
             { name: "Zlookup", url: "https://www.zlookup.com/", badge: "free", fields: ["phone"], desc: "Free reverse phone search" },
-            { name: "ReversePhoneLookup", url: "https://www.reversephonelookup.com/{phoneClean}", badge: "free", fields: ["phone"], desc: "Basic phone reverse lookup" },
+            { name: "ReversePhoneLookup", url: "https://www.reversephonelookup.com/{phoneClean}", badge: "free", fields: ["phone"], region: "US", desc: "Basic phone reverse lookup" },
             { name: "PhoneInfoga", url: "https://github.com/sundowndev/phoneinfoga", badge: "cli", fields: ["phone"], desc: "CLI tool: Advanced phone number OSINT" }
         ]
     },
@@ -1403,8 +1404,8 @@ const toolsDB = {
             { name: "Archive.ph", url: "https://archive.ph/{domain}", badge: "free", fields: ["domain"], desc: "Archive.today mirror" },
             { name: "CachedView", url: "https://cachedview.com/", badge: "free", fields: ["domain"], desc: "Multi-source cache finder" },
             { name: "Common Crawl", url: "https://commoncrawl.org/", badge: "free", fields: ["domain"], desc: "Open web crawl data" },
-            { name: "UK Web Archive", url: "https://www.webarchive.org.uk/en/ukwa/search?text={domain}", badge: "free", fields: ["domain"], desc: "British Library web archive" },
-            { name: "Arquivo.pt", url: "https://arquivo.pt/page/search?q={domain}", badge: "free", fields: ["domain"], desc: "Portuguese web archive" },
+            { name: "UK Web Archive", url: "https://www.webarchive.org.uk/en/ukwa/search?text={domain}", badge: "free", fields: ["domain"], region: "GB", desc: "British Library web archive" },
+            { name: "Arquivo.pt", url: "https://arquivo.pt/page/search?q={domain}", badge: "free", fields: ["domain"], region: "PT", desc: "Portuguese web archive" },
             { name: "Perma.cc", url: "https://perma.cc/", badge: "free", fields: ["domain"], desc: "Create permanent web citations" }
         ]
     },
@@ -1434,52 +1435,52 @@ const toolsDB = {
         name: "Business Intel", icon: "🏢", group: "records",
         tools: [
             { name: "OpenCorporates", url: "https://opencorporates.com/companies?q={company}", badge: "freemium", fields: ["company"], desc: "Search 200M+ company records globally" },
-            { name: "SEC EDGAR", url: "https://www.sec.gov/cgi-bin/browse-edgar?company={company}&action=getcompany", badge: "free", fields: ["company"], desc: "US public company SEC filings" },
-            { name: "SEC Full-Text", url: "https://www.sec.gov/edgar/search/#/q={company}", badge: "free", fields: ["company"], desc: "SEC full-text search" },
+            { name: "SEC EDGAR", url: "https://www.sec.gov/cgi-bin/browse-edgar?company={company}&action=getcompany", badge: "free", fields: ["company"], region: "US", desc: "US public company SEC filings" },
+            { name: "SEC Full-Text", url: "https://www.sec.gov/edgar/search/#/q={company}", badge: "free", fields: ["company"], region: "US", desc: "SEC full-text search" },
             { name: "Crunchbase", url: "https://www.crunchbase.com/textsearch?q={company}", badge: "freemium", fields: ["company"], desc: "Startup and company database" },
             { name: "LinkedIn Company", url: "https://www.linkedin.com/company/{company|slug}/", badge: "free", fields: ["company"], desc: "Company LinkedIn page" },
             { name: "Glassdoor", url: "https://www.glassdoor.com/Search/results.htm?keyword={company}", badge: "free", fields: ["company"], desc: "Company reviews and salaries" },
             { name: "Indeed Company", url: "https://www.indeed.com/cmp/{company|slug}", badge: "free", fields: ["company"], desc: "Company reviews on Indeed" },
-            { name: "BBB", url: "https://www.bbb.org/search?find_text={company}", badge: "free", fields: ["company"], desc: "Better Business Bureau ratings" },
+            { name: "BBB", url: "https://www.bbb.org/search?find_text={company}", badge: "free", fields: ["company"], region: "US CA", desc: "Better Business Bureau ratings" },
             { name: "ICIJ Offshore", url: "https://offshoreleaks.icij.org/search?q={company}", badge: "free", fields: ["company"], desc: "Panama/Paradise Papers search" },
             { name: "Google Finance", url: "https://www.google.com/finance?q={company}", badge: "free", fields: ["company"], desc: "Stock and company financials" },
             { name: "Yahoo Finance", url: "https://finance.yahoo.com/lookup?s={company}", badge: "free", fields: ["company"], desc: "Financial data and news" },
             { name: "Bloomberg", url: "https://www.bloomberg.com/search?query={company}", badge: "freemium", fields: ["company"], desc: "Business and market news" },
             { name: "Reuters", url: "https://www.reuters.com/search/news?blob={company}", badge: "free", fields: ["company"], desc: "Business news search" },
             { name: "OpenSanctions", url: "https://www.opensanctions.org/search/?q={company}", badge: "free", fields: ["company"], desc: "Global sanctions database" },
-            { name: "Bizapedia", url: "https://www.bizapedia.com/", badge: "free", fields: ["company"], desc: "US business entity search" },
+            { name: "Bizapedia", url: "https://www.bizapedia.com/", badge: "free", fields: ["company"], region: "US", desc: "US business entity search" },
             { name: "Owler", url: "https://www.owler.com/company/{company|slug}", badge: "freemium", fields: ["company"], desc: "Competitive intelligence" }
         ]
     },
     court: {
         name: "Court Records", icon: "⚖️", group: "records",
         tools: [
-            { name: "PACER", url: "https://pacer.uscourts.gov/", badge: "paid", fields: ["firstName", "lastName"], desc: "US federal court records" },
-            { name: "CourtListener", url: "https://www.courtlistener.com/?q={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "Free federal court opinion search" },
-            { name: "RECAP Archive", url: "https://www.courtlistener.com/recap/", badge: "free", fields: [], desc: "Free PACER document archive" },
-            { name: "Justia Dockets", url: "https://dockets.justia.com/search?query={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "Federal court docket search" },
-            { name: "Justia Cases", url: "https://law.justia.com/cases/?q={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "Case law search" },
-            { name: "Google Scholar Legal", url: "https://scholar.google.com/scholar?q={first}+{last}&hl=en&as_sdt=6", badge: "free", fields: ["firstName", "lastName"], desc: "Legal opinions and journals" },
-            { name: "UniCourt", url: "https://unicourt.com/", badge: "freemium", fields: ["firstName", "lastName"], desc: "State and federal court data" },
-            { name: "Trellis Law", url: "https://trellis.law/", badge: "paid", fields: ["firstName", "lastName"], desc: "State court analytics" },
-            { name: "CaseMine", url: "https://www.casemine.com/search/us?q={first}+{last}", badge: "freemium", fields: ["firstName", "lastName"], desc: "AI-powered case search" },
-            { name: "Federal Judicial Center", url: "https://www.fjc.gov/history/judges/search", badge: "free", fields: [], desc: "Federal judge biographies" }
+            { name: "PACER", url: "https://pacer.uscourts.gov/", badge: "paid", fields: ["firstName", "lastName"], region: "US", desc: "US federal court records" },
+            { name: "CourtListener", url: "https://www.courtlistener.com/?q={first}+{last}", badge: "free", fields: ["firstName", "lastName"], region: "US", desc: "Free federal court opinion search" },
+            { name: "RECAP Archive", url: "https://www.courtlistener.com/recap/", badge: "free", fields: [], region: "US", desc: "Free PACER document archive" },
+            { name: "Justia Dockets", url: "https://dockets.justia.com/search?query={first}+{last}", badge: "free", fields: ["firstName", "lastName"], region: "US", desc: "Federal court docket search" },
+            { name: "Justia Cases", url: "https://law.justia.com/cases/?q={first}+{last}", badge: "free", fields: ["firstName", "lastName"], region: "US", desc: "Case law search" },
+            { name: "Google Scholar Legal", url: "https://scholar.google.com/scholar?q={first}+{last}&hl=en&as_sdt=6", badge: "free", fields: ["firstName", "lastName"], region: "US", desc: "Legal opinions and journals" },
+            { name: "UniCourt", url: "https://unicourt.com/", badge: "freemium", fields: ["firstName", "lastName"], region: "US", desc: "State and federal court data" },
+            { name: "Trellis Law", url: "https://trellis.law/", badge: "paid", fields: ["firstName", "lastName"], region: "US", desc: "State court analytics" },
+            { name: "CaseMine", url: "https://www.casemine.com/search/us?q={first}+{last}", badge: "freemium", fields: ["firstName", "lastName"], region: "US", desc: "AI-powered case search" },
+            { name: "Federal Judicial Center", url: "https://www.fjc.gov/history/judges/search", badge: "free", fields: [], region: "US", desc: "Federal judge biographies" }
         ]
     },
     property: {
         name: "Property Records", icon: "🏠", group: "records",
         tools: [
-            { name: "Zillow", url: "https://www.zillow.com/homes/{streetAddress|slug}-{city|slug},-{state}_rb/", badge: "free", fields: ["streetAddress", "city", "state"], desc: "US property records and values" },
-            { name: "Redfin", url: "https://www.redfin.com/", badge: "free", fields: ["streetAddress", "city", "state"], desc: "Real estate property search" },
-            { name: "Realtor.com", url: "https://www.realtor.com/realestateandhomes-search/{city|slug}_{state}/address-{streetAddress|slug}", badge: "free", fields: ["streetAddress", "city", "state"], desc: "Property listings and history" },
-            { name: "Trulia", url: "https://www.trulia.com/homes/{state}/{city}/", badge: "free", fields: ["city", "state"], desc: "Property and neighborhood data" },
-            { name: "County Assessor", url: "https://www.google.com/search?q={state}+{city}+county+assessor+property+search", badge: "free", fields: ["city", "state"], desc: "Find local assessor database" },
-            { name: "NETR Online", url: "https://publicrecords.netronline.com/state/{state}", badge: "free", fields: ["state"], desc: "Public records by state" },
-            { name: "PropertyShark", url: "https://www.propertyshark.com/", badge: "freemium", fields: ["streetAddress", "city", "state"], desc: "Property data and ownership" },
-            { name: "BlockShopper", url: "https://blockshopper.com/", badge: "free", fields: ["streetAddress", "city", "state"], desc: "Recent property sales" },
-            { name: "Foreclosure.com", url: "https://www.foreclosure.com/search.html?q={city}+{state}", badge: "freemium", fields: ["city", "state"], desc: "Foreclosure listings" },
-            { name: "FEMA Flood Map", url: "https://msc.fema.gov/portal/search", badge: "free", fields: ["streetAddress"], desc: "Flood zone lookup" },
-            { name: "AcreValue", url: "https://www.acrevalue.com/", badge: "freemium", fields: ["streetAddress"], desc: "Agricultural land data" }
+            { name: "Zillow", url: "https://www.zillow.com/homes/{streetAddress|slug}-{city|slug},-{state}_rb/", badge: "free", fields: ["streetAddress", "city", "state"], region: "US", desc: "US property records and values" },
+            { name: "Redfin", url: "https://www.redfin.com/", badge: "free", fields: ["streetAddress", "city", "state"], region: "US", desc: "Real estate property search" },
+            { name: "Realtor.com", url: "https://www.realtor.com/realestateandhomes-search/{city|slug}_{state}/address-{streetAddress|slug}", badge: "free", fields: ["streetAddress", "city", "state"], region: "US", desc: "Property listings and history" },
+            { name: "Trulia", url: "https://www.trulia.com/homes/{state}/{city}/", badge: "free", fields: ["city", "state"], region: "US", desc: "Property and neighborhood data" },
+            { name: "County Assessor", url: "https://www.google.com/search?q={state}+{city}+county+assessor+property+search", badge: "free", fields: ["city", "state"], region: "US", desc: "Find local assessor database" },
+            { name: "NETR Online", url: "https://publicrecords.netronline.com/state/{state}", badge: "free", fields: ["state"], region: "US", desc: "Public records by state" },
+            { name: "PropertyShark", url: "https://www.propertyshark.com/", badge: "freemium", fields: ["streetAddress", "city", "state"], region: "US", desc: "Property data and ownership" },
+            { name: "BlockShopper", url: "https://blockshopper.com/", badge: "free", fields: ["streetAddress", "city", "state"], region: "US", desc: "Recent property sales" },
+            { name: "Foreclosure.com", url: "https://www.foreclosure.com/search.html?q={city}+{state}", badge: "freemium", fields: ["city", "state"], region: "US", desc: "Foreclosure listings" },
+            { name: "FEMA Flood Map", url: "https://msc.fema.gov/portal/search", badge: "free", fields: ["streetAddress"], region: "US", desc: "Flood zone lookup" },
+            { name: "AcreValue", url: "https://www.acrevalue.com/", badge: "freemium", fields: ["streetAddress"], region: "US", desc: "Agricultural land data" }
         ]
     },
     geo: {
@@ -1489,7 +1490,7 @@ const toolsDB = {
             { name: "Bing Maps", url: "https://www.bing.com/maps?q={streetAddress}+{city}+{state}+{zip}", badge: "free", fields: ["streetAddress"], desc: "Microsoft's mapping service" },
             { name: "OpenStreetMap", url: "https://www.openstreetmap.org/search?query={streetAddress}+{city}+{state}+{zip}", badge: "free", fields: ["streetAddress"], desc: "Open-source collaborative maps" },
             { name: "Yandex Maps", url: "https://yandex.com/maps/?text={streetAddress}+{city}+{state}+{zip}", badge: "free", fields: ["streetAddress"], desc: "Yandex mapping service" },
-            { name: "Baidu Maps", url: "https://map.baidu.com/search/{city}", badge: "free", fields: ["city"], desc: "Chinese mapping service" },
+            { name: "Baidu Maps", url: "https://map.baidu.com/search/{city}", badge: "free", fields: ["city"], region: "CN", desc: "Chinese mapping service" },
             { name: "Here Maps", url: "https://wego.here.com/search/{streetAddress}+{city}+{state}+{zip}", badge: "free", fields: ["streetAddress"], desc: "Here mapping platform" },
             { name: "SunCalc", url: "https://www.suncalc.org/", badge: "free", fields: [], desc: "Sun position calculator for image analysis" },
             { name: "ShadowCalculator", url: "http://shadowcalculator.eu/", badge: "free", fields: [], desc: "Shadow length and direction" },
@@ -1513,8 +1514,8 @@ const toolsDB = {
             { name: "Plane Finder", url: "https://planefinder.net/", badge: "freemium", fields: [], desc: "Real-time flight tracker" },
             { name: "AirNav Radar", url: "https://www.airnavradar.com/", badge: "freemium", fields: [], desc: "Flight tracking platform" },
             { name: "OpenSky Network", url: "https://opensky-network.org/", badge: "free", fields: [], desc: "Open air traffic data" },
-            { name: "FAA Registry", url: "https://registry.faa.gov/AircraftInquiry/Search/NNumberInquiry", badge: "free", fields: [], desc: "US aircraft registration lookup" },
-            { name: "FAA Airmen", url: "https://amsrvs.registry.faa.gov/airmeninquiry/", badge: "free", fields: ["firstName", "lastName"], desc: "Pilot certificate search" },
+            { name: "FAA Registry", url: "https://registry.faa.gov/AircraftInquiry/Search/NNumberInquiry", badge: "free", fields: [], region: "US", desc: "US aircraft registration lookup" },
+            { name: "FAA Airmen", url: "https://amsrvs.registry.faa.gov/airmeninquiry/", badge: "free", fields: ["firstName", "lastName"], region: "US", desc: "Pilot certificate search" },
             { name: "ICAO Aircraft Codes", url: "https://www.icao.int/publications/doc8643/pages/search.aspx", badge: "free", fields: [], desc: "Aircraft type designators" },
             { name: "Airport Webcams", url: "https://airportwebcams.net/", badge: "free", fields: [], desc: "Live airport camera feeds" },
             { name: "SkyVector", url: "https://skyvector.com/", badge: "free", fields: [], desc: "Aviation charts and planning" },
@@ -1532,23 +1533,23 @@ const toolsDB = {
             { name: "CruiseMapper", url: "https://www.cruisemapper.com/", badge: "free", fields: [], desc: "Cruise ship tracker" },
             { name: "Equasis", url: "https://www.equasis.org/", badge: "free", fields: [], desc: "Ship safety database (registration required)" },
             { name: "IMO Ship Search", url: "https://gisis.imo.org/Public/SHIPS/Default.aspx", badge: "free", fields: [], desc: "IMO vessel search" },
-            { name: "USCG PSIX", url: "https://cgmix.uscg.mil/PSIX/", badge: "free", fields: [], desc: "US Coast Guard vessel info" },
+            { name: "USCG PSIX", url: "https://cgmix.uscg.mil/PSIX/", badge: "free", fields: [], region: "US", desc: "US Coast Guard vessel info" },
             { name: "ITU MARS", url: "https://www.itu.int/mmsapp/ShipStation/list", badge: "free", fields: [], desc: "Maritime mobile stations" }
         ]
     },
     vehicle: {
         name: "Vehicle Search", icon: "🚗", group: "records",
         tools: [
-            { name: "NHTSA VIN Decoder", url: "https://vpic.nhtsa.dot.gov/decoder/", badge: "free", fields: ["vin"], desc: "Official US VIN decoder" },
-            { name: "NHTSA Recalls", url: "https://www.nhtsa.gov/recalls?vin={vin}", badge: "free", fields: ["vin"], desc: "Vehicle recall lookup" },
-            { name: "VINCheck NICB", url: "https://www.nicb.org/vincheck", badge: "free", fields: ["vin"], desc: "Check if vehicle was reported stolen" },
-            { name: "CarFax", url: "https://www.carfax.com/vehicle-history-reports/?vin={vin}", badge: "paid", fields: ["vin"], desc: "Comprehensive vehicle history" },
-            { name: "AutoCheck", url: "https://www.autocheck.com/vehiclehistory/?vin={vin}", badge: "paid", fields: ["vin"], desc: "Experian vehicle history reports" },
+            { name: "NHTSA VIN Decoder", url: "https://vpic.nhtsa.dot.gov/decoder/", badge: "free", fields: ["vin"], region: "US", desc: "Official US VIN decoder" },
+            { name: "NHTSA Recalls", url: "https://www.nhtsa.gov/recalls?vin={vin}", badge: "free", fields: ["vin"], region: "US", desc: "Vehicle recall lookup" },
+            { name: "VINCheck NICB", url: "https://www.nicb.org/vincheck", badge: "free", fields: ["vin"], region: "US", desc: "Check if vehicle was reported stolen" },
+            { name: "CarFax", url: "https://www.carfax.com/vehicle-history-reports/?vin={vin}", badge: "paid", fields: ["vin"], region: "US", desc: "Comprehensive vehicle history" },
+            { name: "AutoCheck", url: "https://www.autocheck.com/vehiclehistory/?vin={vin}", badge: "paid", fields: ["vin"], region: "US", desc: "Experian vehicle history reports" },
             { name: "VINDecoder.net", url: "https://www.vindecoder.net/{vin}", badge: "free", fields: ["vin"], desc: "Free VIN decoding service" },
-            { name: "FindByPlate", url: "https://findbyplate.com/", badge: "freemium", fields: ["licensePlate"], desc: "License plate lookup" },
-            { name: "Faxvin", url: "https://www.faxvin.com/license-plate-lookup", badge: "freemium", fields: ["licensePlate"], desc: "License plate to VIN" },
-            { name: "FMCSA Carrier", url: "https://safer.fmcsa.dot.gov/CompanySnapshot.aspx", badge: "free", fields: ["company"], desc: "Commercial carrier lookup" },
-            { name: "FMCSA VIN", url: "https://ai.fmcsa.dot.gov/hhg/search.asp", badge: "free", fields: ["vin"], desc: "Household goods carrier search" }
+            { name: "FindByPlate", url: "https://findbyplate.com/", badge: "freemium", fields: ["licensePlate"], region: "US", desc: "License plate lookup" },
+            { name: "Faxvin", url: "https://www.faxvin.com/license-plate-lookup", badge: "freemium", fields: ["licensePlate"], region: "US", desc: "License plate to VIN" },
+            { name: "FMCSA Carrier", url: "https://safer.fmcsa.dot.gov/CompanySnapshot.aspx", badge: "free", fields: ["company"], region: "US", desc: "Commercial carrier lookup" },
+            { name: "FMCSA VIN", url: "https://ai.fmcsa.dot.gov/hhg/search.asp", badge: "free", fields: ["vin"], region: "US", desc: "Household goods carrier search" }
         ]
     },
     crypto: {
@@ -1571,26 +1572,26 @@ const toolsDB = {
     government: {
         name: "Government Records", icon: "🏛️", group: "records",
         tools: [
-            { name: "FEC Campaign Finance", url: "https://www.fec.gov/data/receipts/individual-contributions/?contributor_name={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "US campaign contribution search" },
-            { name: "OpenSecrets", url: "https://www.opensecrets.org/search?q={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "Money in politics data" },
-            { name: "Lobbying Disclosure", url: "https://lda.gov/system/public/", badge: "free", fields: [], desc: "Federal lobbying database" },
-            { name: "FARA Database", url: "https://efile.fara.gov/ords/fara/f?p=1381:1", badge: "free", fields: [], desc: "Foreign agent registrations" },
-            { name: "USASpending", url: "https://www.usaspending.gov/search/?hash=", badge: "free", fields: ["company"], desc: "Federal contract spending" },
-            { name: "SAM.gov", url: "https://sam.gov/search/?keywords={company}", badge: "free", fields: ["company"], desc: "Federal contractor registry" },
-            { name: "GovTribe", url: "https://govtribe.com/", badge: "freemium", fields: ["company"], desc: "Government contracting intel" },
-            { name: "FOIA.gov", url: "https://www.foia.gov/", badge: "free", fields: [], desc: "FOIA request portal" },
-            { name: "MuckRock", url: "https://www.muckrock.com/foi/list/", badge: "freemium", fields: [], desc: "FOIA request platform" },
+            { name: "FEC Campaign Finance", url: "https://www.fec.gov/data/receipts/individual-contributions/?contributor_name={first}+{last}", badge: "free", fields: ["firstName", "lastName"], region: "US", desc: "US campaign contribution search" },
+            { name: "OpenSecrets", url: "https://www.opensecrets.org/search?q={first}+{last}", badge: "free", fields: ["firstName", "lastName"], region: "US", desc: "Money in politics data" },
+            { name: "Lobbying Disclosure", url: "https://lda.gov/system/public/", badge: "free", fields: [], region: "US", desc: "Federal lobbying database" },
+            { name: "FARA Database", url: "https://efile.fara.gov/ords/fara/f?p=1381:1", badge: "free", fields: [], region: "US", desc: "Foreign agent registrations" },
+            { name: "USASpending", url: "https://www.usaspending.gov/search/?hash=", badge: "free", fields: ["company"], region: "US", desc: "Federal contract spending" },
+            { name: "SAM.gov", url: "https://sam.gov/search/?keywords={company}", badge: "free", fields: ["company"], region: "US", desc: "Federal contractor registry" },
+            { name: "GovTribe", url: "https://govtribe.com/", badge: "freemium", fields: ["company"], region: "US", desc: "Government contracting intel" },
+            { name: "FOIA.gov", url: "https://www.foia.gov/", badge: "free", fields: [], region: "US", desc: "FOIA request portal" },
+            { name: "MuckRock", url: "https://www.muckrock.com/foi/list/", badge: "freemium", fields: [], region: "US", desc: "FOIA request platform" },
             { name: "DocumentCloud", url: "https://www.documentcloud.org/app?q={company}", badge: "free", fields: ["company"], desc: "Public document repository" },
-            { name: "Congress.gov", url: "https://www.congress.gov/search?q={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "Congressional records" },
-            { name: "GovInfo", url: "https://www.govinfo.gov/app/search/{first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "US government publications" },
-            { name: "Regulations.gov", url: "https://www.regulations.gov/search?filter={company}", badge: "free", fields: ["company"], desc: "Federal regulatory comments" },
-            { name: "Federal Register", url: "https://www.federalregister.gov/documents/search?conditions[term]={company}", badge: "free", fields: ["company"], desc: "Federal regulations search" },
-            { name: "FDA Inspections", url: "https://datadashboard.fda.gov/ora/cd/inspections.htm", badge: "free", fields: [], desc: "FDA inspection database" },
-            { name: "EPA ECHO", url: "https://echo.epa.gov/", badge: "free", fields: ["company"], desc: "EPA enforcement data" },
-            { name: "OSHA Inspections", url: "https://www.osha.gov/ords/imis/establishment.html", badge: "free", fields: ["company"], desc: "OSHA inspection search" },
+            { name: "Congress.gov", url: "https://www.congress.gov/search?q={first}+{last}", badge: "free", fields: ["firstName", "lastName"], region: "US", desc: "Congressional records" },
+            { name: "GovInfo", url: "https://www.govinfo.gov/app/search/{first}+{last}", badge: "free", fields: ["firstName", "lastName"], region: "US", desc: "US government publications" },
+            { name: "Regulations.gov", url: "https://www.regulations.gov/search?filter={company}", badge: "free", fields: ["company"], region: "US", desc: "Federal regulatory comments" },
+            { name: "Federal Register", url: "https://www.federalregister.gov/documents/search?conditions[term]={company}", badge: "free", fields: ["company"], region: "US", desc: "Federal regulations search" },
+            { name: "FDA Inspections", url: "https://datadashboard.fda.gov/ora/cd/inspections.htm", badge: "free", fields: [], region: "US", desc: "FDA inspection database" },
+            { name: "EPA ECHO", url: "https://echo.epa.gov/", badge: "free", fields: ["company"], region: "US", desc: "EPA enforcement data" },
+            { name: "OSHA Inspections", url: "https://www.osha.gov/ords/imis/establishment.html", badge: "free", fields: ["company"], region: "US", desc: "OSHA inspection search" },
             { name: "Little Sis", url: "https://littlesis.org/search?q={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "Power elite relationships" },
-            { name: "OpenPayments", url: "https://openpaymentsdata.cms.gov/search", badge: "free", fields: ["firstName", "lastName"], desc: "Pharma payments to doctors" },
-            { name: "NPPES NPI", url: "https://npiregistry.cms.hhs.gov/search", badge: "free", fields: ["firstName", "lastName"], desc: "Healthcare provider registry" }
+            { name: "OpenPayments", url: "https://openpaymentsdata.cms.gov/search", badge: "free", fields: ["firstName", "lastName"], region: "US", desc: "Pharma payments to doctors" },
+            { name: "NPPES NPI", url: "https://npiregistry.cms.hhs.gov/search", badge: "free", fields: ["firstName", "lastName"], region: "US", desc: "Healthcare provider registry" }
         ]
     },
     academic: {
@@ -1629,27 +1630,27 @@ const toolsDB = {
     international: {
         name: "International", icon: "🌍", group: "general",
         tools: [
-            { name: "Companies House (UK)", url: "https://find-and-update.company-information.service.gov.uk/search/companies?q={company}", badge: "free", fields: ["company"], desc: "UK company registry" },
-            { name: "Canadian Corp (SEDAR+)", url: "https://www.sedarplus.ca/landingpage/", badge: "free", fields: ["company"], desc: "Canadian corporate filings" },
-            { name: "Societe.com (FR)", url: "https://www.societe.com/cgi-bin/search?champs={company}", badge: "freemium", fields: ["company"], desc: "French company database" },
-            { name: "Infogreffe (FR)", url: "https://www.infogreffe.fr/", badge: "freemium", fields: ["company"], desc: "French business registry" },
-            { name: "Handelsregister (DE)", url: "https://www.handelsregister.de/", badge: "free", fields: ["company"], desc: "German company registry" },
-            { name: "Unternehmensregister (DE)", url: "https://www.unternehmensregister.de/", badge: "free", fields: ["company"], desc: "German business portal" },
-            { name: "KVK (NL)", url: "https://www.kvk.nl/zoeken/", badge: "free", fields: ["company"], desc: "Dutch chamber of commerce" },
-            { name: "Bolagsverket (SE)", url: "https://www.bolagsverket.se/", badge: "free", fields: ["company"], desc: "Swedish company registry" },
-            { name: "Proff (Nordic)", url: "https://www.proff.no/", badge: "freemium", fields: ["company"], desc: "Nordic business search" },
-            { name: "ARES (CZ)", url: "https://ares.gov.cz/", badge: "free", fields: ["company"], desc: "Czech business registry" },
-            { name: "KRS Online (PL)", url: "https://ekrs.ms.gov.pl/", badge: "free", fields: ["company"], desc: "Polish company registry" },
+            { name: "Companies House (UK)", url: "https://find-and-update.company-information.service.gov.uk/search/companies?q={company}", badge: "free", fields: ["company"], region: "GB", desc: "UK company registry" },
+            { name: "Canadian Corp (SEDAR+)", url: "https://www.sedarplus.ca/landingpage/", badge: "free", fields: ["company"], region: "CA", desc: "Canadian corporate filings" },
+            { name: "Societe.com (FR)", url: "https://www.societe.com/cgi-bin/search?champs={company}", badge: "freemium", fields: ["company"], region: "FR", desc: "French company database" },
+            { name: "Infogreffe (FR)", url: "https://www.infogreffe.fr/", badge: "freemium", fields: ["company"], region: "FR", desc: "French business registry" },
+            { name: "Handelsregister (DE)", url: "https://www.handelsregister.de/", badge: "free", fields: ["company"], region: "DE", desc: "German company registry" },
+            { name: "Unternehmensregister (DE)", url: "https://www.unternehmensregister.de/", badge: "free", fields: ["company"], region: "DE", desc: "German business portal" },
+            { name: "KVK (NL)", url: "https://www.kvk.nl/zoeken/", badge: "free", fields: ["company"], region: "NL", desc: "Dutch chamber of commerce" },
+            { name: "Bolagsverket (SE)", url: "https://www.bolagsverket.se/", badge: "free", fields: ["company"], region: "SE", desc: "Swedish company registry" },
+            { name: "Proff (Nordic)", url: "https://www.proff.no/", badge: "freemium", fields: ["company"], region: "NO SE DK FI", desc: "Nordic business search" },
+            { name: "ARES (CZ)", url: "https://ares.gov.cz/", badge: "free", fields: ["company"], region: "CZ", desc: "Czech business registry" },
+            { name: "KRS Online (PL)", url: "https://ekrs.ms.gov.pl/", badge: "free", fields: ["company"], region: "PL", desc: "Polish company registry" },
             { name: "VK (Russia)", url: "https://vk.com/search?c[q]={first}+{last}&c[section]=people", badge: "free", fields: ["firstName", "lastName"], desc: "Russian social network search" },
-            { name: "Qichacha (CN)", url: "https://www.qcc.com/", badge: "freemium", fields: ["company"], desc: "Chinese business info" },
-            { name: "NAVER (KR)", url: "https://search.naver.com/search.naver?query={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "Korean search engine" },
-            { name: "DART (KR)", url: "https://dart.fss.or.kr/", badge: "free", fields: ["company"], desc: "Korean company filings" },
-            { name: "EDINET (JP)", url: "https://disclosure.edinet-fsa.go.jp/", badge: "free", fields: ["company"], desc: "Japanese company filings" },
-            { name: "ABN Lookup (AU)", url: "https://abr.business.gov.au/Search/", badge: "free", fields: ["company"], desc: "Australian business registry" },
-            { name: "NZ Companies", url: "https://companies-register.companiesoffice.govt.nz/", badge: "free", fields: ["company"], desc: "New Zealand company register" },
-            { name: "MCA (India)", url: "https://www.mca.gov.in/", badge: "free", fields: ["company"], desc: "Indian company affairs" },
-            { name: "Zaubacorp (India)", url: "https://www.zaubacorp.com/", badge: "freemium", fields: ["company"], desc: "Indian company search" },
-            { name: "CIPC (South Africa)", url: "https://eservices.cipc.co.za/", badge: "free", fields: ["company"], desc: "South African company registry" }
+            { name: "Qichacha (CN)", url: "https://www.qcc.com/", badge: "freemium", fields: ["company"], region: "CN", desc: "Chinese business info" },
+            { name: "NAVER (KR)", url: "https://search.naver.com/search.naver?query={first}+{last}", badge: "free", fields: ["firstName", "lastName"], region: "KR", desc: "Korean search engine" },
+            { name: "DART (KR)", url: "https://dart.fss.or.kr/", badge: "free", fields: ["company"], region: "KR", desc: "Korean company filings" },
+            { name: "EDINET (JP)", url: "https://disclosure.edinet-fsa.go.jp/", badge: "free", fields: ["company"], region: "JP", desc: "Japanese company filings" },
+            { name: "ABN Lookup (AU)", url: "https://abr.business.gov.au/Search/", badge: "free", fields: ["company"], region: "AU", desc: "Australian business registry" },
+            { name: "NZ Companies", url: "https://companies-register.companiesoffice.govt.nz/", badge: "free", fields: ["company"], region: "NZ", desc: "New Zealand company register" },
+            { name: "MCA (India)", url: "https://www.mca.gov.in/", badge: "free", fields: ["company"], region: "IN", desc: "Indian company affairs" },
+            { name: "Zaubacorp (India)", url: "https://www.zaubacorp.com/", badge: "freemium", fields: ["company"], region: "IN", desc: "Indian company search" },
+            { name: "CIPC (South Africa)", url: "https://eservices.cipc.co.za/", badge: "free", fields: ["company"], region: "ZA", desc: "South African company registry" }
         ]
     },
     search: {
@@ -1680,7 +1681,7 @@ const toolsDB = {
             { name: "Bing News", url: "https://www.bing.com/news/search?q={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "Microsoft news search" },
             { name: "Newspapers.com", url: "https://www.newspapers.com/search/#query={first}+{last}", badge: "freemium", fields: ["firstName", "lastName"], desc: "Historical newspaper database" },
             { name: "NewspaperArchive", url: "https://newspaperarchive.com/search/?pep={first}+{last}", badge: "paid", fields: ["firstName", "lastName"], desc: "Historical papers archive" },
-            { name: "Chronicling America", url: "https://www.loc.gov/collections/chronicling-america/?q={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "Library of Congress newspapers" },
+            { name: "Chronicling America", url: "https://www.loc.gov/collections/chronicling-america/?q={first}+{last}", badge: "free", fields: ["firstName", "lastName"], region: "US", desc: "Library of Congress newspapers" },
             { name: "Factiva", url: "https://www.dowjones.com/professional/factiva/", badge: "paid", fields: [], desc: "Dow Jones news database" },
             { name: "Internet Archive News", url: "https://archive.org/details/tv?q={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "TV news archive" },
             { name: "GDELT", url: "https://www.gdeltproject.org/", badge: "free", fields: [], desc: "Global news events database" },
@@ -1773,6 +1774,23 @@ function readFields() {
     return Object.fromEntries(Object.entries(FIELDS).map(([key, field]) =>
         [key, document.getElementById(state.mode === 'landing' ? field.start : key).value.trim()]));
 }
+const US_STATES = Object.fromEntries(('Alabama AL,Alaska AK,Arizona AZ,Arkansas AR,California CA,Colorado CO,Connecticut CT,Delaware DE,'
+    + 'District of Columbia DC,Florida FL,Georgia GA,Hawaii HI,Idaho ID,Illinois IL,Indiana IN,Iowa IA,Kansas KS,'
+    + 'Kentucky KY,Louisiana LA,Maine ME,Maryland MD,Massachusetts MA,Michigan MI,Minnesota MN,Mississippi MS,'
+    + 'Missouri MO,Montana MT,Nebraska NE,Nevada NV,New Hampshire NH,New Jersey NJ,New Mexico NM,New York NY,'
+    + 'North Carolina NC,North Dakota ND,Ohio OH,Oklahoma OK,Oregon OR,Pennsylvania PA,Rhode Island RI,'
+    + 'South Carolina SC,South Dakota SD,Tennessee TN,Texas TX,Utah UT,Vermont VT,Virginia VA,Washington WA,'
+    + 'West Virginia WV,Wisconsin WI,Wyoming WY,Puerto Rico PR,Guam GU')
+    .split(',').map(s => [s.slice(0, -3).toLowerCase(), s.slice(-2)]));
+const STATE_CODES = new Set(Object.values(US_STATES));
+const COUNTRIES = ('AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BY BZ CA '
+    + 'CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO '
+    + 'FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IM IN IQ IR IS IT JE JM JO '
+    + 'JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP '
+    + 'MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA '
+    + 'RE RO RS RU RW SA SB SC SD SE SG SH SI SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TH TJ TK TL TM TN TO TR '
+    + 'TT TV TW TZ UA UG US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW').split(' ');
+const countryNames = new Intl.DisplayNames(['en'], { type: 'region' });
 // Reports write addresses as example[.]com or hxxps://, so nobody opens one by accident.
 function refang(text) {
     return text.replace(/\s*[[({](?:\.|dot)[\])}]\s*/gi, '.').replace(/\s*[[({](?:@|at)[\])}]\s*/gi, '@')
@@ -1806,10 +1824,10 @@ function getInputValues(typed = readFields()) {
         first, last, firstName: first, lastName: last,
         First: first.charAt(0).toUpperCase() + first.slice(1),
         Last: last.charAt(0).toUpperCase() + last.slice(1),
-        state: v.state.toUpperCase(), email: v.email.toLowerCase(),
+        state: (v.country || 'US') === 'US' && US_STATES[v.state.toLowerCase()] || (v.state.length === 2 ? v.state.toUpperCase() : v.state),
+        email: v.email.toLowerCase(),
         phoneClean: digits,
-        phoneDash: ten.length === 10 ? `${ten.slice(0, 3)}-${ten.slice(3, 6)}-${ten.slice(6)}` : digits,
-        country: v.country || 'us'
+        phoneDash: ten.length === 10 ? `${ten.slice(0, 3)}-${ten.slice(3, 6)}-${ten.slice(6)}` : digits
     };
 }
 // Only narrow screens hide the fields. See the end of the styles.
@@ -1917,7 +1935,7 @@ function getRelevantCategories(v) {
 // ============================================
 // SEARCH
 // ============================================
-// Country is always filled in, so it doesn't count as something to search for.
+// A country only narrows a search down.
 function hasInput(v) { return Object.entries(v).some(([k, val]) => k !== 'country' && val.length > 0); }
 function runSearch(mode = 'normal') {
     const typed = readFields(), v = getInputValues(typed);
@@ -1953,15 +1971,27 @@ function pasteValue(fields, typed) {
 }
 const PRICES = { free: ['free'], freemium: ['free', 'freemium'], all: ['free', 'freemium', 'paid', 'cli'] };
 function inScope(catId, scope) { return ['all', catId, 'group:' + toolsDB[catId].group].includes(scope); }
-function findRows({ price, scope, text } = state) {
+// Sources with a region only know about those countries.
+function coversCountry(tool, v) {
+    if (!tool.region) return true;
+    if (v.country && !tool.region.split(' ').includes(v.country)) return false;
+    return !tool.region.startsWith('US') || !tool.fields.includes('state') || STATE_CODES.has(v.state);
+}
+function findRows({ price, scope, text, country = state.values?.country } = state) {
     if (!state.values) return [];
-    const relevant = getRelevantCategories(state.values), part = text.trim().toLowerCase(), tidied = tidy(state.typed);
-    return Object.entries(toolsDB).filter(([catId]) => relevant.has(catId) && inScope(catId, scope)).flatMap(([catId, cat]) =>
+    const v = { ...state.values, country };
+    const relevant = getRelevantCategories(v), part = text.trim().toLowerCase(), tidied = tidy(state.typed);
+    const rows = Object.entries(toolsDB).filter(([catId]) => relevant.has(catId) && inScope(catId, scope)).flatMap(([catId, cat]) =>
         cat.tools.map((tool, i) => ({ ...tool, id: `${catId}-${i}`, catId, category: cat.name, kind: kindOf(tool) }))
-            .filter(row => hasFields(row, state.values) && PRICES[price].includes(row.badge)
+            .filter(row => hasFields(row, v) && coversCountry(row, v) && PRICES[price].includes(row.badge)
                 && (row.name.toLowerCase().includes(part) || row.desc.toLowerCase().includes(part)))
-            .map(row => ({ ...row, url: buildUrl(row.url, state.values), paste: pasteValue(row.fields, tidied) })))
+            .map(row => ({ ...row, url: buildUrl(row.url, v), paste: pasteValue(row.fields, tidied) })))
         .filter(row => opens(row.url));
+    if (!country) return rows;
+    // That country's own sources first, in every category, and the categories that have some before the rest.
+    const own = row => (row.region?.split(' ').includes(country) ? 0 : 1);
+    rows.sort((a, b) => own(a) - own(b));
+    return [...new Set(rows.map(r => r.catId))].flatMap(catId => rows.filter(r => r.catId === catId));
 }
 // Some sites put the username before their own name (dana.bandcamp.com), and not every username can go there.
 function opens(url) {
@@ -1974,7 +2004,7 @@ function renderResults() {
     state.generatedLinks = state.rows.filter(r => r.kind === 'ready');
     setWaiting([]);
     const manual = state.rows.filter(r => r.kind === 'manual'), reference = state.rows.filter(r => r.kind === 'reference');
-    const cards = Object.keys(toolsDB).map(catId => {
+    const cards = [...new Set(state.rows.map(r => r.catId))].map(catId => {
         const ready = state.generatedLinks.filter(r => r.catId === catId), type = manual.filter(r => r.catId === catId);
         if (!ready.length && !type.length) return '';
         const counts = [ready.length && `<span class="category-count active">${ready.length} ready</span>`,
@@ -2015,9 +2045,9 @@ function rowHtml(r) {
         <div class="tool-actions"><button class="tool-action" title="Copy URL" aria-label="Copy the address of ${esc(r.name)}"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg></button></div>
     </div>`;
 }
-// What this search was for, as typed. Country always has a value, so it doesn't count.
+// What this search was for, as typed.
 function searchedFields() {
-    return Object.keys(FIELDS).filter(k => k !== 'country' && state.typed[k]).map(k => ({ key: k, label: FIELDS[k].label, value: state.typed[k] }));
+    return Object.keys(FIELDS).filter(k => state.typed[k]).map(k => ({ key: k, label: FIELDS[k].label, value: state.typed[k] }));
 }
 function scopeName() {
     return document.querySelector(`#scopeSelect option[value="${state.scope}"]`).textContent;
@@ -2033,11 +2063,11 @@ function showEmptyState(found) {
         text.textContent = `Enter search parameters above to query ${sourceCount()} OSINT sources.`;
         return;
     }
-    const used = searchedFields().map(s => `${s.label} (${s.value})`);
+    const used = searchedFields().filter(s => s.key !== 'country').map(s => `${s.label} (${s.value})`);
     const filters = [state.price !== 'all' && document.querySelector(`[data-price="${state.price}"]`).textContent.toLowerCase() + ' sources only',
-        state.scope !== 'all' && scopeName(), state.text.trim() && `names with "${state.text.trim()}"`].filter(Boolean);
+        state.scope !== 'all' && scopeName(), state.typed.country && 'sources for ' + countryNames.of(state.typed.country), state.text.trim() && `names with "${state.text.trim()}"`].filter(Boolean);
     // Only blame the filters if turning them off would help.
-    const filtered = findRows({ price: 'all', scope: 'all', text: '' }).some(r => r.kind !== 'reference');
+    const filtered = findRows({ price: 'all', scope: 'all', text: '', country: '' }).some(r => r.kind !== 'reference');
     clear.hidden = !filtered;
     title.textContent = 'No sources match';
     text.textContent = `You searched by ${used.join(', ')}. ` + (filtered ? `These filters are on: ${filters.join(', ')}.`
@@ -2113,9 +2143,10 @@ function copyAllLinks() {
     copyText(state.generatedLinks.map(l => `${l.name}: ${l.url}`).join('\n'), `Copied ${state.generatedLinks.length} links`);
 }
 function foldAll(fold) { document.querySelectorAll('.category-header').forEach(h => foldCard(h, fold)); }
-// Back to how each field starts, which leaves Country at US.
+// Back to how each field starts.
 function resetSearch() {
     document.querySelectorAll('input').forEach(i => i.value = i.defaultValue);
+    document.getElementById('qCountry').value = document.getElementById('country').value = '';
     replaced = {};
     chosenType = null;
     document.getElementById('detected').hidden = true;
@@ -2139,11 +2170,16 @@ function focusResults() { document.getElementById('resultsHeading').focus({ prev
 function setPrice(price) { state.price = price; renderResults(); }
 function setScope(scope) { state.scope = scope; renderResults(); }
 function setText(text) { state.text = text; renderResults(); }
+function setCountry(country) {
+    document.getElementById('country').value = country;
+    if (state.typed) state.values = getInputValues(state.typed = { ...state.typed, country });
+    renderResults();
+}
 function clearFilters() {
     state.price = 'all';
     state.scope = 'all';
     state.text = document.getElementById('toolSearch').value = '';
-    renderResults();
+    setCountry('');
     focusResults();
 }
 function showFilters() {
@@ -2392,6 +2428,8 @@ function searchFromLink() {
     document.getElementById('mainSearchInput').value = text;
     readMainBox();
     found.forEach(field => document.getElementById(field.start).value = given(field.link));
+    const country = given('country').toUpperCase().replace(/^UK$/, 'GB');
+    document.getElementById('qCountry').value = COUNTRIES.includes(country) ? country : '';
     syncInputs('landing');
     runSearch();
     return true;
@@ -2419,6 +2457,11 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('scopeSelect').innerHTML = option('all', 'All categories')
         + `<optgroup label="Groups">${Object.entries(groups).map(([id, name]) => option('group:' + id, name + ' group')).join('')}</optgroup>`
         + `<optgroup label="One category">${Object.entries(toolsDB).map(([id, cat]) => option(id, cat.name)).join('')}</optgroup>`;
+    const covered = new Set(Object.values(toolsDB).flatMap(c => c.tools).flatMap(tool => tool.region?.split(' ') || []));
+    const named = COUNTRIES.map(code => [code, countryNames.of(code)]).sort((a, b) => a[1].localeCompare(b[1], 'en'));
+    const pick = own => named.filter(([code]) => covered.has(code) === own).map(([code, name]) => option(code, name)).join('');
+    document.getElementById('qCountry').innerHTML = document.getElementById('country').innerHTML = option('', 'Any country')
+        + `<optgroup label="With sources of their own">${pick(true)}</optgroup><optgroup label="Everywhere else">${pick(false)}</optgroup>`;
     renderResults();
     if (!searchFromLink()) document.getElementById('mainSearchInput')?.focus();
 });

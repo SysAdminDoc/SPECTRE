@@ -385,7 +385,7 @@ def test_the_domain_field_takes_a_pasted_link(app, typed):
 @pytest.mark.parametrize("how", ["Enter", "Search OSINT", "I'm Feeling Lucky"])
 def test_an_empty_search_stays_put_and_says_why(app, how):
     a = app()
-    assert a.page.input_value("#qCountry") == "US"
+    a.page.locator("#qCountry").evaluate("c => c.value = 'GB'")
     start_from_main_box(a, "  ", how)
     assert any("Enter at least one parameter" in t for t in a.toasts())
     assert a.page.locator("#landingPage").is_visible()
@@ -409,7 +409,7 @@ def test_a_second_link_starts_from_empty_fields(app):
     v = a.page.evaluate("getInputValues()")
     assert (v["firstName"], v["lastName"], v["state"]) == ("", "", "")
     assert v["phone"] == "3055550142"
-    assert v["country"] == "US"
+    assert v["country"] == ""
     assert "USPhonebook" not in a.urls()
     assert "USPhonebook Phone" in a.urls()
 
@@ -423,7 +423,7 @@ def test_a_link_with_no_known_field_changes_nothing(app):
     assert a.urls() == before
 
 
-EVERY_FIELD = {
+LINKED_FIELDS = {
     "qFirst": "Dana", "qLast": "de la Cruz & Söhne", "qUsername": "@dana_w", "qEmail": "dana+x@example.com", "qPhone": "+1 305 555 0142",
     "qCity": "São Paulo", "qState": "FL", "qDomain": "example.com", "qIP": "2001:db8::1", "qCompany": "A=B #1 100%", "qStreet": "1 Main St",
     "qZip": "33952", "qCountry": "CA", "qImageUrl": "https://example.com/a.jpg?x=1&y=" + "z" * 400, "qVIN": "1HGBH41JXMN109186",
@@ -432,7 +432,7 @@ EVERY_FIELD = {
 
 
 def test_a_copied_link_recreates_the_search(app):
-    a = app().search(**EVERY_FIELD)
+    a = app().search(**LINKED_FIELDS)
     a.page.get_by_role("button", name="Copy link to this search").click()
     assert any("only works on this computer" in t for t in a.toasts())
     link = a.page.evaluate("navigator.clipboard.readText()")
@@ -796,7 +796,7 @@ EVERY_FIELD = {
 
 def test_every_field_survives_the_trip_to_results_and_back(app):
     a = app()
-    assert {i.get_attribute("id") for i in a.page.locator("#quickFields input, #advancedPanel input").all()} == set(EVERY_FIELD)
+    assert {i.get_attribute("id") for i in a.page.locator("#quickFields input, #advancedPanel input, #advancedPanel select").all()} == set(EVERY_FIELD)
     a.search(**EVERY_FIELD)
     a.page.evaluate("goHome()")
     assert {k: a.page.input_value("#" + k) for k in EVERY_FIELD} == EVERY_FIELD
@@ -1003,6 +1003,85 @@ def test_exported_files_are_let_go(app):
     a.export("csv")
     a.page.clock.run_for(60000)
     assert len(a.page.evaluate("let_go")) == 1
+
+
+# Countries
+
+
+def regions(a):
+    """The countries of every row on screen, in order."""
+    return a.page.evaluate("state.rows.map(r => r.region || '')")
+
+
+def test_any_country_shows_everything(app):
+    a = app().search(qCompany="Acme")
+    assert {"US", "GB", "DE", ""} <= set(regions(a))
+    assert a.page.locator("#country").input_value() == ""
+
+
+def test_choosing_a_country_hides_the_others_and_lists_its_own_first(app):
+    a = app().search(qFirst="Dana", qLast="Whitfield", qCompany="Acme")
+    a.page.get_by_role("combobox", name="Country").select_option(label="United Kingdom")
+    assert set(regions(a)) == {"GB", ""}
+    names = a.page.locator("#resultsGrid .category-name").all_inner_texts()
+    assert names[0] == a.page.evaluate("toolsDB.international.name")
+    assert a.page.locator("#resultsGrid .tool-name").first.inner_text() == "Companies House (UK)"
+    assert a.page.evaluate("state.generatedLinks[0].name") == "Companies House (UK)"
+    assert "TruePeopleSearch" not in a.urls() and "Facebook Search" in a.page.locator("#resultsGrid").inner_text()
+    a.page.get_by_role("combobox", name="Country").select_option(label="United States")
+    assert "TruePeopleSearch" in a.urls() and "Companies House (UK)" not in a.urls()
+
+
+def test_a_country_without_its_own_sources_still_hides_us_ones(app):
+    a = app().search(qFirst="Dana", qLast="Whitfield", qCountry="BR")
+    assert set(regions(a)) == {""}
+    assert a.page.locator("#country").input_value() == "BR"
+
+
+def test_a_source_for_several_countries_shows_in_each(app):
+    a = app()
+    a.page.evaluate("setPrice('all')")
+    for country in ("NO", "SE", "FI"):
+        a.page.evaluate("country => document.getElementById(state.mode === 'landing' ? 'qCountry' : 'country').value = country", country)
+        a.search(**{"qCompany" if a.page.evaluate("state.mode") == "landing" else "company": "Acme"})
+        assert "Proff (Nordic)" in a.page.evaluate("state.rows.map(r => r.name)")
+
+
+def test_every_region_is_a_real_country(app):
+    a = app()
+    assert a.page.evaluate("""Object.values(toolsDB).flatMap(c => c.tools).filter(t => t.region)
+        .flatMap(t => t.region.split(' ')).filter(code => !COUNTRIES.includes(code))""") == []
+
+
+def test_the_country_is_named_when_it_hides_everything(app):
+    a = app().search(qPhone="3055550142", qCountry="GB")
+    a.page.locator("#scopeSelect").select_option("people")
+    assert "sources for United Kingdom" in a.page.locator("#emptyState").inner_text()
+    a.page.get_by_role("button", name="Clear filters").click()
+    assert a.page.locator("#country").input_value() == ""
+    assert "USPhonebook Phone" in a.urls()
+
+
+@pytest.mark.parametrize("state", ["Florida", "florida", "fl", "FL"])
+def test_a_state_can_be_spelled_out(app, state):
+    a = app().search(qFirst="Dana", qLast="Whitfield", qState=state)
+    assert a.urls()["USPhonebook"] == "https://www.usphonebook.com/dana-whitfield/FL"
+
+
+def test_a_region_outside_the_us_reaches_the_maps_and_skips_us_sources(app):
+    for country in ("CA", ""):
+        a = app().search(qFirst="Dana", qLast="Whitfield", qCity="London", qState="Ontario", qStreet="1 King St", qCountry=country)
+        assert "Ontario" in a.urls()["Google Maps"]
+        assert "USPhonebook" not in a.urls() and "ThatsThem+State" not in a.urls()
+        assert ("TruePeopleSearch" in a.urls()) == (country == "")
+
+
+@pytest.mark.parametrize("code, chosen", [("GB", "GB"), ("uk", "GB"), ("de", "DE"), ("narnia", "")])
+def test_a_link_can_name_a_country(app, code, chosen):
+    a = app(url=URL + "#first=Dana&last=Whitfield&country=" + code)
+    a.settle()
+    assert a.page.evaluate("state.typed.country") == chosen
+    assert a.page.locator("#country").input_value() == chosen
 
 
 # Phones

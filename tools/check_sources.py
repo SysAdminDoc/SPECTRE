@@ -22,6 +22,7 @@ import re
 import socket
 import ssl
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -82,6 +83,14 @@ def resolves_elsewhere(host):
     return bool(found) and not all(a.startswith(("127.", "0.")) for a in found)
 
 
+def first_part(page):
+    """Enough to find the title. The timeout only covers one read at a time, and some sites send a page a few bytes a minute."""
+    body, deadline = b"", time.monotonic() + 15
+    while len(body) < 65536 and time.monotonic() < deadline and (chunk := page.read1(16384)):
+        body += chunk
+    return body
+
+
 def check(source):
     url = fill(source["template"])
     parts = urllib.parse.urlsplit(url)
@@ -90,8 +99,8 @@ def check(source):
         return "skipped", ""
     request = urllib.request.Request(url, headers={"User-Agent": AGENT, "Accept": "text/html,*/*", "Accept-Language": "en"})
     try:
-        with urllib.request.urlopen(request, timeout=25) as page:
-            final, body = page.url, page.read(65536)
+        with urllib.request.urlopen(request, timeout=15) as page:
+            final, body = page.url, first_part(page)
     except urllib.error.HTTPError as error:
         if error.code in (401, 403, 429):
             return "blocked", str(error.code)

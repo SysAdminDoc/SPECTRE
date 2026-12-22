@@ -43,6 +43,9 @@ Cross-reference an email address against breach databases (HaveIBeenPwned), soci
 - **DNS Records:** full DNS enumeration (A, MX, TXT, NS, CNAME)
 - **WHOIS:** domain registration and ownership data
 
+### Outside the US
+Plenty of these sites only cover the United States. Pick a country and the ones that only cover somewhere else go away, with that country's own registries and archives listed first.
+
 ### Honest About What's Filled In
 Most sites open with your search already in them. Some only offer a box to type in, so those are marked "Type it there", sit below the others, and copy what you need to paste when you open them. Pages that are just good to know about are folded away under Reference links.
 
