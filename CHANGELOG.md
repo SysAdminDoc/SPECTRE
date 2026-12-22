@@ -53,3 +53,4 @@
 - Username links are checked against [Maigret](https://github.com/soxoj/maigret)'s site list, credited in the README and NOTICE.
 - Pick a country and sources that only cover other countries go away, with that country's own listed first. It starts at Any country, and you can change it on the results page without searching again.
 - State takes full names: "Florida" works the same as FL. Outside the US, type whatever the region is called, and US sources that need a state stay out of the way.
+- Opening a source marks it with the time, and you can mark it Found, Nothing or Blocked and add a note. The marks go into every export. They aren't saved, so export before you close the page or start another search.

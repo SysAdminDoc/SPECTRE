@@ -891,6 +891,113 @@ def test_the_open_all_notice_goes_away_with_the_search_it_was_about(blocking_bro
         a.context.close()
 
 
+# What came of each source
+
+
+def row_of(a, name):
+    return a.page.locator(".tool-item", has=a.page.get_by_role("link", name=name, exact=True))
+
+
+def test_opening_a_source_marks_it_with_the_time(app):
+    a = app(timezone_id="America/New_York", locale="en-US")
+    a.page.clock.set_fixed_time(datetime.datetime(2026, 1, 15, 20, 5, tzinfo=datetime.timezone.utc))
+    a.search(qUsername="dana_w")
+    assert not a.page.locator("#marksSummary").is_visible()
+    row_of(a, "GitHub").get_by_role("link").click()
+    a.tabs(1)
+    # Not waiting for this tab: a headless browser never finishes loading one opened in the background.
+    row_of(a, "GitLab").get_by_role("link").click(button="middle")
+    for name in ("GitHub", "GitLab"):
+        assert row_of(a, name).locator(".mark-time").inner_text().replace("\u202f", " ") == "Opened 3:05 PM"
+    assert a.page.locator(".tool-mark").count() == 2
+    summary = a.page.locator("#marksSummary").inner_text()
+    assert summary.startswith("Opened 2, found 0, nothing 0, blocked 0.")
+    assert "aren't saved" in summary
+
+
+def test_open_all_marks_only_the_sources_that_opened(blocking_browser):
+    a = App(blocking_browser)
+    try:
+        a.search(qPhone="3055550142")
+        a.page.get_by_role("button", name="Open All").click()
+        a.tabs(1)
+        assert a.page.locator(".tool-mark").count() == 1
+        a.page.get_by_role("button", name="Open next").click()
+        a.tabs(2)
+        assert a.page.locator(".tool-mark").count() == 2
+    finally:
+        a.context.close()
+
+
+def test_a_source_takes_one_result_and_a_note(app):
+    a = app().search(qUsername="dana_w")
+    row = row_of(a, "GitHub")
+    row.get_by_role("button", name="Add a result or note for GitHub").click()
+    found, blocked = (row.get_by_role("button", name=n, exact=True) for n in ("Found", "Blocked"))
+    assert a.page.evaluate("document.activeElement.textContent") == "Found"
+    found.click()
+    assert found.get_attribute("aria-pressed") == "true"
+    blocked.click()
+    assert (found.get_attribute("aria-pressed"), blocked.get_attribute("aria-pressed")) == ("false", "true")
+    row.get_by_label("Note about GitHub").press_sequentially("asks me to sign in")
+    assert a.page.evaluate("[...state.marks.values()]") == [{"opened": None, "verdict": "blocked", "note": "asks me to sign in"}]
+    blocked.click()
+    assert blocked.get_attribute("aria-pressed") == "false"
+    assert row.get_by_label("Note about GitHub").input_value() == "asks me to sign in"
+
+
+def test_marks_outlast_filters_but_not_another_search(app):
+    a = app().search(qUsername="dana_w")
+    a.page.evaluate("setMark(state.rows.find(r => r.name === 'GitHub'), { verdict: 'found', note: '<b>\"hi\"</b>' })")
+    a.page.evaluate("setText('gitlab')")
+    assert a.page.locator(".tool-mark").count() == 0
+    a.page.evaluate("setText('')")
+    assert row_of(a, "GitHub").get_by_label("Note about GitHub").input_value() == '<b>"hi"</b>'
+    assert row_of(a, "GitHub").get_by_role("button", name="Found").get_attribute("aria-pressed") == "true"
+    a.page.evaluate("runSearch()")
+    assert a.page.locator(".tool-mark").count() == 1
+    a.search(username="dana_x")
+    assert a.page.locator(".tool-mark").count() == 0
+    assert not a.page.locator("#marksSummary").is_visible()
+
+
+def test_clear_drops_the_marks(app):
+    a = app().search(qUsername="dana_w")
+    a.page.evaluate("setMark(state.rows[0], { verdict: 'found' })")
+    a.page.get_by_role("button", name="Clear", exact=True).click()
+    a.search(username="dana_w")
+    assert a.page.locator(".tool-mark").count() == 0
+
+
+def test_every_export_carries_the_marks(app):
+    a = app(timezone_id="America/New_York")
+    a.page.clock.set_fixed_time(datetime.datetime(2026, 1, 15, 20, 5, tzinfo=datetime.timezone.utc))
+    a.search(qUsername="dana_w")
+    a.page.evaluate("""() => { const row = name => state.rows.find(r => r.name === name);
+        setMark(row('GitHub'), { opened: new Date(), verdict: 'found', note: '=HYPERLINK("http://a.example")' });
+        setMark(row('GitLab'), { verdict: 'nothing' }); }""")
+    when = "2026-01-15T15:05:00-05:00"
+    by_name = {r["name"]: r for r in json.loads(a.export("json"))["results"]}
+    assert {k: by_name["GitHub"][k] for k in ("opened", "result", "note")} == {
+        "opened": when, "result": "Found", "note": '=HYPERLINK("http://a.example")'}
+    assert by_name["GitLab"]["result"] == "Nothing" and not {"opened", "note"} & set(by_name["GitLab"])
+    assert not {"opened", "result", "note"} & set(by_name["Bandcamp"])
+    rows = {r["Name"]: r for r in csv.DictReader(io.StringIO(a.export("csv").removeprefix("\ufeff")))}
+    assert (rows["GitHub"]["Opened"], rows["GitHub"]["Result"]) == (when, "Found")
+    assert rows["GitHub"]["Note"] == "'=HYPERLINK(\"http://a.example\")"
+    assert (rows["GitLab"]["Opened"], rows["GitLab"]["Result"], rows["GitLab"]["Note"]) == ("", "Nothing", "")
+    line = next(l for l in a.export("markdown").splitlines() if l.startswith("- [GitHub]"))
+    assert f"**Found**, opened {when}, note: =HYPERLINK" in line
+
+
+def test_an_export_says_when_filters_hide_marked_sources(app):
+    a = app().search(qUsername="dana_w")
+    a.page.evaluate("setMark(state.rows.find(r => r.name === 'GitHub'), { verdict: 'found' })")
+    a.page.evaluate("setText('gitlab')")
+    assert "GitHub" not in a.export("csv")
+    assert any("without 1 marked source your filters are hiding" in t for t in a.toasts())
+
+
 # Building addresses
 
 
@@ -1219,6 +1326,7 @@ def test_text_and_icons_stand_out_and_nothing_is_tiny(app, theme):
     assert page.evaluate(FAINT_OR_SMALL) == []
     page.evaluate("setPrice('all'); ['firstName', 'username', 'domain'].forEach(id => document.getElementById(id).value = 'dana'); runSearch()")
     page.evaluate("toggleExtended(); foldAll(false); setWaiting(state.generatedLinks); toast('Copied', 'success')")
+    page.evaluate("[['found', 'a note'], ['nothing', ''], ['blocked', '']].forEach(([verdict, note], i) => setMark(state.rows[i], { opened: new Date(), verdict, note }))")
     assert page.locator(".badge").count() > 100
     assert page.evaluate(FAINT_OR_SMALL) == []
     for menu in ("presetsDropdown", "exportDropdown"):

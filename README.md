@@ -52,6 +52,9 @@ Most sites open with your search already in them. Some only offer a box to type 
 ### Open Everything at Once
 Open All sends every filled-in search on screen to its own tab. Browsers only let a page open one tab per click until you allow pop-ups for it, so the first time you'll see how many opened, how to allow the rest, and an Open next button that goes through them one at a time.
 
+### Keep Track of What You Checked
+A site you open gets marked with the time. Mark it Found, Nothing or Blocked, add a note if you like, and it all goes into the JSON, CSV or Markdown export. The marks are never saved, so export before you close the page or search for something else.
+
 ### Themes
 Dark, Light and Hacker (green terminal).
 
