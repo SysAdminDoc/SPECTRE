@@ -541,57 +541,6 @@ body.results-mode { overflow: hidden; height: 100vh; }
 
 /* Main Layout */
 .main-wrapper { display: flex; flex: 1; overflow: hidden; }
-.sidebar {
-    width: 260px;
-    background: var(--bg-secondary);
-    border-right: 1px solid var(--border-subtle);
-    display: flex;
-    flex-direction: column;
-    flex-shrink: 0;
-    transition: width 0.25s, margin 0.25s;
-}
-.sidebar.collapsed { width: 0; margin-left: -1px; overflow: hidden; }
-.sidebar-tabs { display: flex; border-bottom: 1px solid var(--border-subtle); }
-.sidebar-tab {
-    flex: 1;
-    padding: 0.6rem 0.4rem;
-    text-align: center;
-    font-size: 0.65rem;
-    color: var(--text-muted);
-    cursor: pointer;
-    transition: all 0.15s;
-    border-bottom: 2px solid transparent;
-}
-.sidebar-tab:hover { color: var(--text-secondary); background: var(--bg-tertiary); }
-.sidebar-tab.active { color: var(--accent-primary); border-bottom-color: var(--accent-primary); }
-.sidebar-content { flex: 1; overflow-y: auto; padding: 0.75rem; }
-.sidebar-section { margin-bottom: 1rem; }
-.sidebar-title {
-    font-size: 0.65rem;
-    font-weight: 600;
-    color: var(--text-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    margin-bottom: 0.5rem;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-.history-item, .fav-item {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.45rem 0.5rem;
-    border-radius: 6px;
-    cursor: pointer;
-    font-size: 0.75rem;
-    color: var(--text-secondary);
-    transition: all 0.15s;
-    margin-bottom: 0.2rem;
-}
-.history-item:hover, .fav-item:hover { background: var(--bg-tertiary); color: var(--text-primary); }
-.history-text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.history-time { font-size: 0.55rem; color: var(--text-subtle); }
 
 /* Main Content */
 .main-content { flex: 1; overflow-y: auto; padding: 1rem; background: var(--bg-primary); }
@@ -865,8 +814,6 @@ body.results-mode { overflow: hidden; height: 100vh; }
     .quick-fields { flex-direction: column; align-items: stretch; }
     .quick-field { justify-content: center; }
     .advanced-grid { grid-template-columns: 1fr 1fr; }
-    .sidebar { position: fixed; left: 0; top: 0; bottom: 0; z-index: 200; transform: translateX(-100%); }
-    .sidebar.open { transform: translateX(0); }
     .results-grid { grid-template-columns: 1fr; }
     .results-inputs { display: none; }
 }
@@ -974,6 +921,10 @@ body.results-mode { overflow: hidden; height: 100vh; }
                     <input type="text" id="qVIN" placeholder="1HGBH41JXMN...">
                 </div>
                 <div class="adv-input">
+                    <label>License plate</label>
+                    <input type="text" id="qPlate" placeholder="ABC1234">
+                </div>
+                <div class="adv-input">
                     <label>Crypto</label>
                     <input type="text" id="qCrypto" placeholder="0x...">
                 </div>
@@ -1030,7 +981,6 @@ body.results-mode { overflow: hidden; height: 100vh; }
                 <option value="light">☀️</option>
                 <option value="hacker">💻</option>
             </select>
-            <button class="btn btn-icon btn-sm" onclick="toggleSidebar()" title="Sidebar">📋</button>
             <button class="btn btn-icon btn-sm" onclick="showSettingsModal()" title="Settings">⚙️</button>
         </div>
     </header>
@@ -1157,6 +1107,7 @@ const toolsDB = {
         name: "People Search", icon: "👤", group: "people",
         tools: [
             { name: "TruePeopleSearch", url: "https://www.truepeoplesearch.com/results?name={first}%20{last}", badge: "free", fields: ["firstName", "lastName"], desc: "Free comprehensive US people search with addresses, phones, relatives" },
+            { name: "TruePeopleSearch+ZIP", url: "https://www.truepeoplesearch.com/results?name={first}%20{last}&citystatezip={zip}", badge: "free", fields: ["firstName", "lastName", "zip"], desc: "TruePeopleSearch near a ZIP code" },
             { name: "TruePeopleSearch+Loc", url: "https://www.truepeoplesearch.com/results?name={first}%20{last}&citystatezip={city}%20{state}", badge: "free", fields: ["firstName", "lastName", "city", "state"], desc: "Location-refined people search" },
             { name: "FastPeopleSearch", url: "https://www.fastpeoplesearch.com/name/{first|slug}-{last|slug}", badge: "free", fields: ["firstName", "lastName"], desc: "Quick US people lookup with contact info" },
             { name: "ThatsThem", url: "https://thatsthem.com/name/{First|slug}-{Last|slug}", badge: "free", fields: ["firstName", "lastName"], desc: "Free people search with IP & address history" },
@@ -1497,12 +1448,12 @@ const toolsDB = {
     geo: {
         name: "Geolocation", icon: "📍", group: "records",
         tools: [
-            { name: "Google Maps", url: "https://www.google.com/maps/search/?api=1&query={streetAddress}+{city}+{state}", badge: "free", fields: ["streetAddress", "city", "state"], desc: "Google Maps location search" },
-            { name: "Bing Maps", url: "https://www.bing.com/maps?q={streetAddress}+{city}+{state}", badge: "free", fields: ["streetAddress", "city", "state"], desc: "Microsoft's mapping service" },
-            { name: "OpenStreetMap", url: "https://www.openstreetmap.org/search?query={streetAddress}+{city}+{state}", badge: "free", fields: ["streetAddress", "city", "state"], desc: "Open-source collaborative maps" },
-            { name: "Yandex Maps", url: "https://yandex.com/maps/?text={streetAddress}+{city}+{state}", badge: "free", fields: ["streetAddress", "city", "state"], desc: "Yandex mapping service" },
+            { name: "Google Maps", url: "https://www.google.com/maps/search/?api=1&query={streetAddress}+{city}+{state}+{zip}", badge: "free", fields: ["streetAddress"], desc: "Google Maps location search" },
+            { name: "Bing Maps", url: "https://www.bing.com/maps?q={streetAddress}+{city}+{state}+{zip}", badge: "free", fields: ["streetAddress"], desc: "Microsoft's mapping service" },
+            { name: "OpenStreetMap", url: "https://www.openstreetmap.org/search?query={streetAddress}+{city}+{state}+{zip}", badge: "free", fields: ["streetAddress"], desc: "Open-source collaborative maps" },
+            { name: "Yandex Maps", url: "https://yandex.com/maps/?text={streetAddress}+{city}+{state}+{zip}", badge: "free", fields: ["streetAddress"], desc: "Yandex mapping service" },
             { name: "Baidu Maps", url: "https://map.baidu.com/search/{city}", badge: "free", fields: ["city"], desc: "Chinese mapping service" },
-            { name: "Here Maps", url: "https://wego.here.com/search/{streetAddress}+{city}+{state}", badge: "free", fields: ["streetAddress", "city", "state"], desc: "Here mapping platform" },
+            { name: "Here Maps", url: "https://wego.here.com/search/{streetAddress}+{city}+{state}+{zip}", badge: "free", fields: ["streetAddress"], desc: "Here mapping platform" },
             { name: "SunCalc", url: "https://www.suncalc.org/", badge: "free", fields: [], desc: "Sun position calculator for image analysis" },
             { name: "ShadowCalculator", url: "http://shadowcalculator.eu/", badge: "free", fields: [], desc: "Shadow length and direction" },
             { name: "Sentinel Hub", url: "https://apps.sentinel-hub.com/eo-browser/", badge: "freemium", fields: [], desc: "Free satellite imagery browser" },
@@ -1737,6 +1688,7 @@ function initTheme() {
 // PAGE TRANSITIONS
 // ============================================
 function goHome() {
+    syncInputs();
     document.getElementById('resultsPage').classList.remove('active');
     document.getElementById('landingPage').classList.remove('hidden', 'fade-out');
     document.body.classList.remove('results-mode');
@@ -1755,46 +1707,41 @@ function showResults() {
 // ============================================
 // INPUT HANDLING
 // ============================================
+// Every search field, by the id of its input on the results page, with the id of its twin on the start page.
+const FIELDS = {
+    firstName: 'qFirst', lastName: 'qLast', username: 'qUsername', email: 'qEmail', phone: 'qPhone',
+    city: 'qCity', state: 'qState', domain: 'qDomain', ip: 'qIP', company: 'qCompany',
+    streetAddress: 'qStreet', zip: 'qZip', country: 'qCountry', imageUrl: 'qImageUrl',
+    vin: 'qVIN', licensePlate: 'qPlate', cryptoAddress: 'qCrypto'
+};
 function getInputValues() {
-    const gv = (lid, rid) => state.mode === 'landing' 
-        ? (document.getElementById(lid)?.value || '').trim()
-        : (document.getElementById(rid)?.value || '').trim();
-    const first = gv('qFirst', 'firstName'), last = gv('qLast', 'lastName'), phone = gv('qPhone', 'phone');
-    const digits = phone.replace(/\D/g, '');
+    const v = {};
+    Object.entries(FIELDS).forEach(([key, startId]) =>
+        v[key] = document.getElementById(state.mode === 'landing' ? startId : key).value.trim());
+    const digits = v.phone.replace(/\D/g, '');
     const ten = digits.length === 11 && digits[0] === '1' ? digits.slice(1) : digits;
+    const first = v.firstName.toLowerCase(), last = v.lastName.toLowerCase();
     return {
-        first: first.toLowerCase(), last: last.toLowerCase(),
-        First: first.charAt(0).toUpperCase() + first.slice(1).toLowerCase(),
-        Last: last.charAt(0).toUpperCase() + last.slice(1).toLowerCase(),
-        firstName: first.toLowerCase(), lastName: last.toLowerCase(),
-        city: gv('qCity', 'city'), state: gv('qState', 'state').toUpperCase(),
-        email: gv('qEmail', 'email').toLowerCase(), username: gv('qUsername', 'username'),
-        phone, phoneClean: digits,
+        ...v,
+        first, last, firstName: first, lastName: last,
+        First: first.charAt(0).toUpperCase() + first.slice(1),
+        Last: last.charAt(0).toUpperCase() + last.slice(1),
+        state: v.state.toUpperCase(), email: v.email.toLowerCase(),
+        phoneClean: digits,
         phoneDash: ten.length === 10 ? `${ten.slice(0, 3)}-${ten.slice(3, 6)}-${ten.slice(6)}` : digits,
-        streetAddress: gv('qStreet', 'streetAddress'), zip: gv('qZip', 'zip'),
-        country: gv('qCountry', 'country') || 'us', company: gv('qCompany', 'company'),
-        domain: gv('qDomain', 'domain').toLowerCase().replace(/^https?:\/\//, '').replace(/\/$/, ''),
-        ip: gv('qIP', 'ip'), imageUrl: gv('qImageUrl', 'imageUrl'),
-        vin: gv('qVIN', 'vin').toUpperCase(), licensePlate: gv('', 'licensePlate').toUpperCase(),
-        cryptoAddress: gv('qCrypto', 'cryptoAddress')
+        country: v.country || 'us',
+        domain: v.domain.toLowerCase().replace(/^https?:\/\//, '').replace(/\/$/, ''),
+        vin: v.vin.toUpperCase(), licensePlate: v.licensePlate.toUpperCase()
     };
 }
-function syncInputs(v) {
-    document.getElementById('firstName').value = v.first;
-    document.getElementById('lastName').value = v.last;
-    document.getElementById('username').value = v.username;
-    document.getElementById('email').value = v.email;
-    document.getElementById('phone').value = v.phone;
-    document.getElementById('city').value = v.city;
-    document.getElementById('state').value = v.state;
-    document.getElementById('domain').value = v.domain;
-    document.getElementById('ip').value = v.ip;
-    document.getElementById('company').value = v.company;
-    document.getElementById('streetAddress').value = v.streetAddress;
-    document.getElementById('zip').value = v.zip;
-    document.getElementById('country').value = v.country;
-    document.getElementById('vin').value = v.vin;
-    document.getElementById('cryptoAddress').value = v.cryptoAddress;
+// Each page has its own inputs. Copy what's typed on the one showing to the other, before switching.
+function syncInputs() {
+    Object.entries(FIELDS).forEach(([key, startId]) => {
+        const start = document.getElementById(startId), results = document.getElementById(key);
+        if (state.mode === 'landing') results.value = start.value;
+        else start.value = results.value;
+    });
+    validateInputs();
 }
 function sourceCount() { return Object.values(toolsDB).reduce((n, c) => n + c.tools.length, 0); }
 function hasFields(t, v) { return !t.fields?.length || t.fields.every(f => v[f]?.length > 0); }
@@ -1892,7 +1839,10 @@ function hasInput(v) { return Object.entries(v).some(([k, val]) => k !== 'countr
 function runSearch(mode = 'normal') {
     const v = getInputValues();
     if (!hasInput(v)) { toast('Enter at least one parameter', 'error'); return; }
-    syncInputs(v);
+    syncInputs();
+    // The extra fields sit in a bar that starts closed. Open it when one of them is part of the search.
+    if ([...document.querySelectorAll('#extendedBar input')].some(i => i.value.trim() && i.value !== i.defaultValue))
+        document.getElementById('extendedBar').classList.add('visible');
     showResults();
     setTimeout(() => renderResults(v, mode), 300);
 }

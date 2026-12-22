@@ -21,3 +21,6 @@
 - About, Settings and the theme menu on the start page can be clicked again. The search block sat on top of them.
 - Google Maps, SEC full-text search, Stack Overflow, Chronicling America and the Google resume search open with your search filled in.
 - UserSearch, Hunter.io domain search, Email Checker, Redfin, Ahmia, NHTSA's VIN decoder and DNSlytics open the page where you type it, since their old addresses dropped it on the way. Google Street View and Wayback Availability are gone.
+- Everything you type is still there when you go from the start page to the results and back, image addresses and plates included. License plate has a box on the start page too.
+- ZIP code does something: it narrows TruePeopleSearch and the map searches, and a map search needs only a street address.
+- The Sidebar button, which did nothing but throw an error, is gone.

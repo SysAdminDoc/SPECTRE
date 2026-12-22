@@ -30,7 +30,7 @@ class App:
     """One fresh page on index.html, plus what it asked the network for and any script error it threw."""
 
     def __init__(self, browser, url=URL, init=None, **options):
-        self.context = browser.new_context(accept_downloads=True, **options)
+        self.context = browser.new_context(**{"permissions": ["clipboard-read", "clipboard-write"], **options})
         self.requests = []
         self.errors = []
         if init:
@@ -226,6 +226,62 @@ def test_a_link_with_no_known_field_changes_nothing(app):
     a.page.evaluate("location.hash = '#colour=red&phone='")
     a.settle()
     assert a.urls() == before
+
+
+# Fields on both pages
+
+EVERY_FIELD = {
+    "qFirst": "Dana", "qLast": "de la Cruz", "qUsername": "Dana_W", "qEmail": "Dana@example.com", "qPhone": "(305) 555-0142",
+    "qCity": "Port Charlotte", "qState": "FL", "qDomain": "example.com", "qIP": "192.0.2.7", "qCompany": "AT&T Corp",
+    "qStreet": "123 Main St", "qZip": "33952", "qCountry": "US", "qImageUrl": "https://example.com/a.jpg?x=1&y=2",
+    "qVIN": "1HGBH41JXMN109186", "qPlate": "ABC1234", "qCrypto": "0x" + "ab" * 20,
+}
+
+
+def test_every_field_survives_the_trip_to_results_and_back(app):
+    a = app()
+    assert {i.get_attribute("id") for i in a.page.locator("#quickFields input, #advancedPanel input").all()} == set(EVERY_FIELD)
+    a.search(**EVERY_FIELD)
+    a.page.evaluate("goHome()")
+    assert {k: a.page.input_value("#" + k) for k in EVERY_FIELD} == EVERY_FIELD
+    assert a.errors == []
+
+
+def test_an_image_search_survives_a_filter_change(app):
+    a = app().search(qImageUrl="https://example.com/a.jpg")
+    before = a.urls()
+    assert "TinEye" in before
+    a.page.evaluate("setFilter('all')")
+    assert set(before) <= set(a.urls())
+
+
+def test_zip_and_plate_reach_sources(app):
+    a = app()
+    a.page.evaluate("setFilter('all')")
+    a.search(qFirst="John", qLast="Smith", qStreet="123 Main St", qZip="33952", qPlate="abc1234")
+    assert a.urls()["TruePeopleSearch+ZIP"].endswith("name=john%20smith&citystatezip=33952")
+    assert "123%20Main%20St" in a.urls()["Google Maps"] and "33952" in a.urls()["Google Maps"]
+    assert "FindByPlate" in a.page.locator("#resultsGrid").inner_text()
+
+
+def test_no_control_throws_an_error(app):
+    a = app().search(qFirst="John", qLast="Smith")
+    for page in ("#resultsPage", "#landingPage"):
+        if page == "#landingPage":
+            a.page.evaluate("goHome()")
+        controls = a.page.locator(f"{page} button, {page} [onclick]")
+        for i in range(controls.count()):
+            # Clicked from script, since some sit in closed menus and some clicks hide the next control.
+            a.page.evaluate("([p, i]) => document.querySelectorAll(`${p} button, ${p} [onclick]`)[i]?.closest('[hidden]') ||"
+                            " document.querySelectorAll(`${p} button, ${p} [onclick]`)[i]?.click()", [page, i])
+    a.settle()
+    assert a.errors == []
+
+
+def test_extra_fields_used_by_a_search_are_showing_on_the_results_page(app):
+    a = app().search(qVIN="1HGBH41JXMN109186")
+    assert a.page.locator("#vin").is_visible()
+    assert not app().search(qUsername="dana_w").page.locator("#vin").is_visible()
 
 
 # Open All
