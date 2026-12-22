@@ -178,6 +178,11 @@ body.results-mode { overflow: hidden; height: 100vh; }
 }
 .search-input::placeholder { color: var(--text-subtle); }
 
+.detected {
+    display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+    margin-top: 0.75rem; font-size: 0.85rem; color: var(--text-secondary);
+}
+
 /* Quick Inputs */
 .quick-fields {
     display: flex;
@@ -849,6 +854,10 @@ body.results-mode { overflow: hidden; height: 100vh; }
                 <span class="search-icon">🔍</span>
                 <input type="text" class="search-input" id="mainSearchInput" 
                     placeholder="Search by name, username, email, phone, domain..." autocomplete="off">
+            </div>
+            <div class="detected" id="detected" hidden>
+                <label for="detectedType">Reading this as</label>
+                <select class="select" id="detectedType" onchange="readMainBox(this.value)"></select>
             </div>
         </div>
 
@@ -1746,6 +1755,23 @@ function readFields() {
     return Object.fromEntries(Object.entries(FIELDS).map(([key, field]) =>
         [key, document.getElementById(state.mode === 'landing' ? field.start : key).value.trim()]));
 }
+// Reports write addresses as example[.]com or hxxps://, so nobody opens one by accident.
+function refang(text) {
+    return text.replace(/\s*[[({](?:\.|dot)[\])}]\s*/gi, '.').replace(/\s*[[({](?:@|at)[\])}]\s*/gi, '@')
+        .replace(/\[(:\/{0,2})\]/g, '$1').replace(/^hxxp/i, 'http');
+}
+// Just the site's name out of a link: https://www.example.com/path becomes example.com.
+function hostOf(text) {
+    const t = refang(text.trim());
+    if (isIP(t)) return t;
+    try { return new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(t) ? t : 'http://' + t).hostname.replace(/^www\.|[[\]]/g, ''); }
+    catch { return t.toLowerCase(); }
+}
+function isIP(text) {
+    if (/^(\d{1,3}\.){3}\d{1,3}$/.test(text)) return text.split('.').every(n => n < 256);
+    if (!/^[\da-f:.]*:[\da-f:.]*:[\da-f:.]*$/i.test(text)) return false;
+    try { return !!new URL(`http://[${text}]/`); } catch { return false; }
+}
 function getInputValues(v = readFields()) {
     const digits = v.phone.replace(/\D/g, '');
     const ten = digits.length === 11 && digits[0] === '1' ? digits.slice(1) : digits;
@@ -1756,11 +1782,11 @@ function getInputValues(v = readFields()) {
         First: first.charAt(0).toUpperCase() + first.slice(1),
         Last: last.charAt(0).toUpperCase() + last.slice(1),
         username: v.username.replace(/^@/, ''),
-        state: v.state.toUpperCase(), email: v.email.toLowerCase(),
+        state: v.state.toUpperCase(), email: refang(v.email).toLowerCase(), ip: refang(v.ip),
         phoneClean: digits,
         phoneDash: ten.length === 10 ? `${ten.slice(0, 3)}-${ten.slice(3, 6)}-${ten.slice(6)}` : digits,
         country: v.country || 'us',
-        domain: v.domain.toLowerCase().replace(/^https?:\/\//, '').replace(/\/$/, ''),
+        domain: hostOf(v.domain),
         vin: v.vin.toUpperCase(), licensePlate: v.licensePlate.toUpperCase()
     };
 }
@@ -2049,6 +2075,7 @@ function foldAll(fold) { document.querySelectorAll('.category-header').forEach(h
 function resetSearch() {
     document.querySelectorAll('input').forEach(i => i.value = i.defaultValue);
     replaced = {};
+    document.getElementById('detected').hidden = true;
     state.text = '';
     state.scope = 'all';
     validateInputs();
@@ -2193,30 +2220,59 @@ document.addEventListener('keydown', e => {
 // ============================================
 // MAIN SEARCH INPUT
 // ============================================
+// The kinds of thing the main box can hold, in the order the menu under it lists them.
+const INPUT_TYPES = {
+    name: 'Name', username: 'Username', email: 'Email', phone: 'Phone', domain: 'Domain', ip: 'IP address',
+    company: 'Company', streetAddress: 'Street address', imageUrl: 'Image URL', vin: 'VIN',
+    licensePlate: 'License plate', cryptoAddress: 'Crypto address'
+};
+// john.doe is more likely a username than a site, unless it ends in one of these.
+const COMMON_ENDINGS = new Set(('com net org info biz edu gov mil int io co ai app dev me tv us uk ca au de fr it es nl be ch at se no '
+    + 'dk fi pl cz pt gr ie ru ua tr cn jp kr in br mx ar cl za nz sg hk tw th vn id my ph il ae sa eu asia pro mobi xyz '
+    + 'online site shop store tech club top live news blog cloud onion').split(' '));
+function detectInput(text) {
+    const t = refang(text.trim()), digits = t.replace(/\D/g, '');
+    if (!t) return null;
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t)) return 'email';
+    if (isIP(t)) return 'ip';
+    if (/^https?:\/\//i.test(t)) return isIP(hostOf(t)) ? 'ip' : /\.(jpe?g|png|gif|webp|bmp|avif)([?#]|$)/i.test(t) ? 'imageUrl' : 'domain';
+    if (/^(0x[a-f0-9]{40}|bc1[a-z0-9]{25,87}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})$/i.test(t) && !/^\d+$/.test(t)) return 'cryptoAddress';
+    // A VIN has 17 characters, never I, O or Q, and always ends in four digits.
+    if (/^(?=.*[a-z])[a-hj-npr-z0-9]{13}\d{4}$/i.test(t)) return 'vin';
+    if (/^\+?[\d\s().-]+$/.test(t) && digits.length <= 15
+        && (digits.length >= 10 || (t[0] === '+' && digits.length >= 7) || /^\d{3}[-. ]\d{4}$/.test(t))) return 'phone';
+    if (/^[^\s@]+\.[^\s@]+$/.test(t) && COMMON_ENDINGS.has(hostOf(t).split('.').pop())) return 'domain';
+    if (/^\d+\s+\D/.test(t)) return 'streetAddress';
+    if (/\s(inc|llc|llp|ltd|corp|corporation|company|gmbh|plc)\.?$/i.test(t)) return 'company';
+    // One word is a username, unless it has the accents that names have and usernames don't.
+    return /\s/.test(t) || (/^[\p{L}'’-]+$/u.test(t) && /[^\x00-\x7f]/.test(t)) ? 'name' : 'username';
+}
+function fieldsFor(type, text) {
+    const t = text.trim();
+    if (type !== 'name') return { [type]: ['domain', 'ip'].includes(type) ? hostOf(t) : type === 'email' ? refang(t) : t };
+    const [, last, first] = t.match(/^([^,]+),\s*(.+)$/) || [];
+    const words = t.split(/\s+/);
+    return last ? { firstName: first, lastName: last } : { firstName: words[0], lastName: words.slice(1).join(' ') };
+}
+
 // What's typed here fills in the fields below as you go. Each keystroke puts back what the last one replaced, so a
 // name typed halfway, which looks like a username, doesn't wipe a username filled in by hand.
 let replaced = {};
-function readMainBox() {
-    const v = document.getElementById('mainSearchInput').value.trim();
+function readMainBox(type) {
+    const text = document.getElementById('mainSearchInput').value;
+    type = type || detectInput(text);
     Object.entries(replaced).forEach(([id, value]) => document.getElementById(id).value = value);
     replaced = {};
-    let found = {};
-    if (v.includes('@')) found = { qEmail: v };
-    else if (/^\d{10,}$/.test(v)) found = { qPhone: v };
-    else if (/^[a-z0-9_]+$/i.test(v)) found = { qUsername: v };
-    else if (v.includes('.') && !v.includes(' ')) found = { qDomain: v };
-    else if (v) {
-        const p = v.split(/\s+/);
-        found = { qFirst: p[0], qLast: p.slice(1).join(' ') };
-    }
-    Object.entries(found).forEach(([id, value]) => {
-        const field = document.getElementById(id);
-        replaced[id] = field.value;
+    if (type) Object.entries(fieldsFor(type, text)).forEach(([key, value]) => {
+        const field = document.getElementById(FIELDS[key].start);
+        replaced[field.id] = field.value;
         field.value = value;
     });
+    document.getElementById('detected').hidden = !type;
+    document.getElementById('detectedType').value = type;
     validateInputs();
 }
-document.getElementById('mainSearchInput').addEventListener('input', readMainBox);
+document.getElementById('mainSearchInput').addEventListener('input', () => readMainBox());
 document.getElementById('mainSearchInput').addEventListener('keypress', e => { if (e.key === 'Enter') runSearch(); });
 document.querySelectorAll('.input-pill input, .quick-field input, .adv-input input').forEach(i => {
     i.addEventListener('input', () => { delete replaced[i.id]; validateInputs(); });
@@ -2257,6 +2313,8 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.source-count').forEach(e => e.textContent = sourceCount());
     document.getElementById('totalCount').textContent = sourceCount();
     const groups = { people: 'People', social: 'Social', technical: 'Technical', records: 'Records', general: 'General' };
+    const typeMenu = document.getElementById('detectedType');
+    Object.entries(INPUT_TYPES).forEach(([type, name]) => typeMenu.add(new Option(name, type)));
     const option = (value, name) => `<option value="${value}">${esc(name)}</option>`;
     document.getElementById('scopeSelect').innerHTML = option('all', 'All categories')
         + `<optgroup label="Groups">${Object.entries(groups).map(([id, name]) => option('group:' + id, name + ' group')).join('')}</optgroup>`

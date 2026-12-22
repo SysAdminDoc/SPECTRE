@@ -72,6 +72,13 @@ class App:
         return self.page.locator(".toast").all_inner_texts()
 
 
+@pytest.fixture(scope="module")
+def shared_page(browser):
+    a = App(browser)
+    yield a.page
+    a.context.close()
+
+
 @pytest.fixture
 def app(browser):
     opened = []
@@ -206,6 +213,68 @@ def test_the_main_box_forgets_what_it_filled_in_after_clear(app):
     a.page.locator("#qFirst").fill("Ana")
     a.page.locator("#mainSearchInput").fill("ana@example.com")
     assert a.page.input_value("#qFirst") == "Ana"
+
+
+@pytest.mark.parametrize(
+    "text, fields",
+    [
+        ("555-123-4567", {"phone": "555-123-4567"}),
+        ("(305) 555-0142", {"phone": "(305) 555-0142"}),
+        ("+1 305 555 0142", {"phone": "+1 305 555 0142"}),
+        ("3055550142", {"phone": "3055550142"}),
+        ("+442079460958", {"phone": "+442079460958"}),
+        ("8.8.8.8", {"ip": "8.8.8.8"}),
+        ("8.8.8[.]8", {"ip": "8.8.8.8"}),
+        ("2001:db8::8a2e:370:7334", {"ip": "2001:db8::8a2e:370:7334"}),
+        ("::1", {"ip": "::1"}),
+        ("http://192.0.2.7:8080/admin", {"ip": "192.0.2.7"}),
+        ("1HGBH41JXMN109186", {"vin": "1HGBH41JXMN109186"}),
+        ("1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN2", {"cryptoAddress": "1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN2"}),
+        ("bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq", {"cryptoAddress": "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq"}),
+        ("0x" + "aB" * 20, {"cryptoAddress": "0x" + "aB" * 20}),
+        ("https://example.com/path?q=1", {"domain": "example.com"}),
+        ("hxxps://www.example[.]com/login", {"domain": "example.com"}),
+        ("example[.]com", {"domain": "example.com"}),
+        ("example.co.uk", {"domain": "example.co.uk"}),
+        ("https://example.com/me.jpg", {"imageUrl": "https://example.com/me.jpg"}),
+        ("dana@example.com", {"email": "dana@example.com"}),
+        ("dana[at]example[dot]com", {"email": "dana@example.com"}),
+        ("john.doe", {"username": "john.doe"}),
+        ("john-doe", {"username": "john-doe"}),
+        ("@dana_w", {"username": "@dana_w"}),
+        ("kekt#1835", {"username": "kekt#1835"}),
+        ("76561197960287930", {"username": "76561197960287930"}),
+        ("christopherwarren", {"username": "christopherwarren"}),
+        ("John Smith", {"firstName": "John", "lastName": "Smith"}),
+        ("Smith, John", {"firstName": "John", "lastName": "Smith"}),
+        ("Maria de la Cruz", {"firstName": "Maria", "lastName": "de la Cruz"}),
+        ("José", {"firstName": "José", "lastName": ""}),
+        ("Acme Tools LLC", {"company": "Acme Tools LLC"}),
+        ("123 Main St", {"streetAddress": "123 Main St"}),
+    ],
+)
+def test_the_main_box_recognizes(shared_page, text, fields):
+    page = shared_page
+    page.locator("#mainSearchInput").fill("")
+    page.locator("#mainSearchInput").fill(text)
+    typed = page.evaluate("readFields()")
+    assert {k: v for k, v in typed.items() if v and k != "country"} == {k: v for k, v in fields.items() if v}
+    assert page.locator("#detected").is_visible()
+
+
+def test_the_recognized_type_can_be_changed(app):
+    a = app()
+    a.page.locator("#mainSearchInput").fill("john.com")
+    assert a.page.input_value("#detectedType") == "domain"
+    a.page.get_by_label("Reading this as").select_option(label="Username")
+    assert (a.page.input_value("#qUsername"), a.page.input_value("#qDomain")) == ("john.com", "")
+    a.page.locator("#mainSearchInput").press("Enter")
+    assert a.urls()["GitHub"].endswith("/john.com")
+
+
+@pytest.mark.parametrize("typed", ["https://www.Example.com/path?q=1", "example[.]com", "EXAMPLE.COM/", "example.com:8443"])
+def test_the_domain_field_takes_a_pasted_link(app, typed):
+    assert app().search(qDomain=typed).urls()["crt.sh"] == "https://crt.sh/?q=example.com"
 
 
 @pytest.mark.parametrize("how", ["Enter", "Search OSINT", "I'm Feeling Lucky"])

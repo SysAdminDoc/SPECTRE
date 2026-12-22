@@ -32,3 +32,5 @@
 - A search with no matches tells you what you searched for and which filters are on, with a button to clear them.
 - Open All no longer stops partway when a username, like one with a `#` in it, can't be part of a site's address.
 - Typing in the main box leaves the fields you filled in by hand alone.
+- The main box recognizes phone numbers in any format, IP addresses, VINs, Bitcoin and Ethereum addresses, links, image addresses, company names and street addresses. It shows what it took your text for, and you can change it.
+- Defanged addresses like `example[.]com` and pasted links work in the main box and in the Domain field.
