@@ -39,3 +39,4 @@
 - `tools/check_sources.py` opens every source once and lists the ones that died, moved, dropped the search or changed hands.
 - Exports hold up when a name has quotes, commas or brackets in it, and a spreadsheet won't run an exported cell as a formula.
 - Every export says what you searched for and when, and lists the sources you type into along with what to type.
+- On a phone, the results page shows what you searched for with an Edit button that opens the fields. The whole page scrolls, and the start page's boxes use the full width.

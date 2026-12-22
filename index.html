@@ -465,6 +465,7 @@ button { font: inherit; color: inherit; }
 .input-pill input.w-lg { width: 110px; }
 .input-pill input.w-xl { width: 140px; }
 .header-actions { display: flex; align-items: center; gap: 0.4rem; flex-shrink: 0; }
+.search-summary { display: none; }
 
 /* Extended Inputs */
 .extended-bar {
@@ -815,11 +816,40 @@ button { font: inherit; color: inherit; }
 @media (max-width: 768px) {
     .logo-text { font-size: 2.5rem; letter-spacing: 5px; }
     .logo-icon { width: 68px; height: 68px; }
-    .quick-fields { flex-direction: column; align-items: stretch; }
-    .quick-field { justify-content: center; }
+    .landing-header { padding: 1rem; gap: 0.5rem; }
+    .landing-main { padding: 2rem 1rem; }
+    .logo-container { margin-bottom: 2rem; }
+    .quick-fields { flex-direction: column; align-items: stretch; width: 100%; max-width: 640px; }
+    .quick-field label { min-width: 5rem; }
+    .quick-field input, .quick-field input.w-lg { flex: 1; min-width: 0; }
+    .search-buttons .btn { padding: 0.8rem 1.1rem; }
     .advanced-grid { grid-template-columns: 1fr 1fr; }
     .results-grid { grid-template-columns: 1fr; }
-    .results-inputs { display: none; }
+
+    /* The whole page scrolls, so opening the fields can't push the results off the screen. */
+    body.results-mode { overflow: visible; height: auto; }
+    .results-page { height: auto; min-height: 100vh; }
+    .main-wrapper, .main-content { overflow: visible; }
+    .results-header { flex-wrap: wrap; gap: 0.6rem; }
+    .header-actions { margin-left: auto; }
+    .search-summary {
+        order: 1; width: 100%;
+        display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+    }
+    .search-summary span { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+    .results-inputs { order: 2; flex: 1 0 100%; }
+    .results-header:not(.editing) .results-inputs, .results-header:not(.editing) + .extended-bar { display: none; }
+    .results-inputs, .extended-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+    .input-pill { padding: 0.5rem 0.65rem; }
+    .input-pill label { min-width: 4.5rem; }
+    /* iPhones zoom the page in when a field's text is smaller than 16 px. */
+    .input-pill input, .input-pill input[class] { flex: 1; width: 100%; min-width: 0; font-size: 1rem; }
+    .results-inputs .btn { justify-content: center; }
+    .controls-bar .divider, .stats-bar .divider { display: none; }
+    .controls-section:has(.filter-search), .filter-search, .filter-search input { width: 100%; }
+    .controls-section:has(.filter-search) { order: -1; }
+    .controls-bar .btn { padding: 0.45rem 0.7rem; }
+    .controls-bar .btn > span { display: none; }
 }
 </style>
 </head>
@@ -973,6 +1003,11 @@ button { font: inherit; color: inherit; }
             <span class="results-logo-text" aria-hidden="true">SPECTRE</span>
         </button>
 
+        <!-- Narrow screens show this in place of the fields until Edit is pressed. -->
+        <div class="search-summary">
+            <span id="searchSummary"></span>
+            <button class="btn btn-sm" id="editSearch" aria-expanded="false" aria-controls="resultsInputs" onclick="editSearch(this.getAttribute('aria-expanded') === 'false')">Edit</button>
+        </div>
         <div class="results-inputs" id="resultsInputs">
             <div class="input-pill"><label for="firstName">First</label><input type="text" id="firstName" placeholder="John"></div>
             <div class="input-pill"><label for="lastName">Last</label><input type="text" id="lastName" placeholder="Doe"></div>
@@ -1718,6 +1753,7 @@ function showResults() {
     document.getElementById('resultsPage').classList.add('active');
     document.body.classList.add('results-mode');
     state.mode = 'results';
+    window.scrollTo(0, 0);
 }
 
 // ============================================
@@ -1782,6 +1818,11 @@ function getInputValues(v = readFields()) {
         domain: hostOf(v.domain),
         vin: v.vin.toUpperCase(), licensePlate: v.licensePlate.toUpperCase()
     };
+}
+// Only narrow screens hide the fields. See the end of the styles.
+function editSearch(on) {
+    document.querySelector('.results-header').classList.toggle('editing', on);
+    document.getElementById('editSearch').setAttribute('aria-expanded', on);
 }
 // Each page has its own inputs. Copy what's typed on the one showing to the other, before switching.
 function syncInputs() {
@@ -1895,10 +1936,12 @@ function runSearch(mode = 'normal') {
     state.typed = typed;
     state.values = v;
     state.searched = new Date();
-    const fromStart = state.mode === 'landing';
+    // Edit is only on screen when the fields can fold away, and folding them hides the button that was just pressed.
+    const moveFocus = state.mode === 'landing' || document.getElementById('editSearch').offsetParent;
     showResults();
+    editSearch(false);
     renderResults();
-    if (fromStart) document.getElementById('resultsHeading').focus();
+    if (moveFocus) document.getElementById('resultsHeading').focus({ preventScroll: true });
     if (mode !== 'lucky') return;
     const first = state.generatedLinks[0];
     if (!first) toast('None of these sources can open with your search filled in', 'warning');
@@ -1910,9 +1953,9 @@ function runSearch(mode = 'normal') {
 // and "reference" when it's a page to read.
 function kindOf(tool) { return tool.url.includes('{') ? 'ready' : tool.fields.length ? 'manual' : 'reference'; }
 // What to paste into a manual source: "Dana Whitfield", or "123 Main St, Denver, CO".
-function pasteValue(tool, typed) {
-    const names = tool.fields.filter(k => /Name$/.test(k)).map(k => typed[k]).join(' ');
-    const rest = tool.fields.filter(k => !/Name$/.test(k)).map(k => typed[k]);
+function pasteValue(fields, typed) {
+    const names = fields.filter(k => /Name$/.test(k)).map(k => typed[k]).filter(Boolean).join(' ');
+    const rest = fields.filter(k => !/Name$/.test(k)).map(k => typed[k]);
     return [names, ...rest].filter(Boolean).join(', ');
 }
 const PRICES = { free: ['free'], freemium: ['free', 'freemium'], all: ['free', 'freemium', 'paid', 'cli'] };
@@ -1924,7 +1967,7 @@ function findRows() {
         cat.tools.map((tool, i) => ({ ...tool, id: `${catId}-${i}`, catId, category: cat.name, kind: kindOf(tool) }))
             .filter(row => hasFields(row, state.values) && PRICES[state.price].includes(row.badge)
                 && (row.name.toLowerCase().includes(text) || row.desc.toLowerCase().includes(text)))
-            .map(row => ({ ...row, url: buildUrl(row.url, state.values), paste: pasteValue(row, state.typed) })))
+            .map(row => ({ ...row, url: buildUrl(row.url, state.values), paste: pasteValue(row.fields, state.typed) })))
         .filter(row => opens(row.url));
 }
 // Some sites put the username before their own name (dana.tumblr.com), and not every username can go there.
@@ -1952,6 +1995,7 @@ function renderResults() {
     document.getElementById('resultsGrid').innerHTML = cards.join('');
     document.getElementById('activeCount').textContent = state.generatedLinks.length;
     document.getElementById('manualCount').textContent = manual.length;
+    document.getElementById('searchSummary').textContent = state.values ? pasteValue(searchedFields().map(s => s.key), state.typed) : 'No search yet';
     showFilters();
     showEmptyState(state.generatedLinks.length + manual.length);
 }
@@ -2082,6 +2126,7 @@ function resetSearch() {
 function clearAll() {
     resetSearch();
     state.typed = state.values = null;
+    editSearch(true);
     renderResults();
     toast('Cleared', 'info');
 }

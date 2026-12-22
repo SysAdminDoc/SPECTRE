@@ -812,3 +812,80 @@ def test_exported_files_are_let_go(app):
     a.export("csv")
     a.page.clock.run_for(60000)
     assert len(a.page.evaluate("let_go")) == 1
+
+
+# Phones
+
+
+@pytest.fixture(params=[390, 320])
+def phone(app, request):
+    return app(viewport={"width": request.param, "height": 740}, has_touch=True)
+
+
+def overlaps(a, b):
+    return a["x"] < b["x"] + b["width"] and b["x"] < a["x"] + a["width"] and a["y"] < b["y"] + b["height"] and b["y"] < a["y"] + a["height"]
+
+
+def fits(page):
+    return page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+def test_the_start_page_fits_a_phone(phone):
+    page = phone.page
+    assert fits(page)
+    logo = [page.locator(s).bounding_box() for s in (".landing-page .logo-icon", ".logo-text")]
+    for control in (page.get_by_role("button", name="About"), page.get_by_role("button", name="Settings"), page.locator("#themeSelectLanding")):
+        assert not any(overlaps(control.bounding_box(), box) for box in logo)
+    page.locator("#advancedToggle").tap()
+    assert page.locator("#qCity").is_visible()
+    assert fits(page)
+    page.get_by_role("button", name="Settings").tap()
+    assert page.locator("#modal").is_visible()
+
+
+def test_a_phone_shows_the_search_and_lets_you_change_it(phone):
+    page = phone.page
+    page.locator("#qFirst").fill("Dana")
+    page.locator("#qLast").fill("Whitfield")
+    page.get_by_role("button", name="Search OSINT").tap()
+    assert page.locator("#searchSummary").inner_text() == "Dana Whitfield"
+    assert not page.locator("#lastName").is_visible()
+    assert fits(page)
+    edit = page.get_by_role("button", name="Edit")
+    edit.tap()
+    assert edit.get_attribute("aria-expanded") == "true"
+    page.locator("#lastName").fill("de la Cruz")
+    page.get_by_role("button", name="More fields").tap()
+    page.locator("#city").fill("Denver")
+    assert fits(page)
+    page.locator("#resultsInputs").get_by_role("button", name="Search").tap()
+    assert page.locator("#searchSummary").inner_text() == "Dana de la Cruz, Denver"
+    assert not page.locator("#lastName").is_visible()
+    assert not page.locator("#city").is_visible()
+    assert "Dana%20" in phone.urls()["TruePeopleSearch"] or "dana%20" in phone.urls()["TruePeopleSearch"]
+    assert page.evaluate("document.activeElement.id") == "resultsHeading"
+    assert phone.errors == []
+
+
+def test_a_long_search_still_fits_a_phone(phone):
+    phone.search(qEmail="a.very.long.address.with.no.spaces.at.all.in.it@some-long-company-name.example.com", qFirst="Dana", qLast="W" * 60)
+    assert fits(phone.page)
+    phone.page.get_by_role("button", name="Edit").tap()
+    phone.page.get_by_role("button", name="More fields").tap()
+    assert fits(phone.page)
+    # The results are still reachable below the open fields.
+    phone.page.locator(".tool-name").first.scroll_into_view_if_needed()
+    assert phone.page.locator(".tool-name").first.is_visible()
+
+
+def test_clearing_on_a_phone_opens_the_fields_again(phone):
+    phone.search(qUsername="dana_w")
+    phone.page.get_by_role("button", name="Clear", exact=True).tap()
+    assert phone.page.locator("#searchSummary").inner_text() == "No search yet"
+    assert phone.page.locator("#username").is_visible()
+
+
+def test_wide_screens_keep_the_fields_in_view(app):
+    page = app().search(qUsername="dana_w").page
+    assert page.locator("#username").is_visible()
+    assert not page.get_by_role("button", name="Edit").is_visible()
