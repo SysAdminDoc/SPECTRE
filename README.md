@@ -76,6 +76,16 @@ It takes `phone`, `email`, `username`, `first`, `last`, `city`, `state` and `dom
 - **Client-side only:** nothing you type is sent anywhere until you open a search site yourself
 - **Works offline:** once downloaded, the page loads with no internet (the searches still open external sites)
 
+### Running the tests
+
+The tests open the page in a headless browser with the network blocked. They need Python, and only matter if you're changing the code:
+
+```
+pip install pytest playwright
+playwright install chromium
+python -m pytest tests
+```
+
 ## Legal Notice
 
 SPECTRE is meant for lawful OSINT research, due diligence and education. Only search for information you're legally allowed to access.
