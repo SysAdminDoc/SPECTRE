@@ -1194,7 +1194,7 @@ const toolsDB = {
             { name: "YouTube Search", url: "https://www.youtube.com/results?search_query={username}", badge: "free", fields: ["username"], desc: "Search YouTube for channel" },
             { name: "Pinterest", url: "https://www.pinterest.com/{username}/", badge: "free", fields: ["username"], desc: "View Pinterest profile and boards" },
             { name: "Snapchat", url: "https://www.snapchat.com/add/{username}", badge: "free", fields: ["username"], desc: "Snapchat add friend link" },
-            { name: "Tumblr", url: "https://{username}.tumblr.com", badge: "free", fields: ["username"], desc: "View Tumblr blog" },
+            { name: "Tumblr", url: "https://www.tumblr.com/{username}", badge: "free", fields: ["username"], desc: "View Tumblr blog" },
             { name: "Medium", url: "https://medium.com/@{username}", badge: "free", fields: ["username"], desc: "View Medium author profile" },
             { name: "Threads", url: "https://www.threads.com/@{username}", badge: "free", fields: ["username"], desc: "View Threads profile (Meta)" },
             { name: "Bluesky", url: "https://bsky.app/profile/{username}.bsky.social", badge: "free", fields: ["username"], desc: "View Bluesky profile" },
@@ -1215,10 +1215,9 @@ const toolsDB = {
             { name: "Flickr", url: "https://www.flickr.com/people/{username}", badge: "free", fields: ["username"], desc: "View Flickr photo profile" },
             { name: "500px", url: "https://500px.com/p/{username}", badge: "free", fields: ["username"], desc: "View 500px photography profile" },
             { name: "Telegram", url: "https://t.me/{username}", badge: "free", fields: ["username"], desc: "Telegram user/channel link" },
-            { name: "Discord (Lookup)", url: "https://discord.id/?prefill={username}", badge: "free", fields: ["username"], desc: "Discord ID lookup tool" },
             { name: "VK", url: "https://vk.com/{username}", badge: "free", fields: ["username"], desc: "View VK profile (Russian social network)" },
             { name: "OK.ru", url: "https://ok.ru/{username}", badge: "free", fields: ["username"], desc: "View Odnoklassniki profile (Russian)" },
-            { name: "Weibo", url: "https://weibo.com/{username}", badge: "free", fields: ["username"], desc: "View Weibo profile (Chinese)" },
+            { name: "Weibo", url: "https://weibo.com/n/{username}", badge: "free", fields: ["username"], desc: "View Weibo profile (Chinese)" },
             { name: "Patreon", url: "https://www.patreon.com/{username}", badge: "free", fields: ["username"], desc: "View Patreon creator page" },
             { name: "Ko-fi", url: "https://ko-fi.com/{username}", badge: "free", fields: ["username"], desc: "View Ko-fi creator page" },
             { name: "Buy Me a Coffee", url: "https://www.buymeacoffee.com/{username}", badge: "free", fields: ["username"], desc: "View Buy Me a Coffee page" },
@@ -1229,7 +1228,6 @@ const toolsDB = {
             { name: "Steam", url: "https://steamcommunity.com/id/{username}", badge: "free", fields: ["username"], desc: "View Steam gaming profile" },
             { name: "Xbox Gamertag", url: "https://www.xbox.com/en-US/play/user/{username}", badge: "free", fields: ["username"], desc: "View Xbox gamer profile" },
             { name: "PSN (PlayStation)", url: "https://psnprofiles.com/{username}", badge: "free", fields: ["username"], desc: "View PlayStation Network profile" },
-            { name: "Epic Games", url: "https://www.epicgames.com/id/{username}", badge: "free", fields: ["username"], desc: "View Epic Games profile" },
             { name: "Roblox", url: "https://www.roblox.com/users/profile?username={username}", badge: "free", fields: ["username"], desc: "View Roblox player profile" },
             { name: "Minecraft (NameMC)", url: "https://namemc.com/profile/{username}", badge: "free", fields: ["username"], desc: "View Minecraft profile history" },
             { name: "Chess.com", url: "https://www.chess.com/member/{username}", badge: "free", fields: ["username"], desc: "View Chess.com player profile" },
@@ -1237,8 +1235,8 @@ const toolsDB = {
             { name: "Venmo", url: "https://venmo.com/{username}", badge: "free", fields: ["username"], desc: "View Venmo payment profile" },
             { name: "Cash App", url: "https://cash.app/${username}", badge: "free", fields: ["username"], desc: "Cash App profile link" },
             { name: "PayPal.me", url: "https://www.paypal.com/paypalme/{username}", badge: "free", fields: ["username"], desc: "PayPal.me payment link" },
-            { name: "Substack", url: "https://{username}.substack.com", badge: "free", fields: ["username"], desc: "View Substack newsletter" },
-            { name: "Gumroad", url: "https://{username}.gumroad.com", badge: "free", fields: ["username"], desc: "View Gumroad creator store" },
+            { name: "Substack", url: "https://substack.com/@{username}", badge: "free", fields: ["username"], desc: "View Substack profile and newsletters" },
+            { name: "Gumroad", url: "https://gumroad.com/{username}", badge: "free", fields: ["username"], desc: "View Gumroad creator store" },
             { name: "Product Hunt", url: "https://www.producthunt.com/@{username}", badge: "free", fields: ["username"], desc: "View Product Hunt profile" },
             { name: "Hacker News", url: "https://news.ycombinator.com/user?id={username}", badge: "free", fields: ["username"], desc: "View Hacker News profile" },
             { name: "DEV.to", url: "https://dev.to/{username}", badge: "free", fields: ["username"], desc: "View DEV.to developer blog" },
@@ -1246,12 +1244,12 @@ const toolsDB = {
             { name: "CodePen", url: "https://codepen.io/{username}", badge: "free", fields: ["username"], desc: "View CodePen profile" },
             { name: "Replit", url: "https://replit.com/@{username}", badge: "free", fields: ["username"], desc: "View Replit coding profile" },
             { name: "Kaggle", url: "https://www.kaggle.com/{username}", badge: "free", fields: ["username"], desc: "View Kaggle data science profile" },
-            { name: "LeetCode", url: "https://leetcode.com/{username}/", badge: "free", fields: ["username"], desc: "View LeetCode coding profile" },
-            { name: "HackerRank", url: "https://www.hackerrank.com/{username}", badge: "free", fields: ["username"], desc: "View HackerRank profile" },
+            { name: "LeetCode", url: "https://leetcode.com/u/{username}/", badge: "free", fields: ["username"], desc: "View LeetCode coding profile" },
+            { name: "HackerRank", url: "https://www.hackerrank.com/profile/{username}", badge: "free", fields: ["username"], desc: "View HackerRank profile" },
             { name: "Stack Overflow", url: "https://stackoverflow.com/users?tab=Reputation&filter=all&search={username}", badge: "free", fields: ["username"], desc: "Search Stack Overflow users" },
             { name: "Goodreads", url: "https://www.goodreads.com/{username}", badge: "free", fields: ["username"], desc: "View Goodreads reading profile" },
             { name: "Letterboxd", url: "https://letterboxd.com/{username}/", badge: "free", fields: ["username"], desc: "View Letterboxd film profile" },
-            { name: "Trakt.tv", url: "https://trakt.tv/users/{username}", badge: "free", fields: ["username"], desc: "View Trakt TV watching profile" },
+            { name: "Trakt.tv", url: "https://app.trakt.tv/users/{username}", badge: "free", fields: ["username"], desc: "View Trakt TV watching profile" },
             { name: "MyAnimeList", url: "https://myanimelist.net/profile/{username}", badge: "free", fields: ["username"], desc: "View MyAnimeList profile" },
             { name: "Anilist", url: "https://anilist.co/user/{username}/", badge: "free", fields: ["username"], desc: "View Anilist anime profile" },
             { name: "Strava", url: "https://www.strava.com/athletes/{username}", badge: "free", fields: ["username"], desc: "View Strava fitness profile" },
@@ -1260,11 +1258,10 @@ const toolsDB = {
             { name: "Scribd", url: "https://www.scribd.com/{username}", badge: "free", fields: ["username"], desc: "View Scribd document profile" },
             { name: "SlideShare", url: "https://www.slideshare.net/{username}", badge: "free", fields: ["username"], desc: "View SlideShare presentations" },
             { name: "Imgur", url: "https://imgur.com/user/{username}", badge: "free", fields: ["username"], desc: "View Imgur image profile" },
-            { name: "Giphy", url: "https://giphy.com/{username}", badge: "free", fields: ["username"], desc: "View Giphy GIF profile" },
+            { name: "Giphy", url: "https://giphy.com/channel/{username}", badge: "free", fields: ["username"], desc: "View Giphy GIF profile" },
             { name: "Vimeo", url: "https://vimeo.com/{username}", badge: "free", fields: ["username"], desc: "View Vimeo video profile" },
             { name: "Dailymotion", url: "https://www.dailymotion.com/{username}", badge: "free", fields: ["username"], desc: "View Dailymotion profile" },
             { name: "Mix", url: "https://mix.com/{username}", badge: "free", fields: ["username"], desc: "View Mix content curation" },
-            { name: "Yelp", url: "https://www.yelp.com/user_details?userid={username}", badge: "free", fields: ["username"], desc: "View Yelp reviewer profile" },
             { name: "Tripadvisor", url: "https://www.tripadvisor.com/members/{username}", badge: "free", fields: ["username"], desc: "View Tripadvisor traveler profile" },
             { name: "Untappd", url: "https://untappd.com/user/{username}", badge: "free", fields: ["username"], desc: "View Untappd beer profile" },
             { name: "Vivino", url: "https://www.vivino.com/users/{username}", badge: "free", fields: ["username"], desc: "View Vivino wine profile" }
@@ -1274,7 +1271,7 @@ const toolsDB = {
         name: "Username OSINT", icon: "🔎", group: "social",
         tools: [
             { name: "Namechk", url: "https://namechk.com/", badge: "free", fields: ["username"], desc: "Check username on 100+ social networks" },
-            { name: "WhatsMyName", url: "https://whatsmyname.app/", badge: "free", fields: ["username"], desc: "OSINT username enumeration tool" },
+            { name: "WhatsMyName", url: "https://whatsmyname.app/", badge: "free", fields: ["username"], desc: "Checks hundreds of sites, but its list stopped being updated in November 2026" },
             { name: "UserSearch", url: "https://usersearch.org/", badge: "free", fields: ["username"], desc: "Search usernames across social sites" },
             { name: "Instant Username", url: "https://instantusername.com/#/{username}", badge: "free", fields: ["username"], desc: "Real-time username availability checker" },
             { name: "Social Searcher", url: "https://www.social-searcher.com/search-users/?q={username}", badge: "free", fields: ["username"], desc: "Free social media search engine" },
@@ -1282,8 +1279,7 @@ const toolsDB = {
             { name: "IDCrawl", url: "https://www.idcrawl.com/{username}", badge: "free", fields: ["username"], desc: "Free people search by username" },
             { name: "Sherlock", url: "https://github.com/sherlock-project/sherlock", badge: "cli", fields: ["username"], desc: "CLI tool: Hunt usernames across 400+ social networks" },
             { name: "Maigret", url: "https://github.com/soxoj/maigret", badge: "cli", fields: ["username"], desc: "CLI tool: Collect dossier on person by username" },
-            { name: "Social Analyzer", url: "https://github.com/qeeqbox/social-analyzer", badge: "cli", fields: ["username"], desc: "CLI tool: Analyze social media profiles" },
-            { name: "WhatsMyName (CLI)", url: "https://github.com/WebBreacher/WhatsMyName", badge: "cli", fields: ["username"], desc: "CLI tool: Username enumeration" }
+            { name: "Social Analyzer", url: "https://github.com/qeeqbox/social-analyzer", badge: "cli", fields: ["username"], desc: "CLI tool: Analyze social media profiles" }
         ]
     },
     email: {
@@ -1967,7 +1963,7 @@ function findRows({ price, scope, text } = state) {
             .map(row => ({ ...row, url: buildUrl(row.url, state.values), paste: pasteValue(row.fields, tidied) })))
         .filter(row => opens(row.url));
 }
-// Some sites put the username before their own name (dana.tumblr.com), and not every username can go there.
+// Some sites put the username before their own name (dana.bandcamp.com), and not every username can go there.
 function opens(url) {
     try { return !new URL(url).hostname.includes('%'); } catch { return false; }
 }

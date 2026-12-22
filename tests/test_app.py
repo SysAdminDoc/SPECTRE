@@ -125,6 +125,28 @@ def test_the_hijacked_breach_checker_is_gone(app):
     assert "haveibeensold" not in INDEX.read_text(encoding="utf-8").lower()
 
 
+@pytest.mark.parametrize(
+    "source, address",
+    [
+        ("LeetCode", "https://leetcode.com/u/dana_w/"),
+        ("HackerRank", "https://www.hackerrank.com/profile/dana_w"),
+        ("Giphy", "https://giphy.com/channel/dana_w"),
+        ("Weibo", "https://weibo.com/n/dana_w"),
+        ("Tumblr", "https://www.tumblr.com/dana_w"),
+        ("Substack", "https://substack.com/@dana_w"),
+        ("Gumroad", "https://gumroad.com/dana_w"),
+        ("Trakt.tv", "https://app.trakt.tv/users/dana_w"),
+    ],
+)
+def test_profile_links_use_the_address_that_opens_a_profile(app, source, address):
+    assert app().search(qUsername="dana_w").urls()[source] == address
+
+
+def test_sources_that_need_an_id_are_not_offered_a_username(app):
+    names = app().search(qUsername="dana_w").urls()
+    assert not {"Yelp", "Discord (Lookup)", "Epic Games"} & set(names)
+
+
 def test_the_page_shows_how_many_sources_it_really_has(app):
     a = app()
     real = a.page.evaluate("Object.values(toolsDB).flatMap(c => c.tools).length")
@@ -902,9 +924,9 @@ def test_every_address_offered_is_one_the_browser_can_open(app, username):
     urls = a.search(qUsername=username).urls()
     assert len(urls) > 40
     assert a.page.evaluate("us => us.filter(u => { try { new URL(u); return false; } catch { return true; } })", list(urls.values())) == []
-    assert ("Tumblr" in urls) == (username == "@handle")
+    assert ("Bandcamp" in urls) == (username == "@handle")
     if username == "@handle":
-        assert urls["Tumblr"] == "https://handle.tumblr.com"
+        assert urls["Bandcamp"] == "https://handle.bandcamp.com"
 
 
 def test_every_placeholder_is_a_field_the_page_fills_in(app):

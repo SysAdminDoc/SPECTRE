@@ -106,9 +106,19 @@ python tools/check_sources.py
 
 It takes about a minute, needs nothing but Python and doesn't change any files. Plenty of sites turn scripts away. Those are listed as blocked, which tells you nothing about how they work in a browser, so open them yourself before removing one.
 
+For usernames, there's a second check. Download [`data.json`](https://github.com/soxoj/maigret/blob/main/maigret/resources/data.json) from Maigret, and this lists the profile addresses that differ from the ones it uses:
+
+```
+python tools/check_sources.py --maigret data.json
+```
+
 ## Legal Notice
 
 SPECTRE is meant for lawful OSINT research, due diligence and education. Only search for information you're legally allowed to access.
+
+## Credits
+
+[Maigret](https://github.com/soxoj/maigret) by Soxoj keeps a well-tended list of where each site puts its profiles. SPECTRE's username addresses are checked against it, and several come from it. Its license is in [NOTICE](NOTICE).
 
 ## License
 

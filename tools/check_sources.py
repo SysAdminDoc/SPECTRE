@@ -2,6 +2,10 @@
 
     python tools/check_sources.py                 check them all
     python tools/check_sources.py --only email    one category, or part of a source's name
+    python tools/check_sources.py --maigret data.json
+                                                  compare username addresses with Maigret's, without opening anything
+
+Maigret's site list is at https://github.com/soxoj/maigret, in maigret/resources/data.json.
 
 Run it by hand before a release. It changes nothing. Each source gets one request with made-up values, and only the
 first part of the page is read. A site that refuses scripts is listed as blocked, which says nothing about whether it
@@ -120,15 +124,49 @@ def check(source):
     return "fine", ""
 
 
+def compare(chosen, path):
+    """Print the username sources that Maigret reaches at another address, or has switched off."""
+    data = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
+
+    def tidy(url):
+        return re.sub(r"^https?://(www\.)?", "", url).rstrip("/").lower()
+
+    def host(url):
+        return re.sub(r"^\{username\}\.", "", tidy(url)).split("/")[0]
+
+    known = {}
+    for name, entry in data["sites"].items():
+        url = entry.get("url") or data["engines"].get(entry.get("engine"), {}).get("site", {}).get("url", "")
+        url = url.replace("{urlMain}", entry.get("urlMain", "")).replace("{urlSubpath}", entry.get("urlSubpath", ""))
+        known.setdefault(host(url), []).append((name, url, entry.get("disabled", False)))
+
+    same = 0
+    for source in (s for s in chosen if "{username}" in s["template"]):
+        entries = known.get(host(source["template"]), [])
+        match = [e for e in entries if tidy(e[1]) == tidy(source["template"])]
+        if match and not match[0][2]:
+            same += 1
+        elif match:
+            print(f"  {source['name']:<28}switched off in Maigret")
+        elif entries:
+            print(f"  {source['name']:<28}{source['template']}\n{'':<30}{entries[0][1]}{' (switched off)' if entries[0][2] else ''}")
+        else:
+            print(f"  {source['name']:<28}not in Maigret")
+    print(f"\n{same} the same")
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--only", help="a category's id, or part of a source's name")
+    parser.add_argument("--maigret", metavar="FILE", help="a downloaded copy of Maigret's data.json")
     options = parser.parse_args()
     only = (options.only or "").lower()
     chosen = [s for s in sources() if not only or only == s["category"] or only in s["name"].lower()]
     if not chosen:
         sys.exit(f"Nothing in index.html matches {options.only!r}.")
+    if options.maigret:
+        return compare(chosen, options.maigret)
 
     results = {}
     with concurrent.futures.ThreadPoolExecutor(8) as pool:

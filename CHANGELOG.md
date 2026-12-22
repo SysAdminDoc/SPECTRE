@@ -47,3 +47,7 @@
 - When nothing matches, the message only points at your filters if they're the reason.
 - Copy link to this search makes a link that fills in and runs the search you're looking at. The address bar stays as it was, so your searches don't pile up in the browser history.
 - Links take every field now, including IP, company, street, ZIP, image, VIN, plate and crypto address. `#q=` reads anything the way the main box does, so you can search SPECTRE from the address bar.
+- LeetCode, HackerRank, Giphy, Weibo, Tumblr, Substack, Gumroad and Trakt.tv links open the profile page. Some of the old ones landed on an error or a search.
+- Yelp, Discord Lookup and Epic Games are gone from the username links. They need an account number, so a username never opened anything.
+- WhatsMyName says its list stopped being updated in November 2026, and its archived command line version is gone.
+- Username links are checked against [Maigret](https://github.com/soxoj/maigret)'s site list, credited in the README and NOTICE.
