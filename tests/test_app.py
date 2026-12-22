@@ -245,12 +245,19 @@ def test_the_main_box_forgets_what_it_filled_in_after_clear(app):
         ("+1 305 555 0142", {"phone": "+1 305 555 0142"}),
         ("3055550142", {"phone": "3055550142"}),
         ("+442079460958", {"phone": "+442079460958"}),
+        ("612 345 678", {"phone": "612 345 678"}),
+        ("22 33 44 55", {"phone": "22 33 44 55"}),
+        ("030/12345678", {"phone": "030/12345678"}),
+        ("305-555-0142 x12", {"phone": "305-555-0142 x12"}),
         ("8.8.8.8", {"ip": "8.8.8.8"}),
         ("8.8.8[.]8", {"ip": "8.8.8.8"}),
         ("2001:db8::8a2e:370:7334", {"ip": "2001:db8::8a2e:370:7334"}),
         ("::1", {"ip": "::1"}),
         ("http://192.0.2.7:8080/admin", {"ip": "192.0.2.7"}),
         ("1HGBH41JXMN109186", {"vin": "1HGBH41JXMN109186"}),
+        ("1hgbh41jxmn109186", {"vin": "1hgbh41jxmn109186"}),
+        ("WVWZZZ1JZXW000001", {"vin": "WVWZZZ1JZXW000001"}),
+        ("samanthaparks1987", {"username": "samanthaparks1987"}),
         ("1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN2", {"cryptoAddress": "1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN2"}),
         ("bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq", {"cryptoAddress": "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq"}),
         ("0x" + "aB" * 20, {"cryptoAddress": "0x" + "aB" * 20}),
@@ -258,6 +265,9 @@ def test_the_main_box_forgets_what_it_filled_in_after_clear(app):
         ("hxxps://www.example[.]com/login", {"domain": "example.com"}),
         ("example[.]com", {"domain": "example.com"}),
         ("example.co.uk", {"domain": "example.co.uk"}),
+        ("www.index.hu", {"domain": "index.hu"}),
+        ("emag.ro", {"domain": "emag.ro"}),
+        ("bit.ly/abc", {"domain": "bit.ly"}),
         ("https://example.com/me.jpg", {"imageUrl": "https://example.com/me.jpg"}),
         ("dana@example.com", {"email": "dana@example.com"}),
         ("dana[at]example[dot]com", {"email": "dana@example.com"}),
@@ -273,6 +283,8 @@ def test_the_main_box_forgets_what_it_filled_in_after_clear(app):
         ("José", {"firstName": "José", "lastName": ""}),
         ("Acme Tools LLC", {"company": "Acme Tools LLC"}),
         ("123 Main St", {"streetAddress": "123 Main St"}),
+        ("350 5th Ave", {"streetAddress": "350 5th Ave"}),
+        ("221B Baker Street", {"streetAddress": "221B Baker Street"}),
     ],
 )
 def test_the_main_box_recognizes(shared_page, text, fields):
@@ -292,6 +304,55 @@ def test_the_recognized_type_can_be_changed(app):
     assert (a.page.input_value("#qUsername"), a.page.input_value("#qDomain")) == ("john.com", "")
     a.page.locator("#mainSearchInput").press("Enter")
     assert a.urls()["GitHub"].endswith("/john.com")
+
+
+def test_the_type_you_pick_stays_while_you_keep_typing(app):
+    a = app()
+    box = a.page.locator("#mainSearchInput")
+    box.press_sequentially("5551234567")
+    assert a.page.input_value("#detectedType") == "phone"
+    a.page.get_by_label("Reading this as").select_option(label="Username")
+    box.press_sequentially("89")
+    assert (a.page.input_value("#qUsername"), a.page.input_value("#qPhone")) == ("555123456789", "")
+    # A new search is recognized from scratch.
+    box.press("Control+a")
+    box.press_sequentially("dana@example.com")
+    assert a.page.input_value("#qEmail") == "dana@example.com"
+    assert a.page.input_value("#qUsername") == ""
+
+
+def test_a_field_corrected_on_the_results_page_survives_new_text_in_the_main_box(app):
+    a = app()
+    start_from_main_box(a, "dana_w", "Enter")
+    a.page.locator("#username").fill("whitfield99")
+    a.page.locator("#username").press("Enter")
+    a.page.get_by_role("button", name="back to the start page").click()
+    a.page.locator("#mainSearchInput").fill("John Smith")
+    assert a.page.input_value("#qUsername") == "whitfield99"
+    assert a.page.input_value("#qFirst") == "John"
+
+
+def test_a_one_word_name_keeps_the_last_name_filled_in_by_hand(app):
+    a = app()
+    a.page.locator("#qLast").fill("Whitfield")
+    a.page.locator("#mainSearchInput").fill("José")
+    a.page.locator("#mainSearchInput").press("Enter")
+    assert a.urls()["FastPeopleSearch"].endswith("/name/jos%C3%A9-whitfield")
+
+
+def test_one_name_alone_says_what_is_missing(app):
+    a = app()
+    start_from_main_box(a, "José", "Enter")
+    assert "need a first and a last name" in a.page.locator("#emptyState").inner_text()
+
+
+def test_a_phone_extension_stays_out_of_the_number(app):
+    assert app().search(qPhone="305-555-0142 ext. 12").urls() == app().search(qPhone="305-555-0142").urls()
+
+
+def test_a_defanged_image_link_works(app):
+    a = app().search(qImageUrl="hxxps://example[.]com/a.jpg")
+    assert a.urls()["TinEye"].endswith("https%3A%2F%2Fexample.com%2Fa.jpg")
 
 
 @pytest.mark.parametrize("typed", ["https://www.Example.com/path?q=1", "example[.]com", "EXAMPLE.COM/", "example.com:8443"])
@@ -415,6 +476,8 @@ def test_manual_sources_sit_below_ready_ones_and_say_so(app):
     "fields, source, copied",
     [
         ({"qEmail": "Dana@example.com"}, "Emailable", "Dana@example.com"),
+        ({"qUsername": "@dana_w"}, "Namechk", "dana_w"),
+        ({"qDomain": "hxxps://www.example[.]com/login"}, "DNSdumpster", "example.com"),
         ({"qFirst": "Dana", "qLast": "de la Cruz"}, "Facebook Search", None),
         ({"qStreet": "123 Main St", "qCity": "Denver", "qState": "CO"}, "BlockShopper", "123 Main St, Denver, CO"),
     ],
@@ -426,6 +489,65 @@ def test_opening_a_manual_source_copies_what_to_type(app, fields, source, copied
     a.tabs(1)
     a.page.bring_to_front()
     assert a.page.evaluate("navigator.clipboard.readText()") == (copied or "untouched")
+
+
+def test_a_match_among_the_reference_links_is_shown(app):
+    a = app().search(qUsername="dana_w")
+    a.page.locator("#toolSearch").fill("bellingcat")
+    assert a.page.locator("#activeCount").inner_text() == "0"
+    assert not a.page.locator("#emptyState").is_visible()
+    assert a.page.locator("[data-category=reference] .tool-item").first.is_visible()
+
+
+def test_a_preset_filters_the_old_search_when_the_fields_are_empty(app):
+    a = app().search(qUsername="dana_w")
+    a.fill(username="")
+    a.page.evaluate("applyPreset('business')")
+    assert a.urls() == {}
+    assert "Business" in a.page.locator("#emptyState").inner_text()
+    assert any("at least one" in t for t in a.toasts())
+
+
+def test_buttons_that_disappear_leave_the_keyboard_near_the_results(app):
+    a = app().search(qUsername="dana_w")
+    focused = "document.activeElement.id"
+    a.page.locator("#scopeSelect").select_option("business")
+    a.page.get_by_role("button", name="Clear filters").click()
+    assert a.page.evaluate(focused) == "resultsHeading"
+    a.page.locator("#scopeSelect").select_option("social")
+    a.page.get_by_role("button", name="All categories").click()
+    assert a.page.evaluate(focused) == "scopeSelect"
+    a.page.evaluate("setWaiting(state.generatedLinks.slice(0, 2))")
+    a.page.get_by_role("button", name="Dismiss").click()
+    assert a.page.evaluate(focused) == "resultsHeading"
+
+
+def test_a_huge_paste_keeps_its_message_on_screen(app):
+    a = app()
+    a.page.evaluate("toast('Copied ' + 'x'.repeat(20000), 'success')")
+    a.settle()
+    a.page.wait_for_timeout(250)
+    box = a.page.locator(".toast").bounding_box()
+    assert box["x"] >= 0 and box["y"] >= 0
+
+
+@pytest.mark.parametrize("engine", ["chromium", "firefox"])
+def test_reloading_or_coming_back_starts_clean(playwright, engine):
+    b = getattr(playwright, engine).launch(headless=True)
+    a = App(b, permissions=[])
+    try:
+        a.search(qFirst="John", qLast="Smith")
+        a.page.locator("#toolSearch").fill("facebook")
+        a.page.reload()
+        assert a.page.evaluate("[...document.querySelectorAll('input')].filter(i => i.value !== i.defaultValue).map(i => i.id)") == []
+        a.search(qFirst="John", qLast="Smith")
+        a.page.locator("#toolSearch").fill("facebook")
+        a.page.goto("https://example.com/")
+        a.page.go_back()
+        shown, text = a.page.evaluate("[document.getElementById('toolSearch').value, state.text]")
+        assert shown == text
+    finally:
+        b.close()
 
 
 def test_reference_links_stay_folded_until_asked_for(app):
@@ -453,10 +575,10 @@ def test_no_matches_says_what_was_searched_and_offers_to_clear_filters(app):
     assert len(a.urls()) > 50
 
 
-def test_a_search_nothing_can_use_does_not_offer_to_clear_filters_twice(app):
+def test_a_search_nothing_can_use_does_not_blame_the_filters(app):
     a = app().search(qZip="33952")
-    a.page.get_by_role("button", name="Clear filters").click()
     assert "ZIP (33952)" in a.page.locator("#emptyState").inner_text()
+    assert "filters" not in a.page.locator("#emptyState").inner_text()
     assert not a.page.get_by_role("button", name="Clear filters").is_visible()
 
 

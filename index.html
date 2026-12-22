@@ -732,6 +732,10 @@ button { font: inherit; color: inherit; }
     display: flex;
     align-items: center;
     gap: 0.5rem;
+    max-width: min(28rem, calc(100vw - 2rem));
+    max-height: 8rem;
+    overflow: hidden;
+    overflow-wrap: anywhere;
     animation: slideIn 0.2s ease;
     box-shadow: var(--shadow-lg);
 }
@@ -847,7 +851,7 @@ button { font: inherit; color: inherit; }
     <header class="landing-header">
         <button class="header-link" onclick="showAboutModal()">About</button>
         <button class="header-link" onclick="showSettingsModal()">Settings</button>
-        <select class="select" id="themeSelectLanding" aria-label="Theme" onchange="setTheme(this.value)">
+        <select autocomplete="off" class="select" id="themeSelectLanding" aria-label="Theme" onchange="setTheme(this.value)">
             <option value="dark">Dark</option>
             <option value="light">Light</option>
             <option value="hacker">Hacker</option>
@@ -864,31 +868,31 @@ button { font: inherit; color: inherit; }
         <div class="search-container">
             <div class="search-box">
                 <span class="search-icon" aria-hidden="true">🔍</span>
-                <input type="text" class="search-input" id="mainSearchInput" aria-label="Search"
-                    placeholder="Search by name, username, email, phone, domain..." autocomplete="off">
+                <input autocomplete="off" type="text" class="search-input" id="mainSearchInput" aria-label="Search"
+                    placeholder="Search by name, username, email, phone, domain...">
             </div>
             <div class="detected" id="detected" hidden>
                 <label for="detectedType">Reading this as</label>
-                <select class="select" id="detectedType" onchange="readMainBox(this.value)"></select>
+                <select autocomplete="off" class="select" id="detectedType"></select>
             </div>
         </div>
 
         <div class="quick-fields" id="quickFields">
             <div class="quick-field">
                 <label for="qFirst">First</label>
-                <input type="text" id="qFirst" placeholder="John">
+                <input autocomplete="off" type="text" id="qFirst" placeholder="John">
             </div>
             <div class="quick-field">
                 <label for="qLast">Last</label>
-                <input type="text" id="qLast" placeholder="Doe">
+                <input autocomplete="off" type="text" id="qLast" placeholder="Doe">
             </div>
             <div class="quick-field">
                 <label for="qUsername">Username</label>
-                <input type="text" id="qUsername" class="w-lg" placeholder="johndoe123">
+                <input autocomplete="off" type="text" id="qUsername" class="w-lg" placeholder="johndoe123">
             </div>
             <div class="quick-field">
                 <label for="qEmail">Email</label>
-                <input type="email" id="qEmail" class="w-lg" placeholder="john@example.com">
+                <input autocomplete="off" type="email" id="qEmail" class="w-lg" placeholder="john@example.com">
             </div>
         </div>
 
@@ -908,55 +912,55 @@ button { font: inherit; color: inherit; }
             <div class="advanced-grid">
                 <div class="adv-input">
                     <label for="qPhone">Phone</label>
-                    <input type="tel" id="qPhone" placeholder="555-123-4567">
+                    <input autocomplete="off" type="tel" id="qPhone" placeholder="555-123-4567">
                 </div>
                 <div class="adv-input">
                     <label for="qCity">City</label>
-                    <input type="text" id="qCity" placeholder="New York">
+                    <input autocomplete="off" type="text" id="qCity" placeholder="New York">
                 </div>
                 <div class="adv-input">
                     <label for="qState">State</label>
-                    <input type="text" id="qState" placeholder="NY" maxlength="2">
+                    <input autocomplete="off" type="text" id="qState" placeholder="NY" maxlength="2">
                 </div>
                 <div class="adv-input">
                     <label for="qDomain">Domain</label>
-                    <input type="text" id="qDomain" placeholder="example.com">
+                    <input autocomplete="off" type="text" id="qDomain" placeholder="example.com">
                 </div>
                 <div class="adv-input">
                     <label for="qIP">IP Address</label>
-                    <input type="text" id="qIP" placeholder="192.168.1.1">
+                    <input autocomplete="off" type="text" id="qIP" placeholder="192.168.1.1">
                 </div>
                 <div class="adv-input">
                     <label for="qCompany">Company</label>
-                    <input type="text" id="qCompany" placeholder="Acme Inc">
+                    <input autocomplete="off" type="text" id="qCompany" placeholder="Acme Inc">
                 </div>
                 <div class="adv-input">
                     <label for="qStreet">Street</label>
-                    <input type="text" id="qStreet" placeholder="123 Main St">
+                    <input autocomplete="off" type="text" id="qStreet" placeholder="123 Main St">
                 </div>
                 <div class="adv-input">
                     <label for="qZip">ZIP</label>
-                    <input type="text" id="qZip" placeholder="10001">
+                    <input autocomplete="off" type="text" id="qZip" placeholder="10001">
                 </div>
                 <div class="adv-input">
                     <label for="qImageUrl">Image URL</label>
-                    <input type="url" id="qImageUrl" placeholder="https://...">
+                    <input autocomplete="off" type="url" id="qImageUrl" placeholder="https://...">
                 </div>
                 <div class="adv-input">
                     <label for="qVIN">VIN</label>
-                    <input type="text" id="qVIN" placeholder="1HGBH41JXMN...">
+                    <input autocomplete="off" type="text" id="qVIN" placeholder="1HGBH41JXMN...">
                 </div>
                 <div class="adv-input">
                     <label for="qPlate">License plate</label>
-                    <input type="text" id="qPlate" placeholder="ABC1234">
+                    <input autocomplete="off" type="text" id="qPlate" placeholder="ABC1234">
                 </div>
                 <div class="adv-input">
                     <label for="qCrypto">Crypto</label>
-                    <input type="text" id="qCrypto" placeholder="0x...">
+                    <input autocomplete="off" type="text" id="qCrypto" placeholder="0x...">
                 </div>
                 <div class="adv-input">
                     <label for="qCountry">Country</label>
-                    <input type="text" id="qCountry" placeholder="US" value="US">
+                    <input autocomplete="off" type="text" id="qCountry" placeholder="US" value="US">
                 </div>
             </div>
         </div>
@@ -997,17 +1001,17 @@ button { font: inherit; color: inherit; }
             <button class="btn btn-sm" id="editSearch" aria-expanded="false" aria-controls="resultsInputs" onclick="editSearch(this.getAttribute('aria-expanded') === 'false')">Edit</button>
         </div>
         <div class="results-inputs" id="resultsInputs">
-            <div class="input-pill"><label for="firstName">First</label><input type="text" id="firstName" placeholder="John"></div>
-            <div class="input-pill"><label for="lastName">Last</label><input type="text" id="lastName" placeholder="Doe"></div>
-            <div class="input-pill"><label for="username">Username</label><input type="text" id="username" class="w-lg" placeholder="username"></div>
-            <div class="input-pill"><label for="email">Email</label><input type="email" id="email" class="w-xl" placeholder="email@example.com"></div>
-            <div class="input-pill"><label for="phone">Phone</label><input type="tel" id="phone" placeholder="555-1234"></div>
+            <div class="input-pill"><label for="firstName">First</label><input autocomplete="off" type="text" id="firstName" placeholder="John"></div>
+            <div class="input-pill"><label for="lastName">Last</label><input autocomplete="off" type="text" id="lastName" placeholder="Doe"></div>
+            <div class="input-pill"><label for="username">Username</label><input autocomplete="off" type="text" id="username" class="w-lg" placeholder="username"></div>
+            <div class="input-pill"><label for="email">Email</label><input autocomplete="off" type="email" id="email" class="w-xl" placeholder="email@example.com"></div>
+            <div class="input-pill"><label for="phone">Phone</label><input autocomplete="off" type="tel" id="phone" placeholder="555-1234"></div>
             <button class="btn btn-sm" id="extendedToggle" aria-expanded="false" aria-controls="extendedBar" onclick="toggleExtended()">More fields</button>
             <button class="btn btn-primary btn-sm" onclick="runSearch()">Search</button>
         </div>
 
         <div class="header-actions">
-            <select class="select" id="themeSelectResults" aria-label="Theme" onchange="setTheme(this.value)">
+            <select autocomplete="off" class="select" id="themeSelectResults" aria-label="Theme" onchange="setTheme(this.value)">
                 <option value="dark">Dark</option>
                 <option value="light">Light</option>
                 <option value="hacker">Hacker</option>
@@ -1017,18 +1021,18 @@ button { font: inherit; color: inherit; }
     </header>
 
     <div class="extended-bar" id="extendedBar" hidden>
-        <div class="input-pill"><label for="city">City</label><input type="text" id="city" placeholder="Denver"></div>
-        <div class="input-pill"><label for="state">State</label><input type="text" id="state" class="w-sm" maxlength="2" placeholder="CO"></div>
-        <div class="input-pill"><label for="domain">Domain</label><input type="text" id="domain" class="w-lg" placeholder="example.com"></div>
-        <div class="input-pill"><label for="ip">IP</label><input type="text" id="ip" placeholder="192.168.1.1"></div>
-        <div class="input-pill"><label for="company">Company</label><input type="text" id="company" class="w-lg" placeholder="Acme Inc"></div>
-        <div class="input-pill"><label for="streetAddress">Street</label><input type="text" id="streetAddress" class="w-xl" placeholder="123 Main St"></div>
-        <div class="input-pill"><label for="zip">ZIP</label><input type="text" id="zip" class="w-sm" placeholder="80014"></div>
-        <div class="input-pill"><label for="country">Country</label><input type="text" id="country" class="w-sm" value="US"></div>
-        <div class="input-pill"><label for="imageUrl">Image</label><input type="url" id="imageUrl" class="w-xl" placeholder="https://..."></div>
-        <div class="input-pill"><label for="vin">VIN</label><input type="text" id="vin" class="w-xl" placeholder="1HGBH41JXMN..."></div>
-        <div class="input-pill"><label for="licensePlate">Plate</label><input type="text" id="licensePlate" placeholder="ABC123"></div>
-        <div class="input-pill"><label for="cryptoAddress">Crypto</label><input type="text" id="cryptoAddress" class="w-xl" placeholder="0x..."></div>
+        <div class="input-pill"><label for="city">City</label><input autocomplete="off" type="text" id="city" placeholder="Denver"></div>
+        <div class="input-pill"><label for="state">State</label><input autocomplete="off" type="text" id="state" class="w-sm" maxlength="2" placeholder="CO"></div>
+        <div class="input-pill"><label for="domain">Domain</label><input autocomplete="off" type="text" id="domain" class="w-lg" placeholder="example.com"></div>
+        <div class="input-pill"><label for="ip">IP</label><input autocomplete="off" type="text" id="ip" placeholder="192.168.1.1"></div>
+        <div class="input-pill"><label for="company">Company</label><input autocomplete="off" type="text" id="company" class="w-lg" placeholder="Acme Inc"></div>
+        <div class="input-pill"><label for="streetAddress">Street</label><input autocomplete="off" type="text" id="streetAddress" class="w-xl" placeholder="123 Main St"></div>
+        <div class="input-pill"><label for="zip">ZIP</label><input autocomplete="off" type="text" id="zip" class="w-sm" placeholder="80014"></div>
+        <div class="input-pill"><label for="country">Country</label><input autocomplete="off" type="text" id="country" class="w-sm" value="US"></div>
+        <div class="input-pill"><label for="imageUrl">Image</label><input autocomplete="off" type="url" id="imageUrl" class="w-xl" placeholder="https://..."></div>
+        <div class="input-pill"><label for="vin">VIN</label><input autocomplete="off" type="text" id="vin" class="w-xl" placeholder="1HGBH41JXMN..."></div>
+        <div class="input-pill"><label for="licensePlate">Plate</label><input autocomplete="off" type="text" id="licensePlate" placeholder="ABC123"></div>
+        <div class="input-pill"><label for="cryptoAddress">Crypto</label><input autocomplete="off" type="text" id="cryptoAddress" class="w-xl" placeholder="0x..."></div>
     </div>
 
     <div class="controls-bar">
@@ -1047,7 +1051,7 @@ button { font: inherit; color: inherit; }
         <div class="divider"></div>
         <div class="controls-section">
             <div class="filter-search">
-                <input type="text" id="toolSearch" placeholder="Filter tools..." oninput="setText(this.value)" aria-label="Filter tools">
+                <input autocomplete="off" type="text" id="toolSearch" placeholder="Filter tools..." oninput="setText(this.value)" aria-label="Filter tools">
             </div>
         </div>
         <div class="divider"></div>
@@ -1087,8 +1091,8 @@ button { font: inherit; color: inherit; }
                 <button class="filter-pill" data-price="all" onclick="setPrice('all')">Any price</button>
             </div>
             <span class="divider"></span>
-            <button class="filter-pill" id="allCategories" onclick="setScope('all')">All categories</button>
-            <select class="select" id="scopeSelect" aria-label="Categories to show" onchange="setScope(this.value)"></select>
+            <button class="filter-pill" id="allCategories" onclick="setScope('all'); document.getElementById('scopeSelect').focus()">All categories</button>
+            <select autocomplete="off" class="select" id="scopeSelect" aria-label="Categories to show" onchange="setScope(this.value)"></select>
         </div>
     </div>
 
@@ -1789,8 +1793,15 @@ function isIP(text) {
     if (!/^[\da-f:.]*:[\da-f:.]*:[\da-f:.]*$/i.test(text)) return false;
     try { return !!new URL(`http://[${text}]/`); } catch { return false; }
 }
-function getInputValues(v = readFields()) {
-    const digits = v.phone.replace(/\D/g, '');
+// The same fields without what people paste along with them: the @ of a handle, the brackets of a defanged address,
+// a whole link where only the site belongs.
+function tidy(v) {
+    return { ...v, username: v.username.replace(/^@/, ''), email: refang(v.email), ip: refang(v.ip), domain: hostOf(v.domain),
+        imageUrl: refang(v.imageUrl), vin: v.vin.toUpperCase(), licensePlate: v.licensePlate.toUpperCase() };
+}
+const EXTENSION = /\s*(?:x|ext\.?|extension)\s*\d{1,6}$/i;
+function getInputValues(typed = readFields()) {
+    const v = tidy(typed), digits = v.phone.replace(EXTENSION, '').replace(/\D/g, '');
     const ten = digits.length === 11 && digits[0] === '1' ? digits.slice(1) : digits;
     const first = v.firstName.toLowerCase(), last = v.lastName.toLowerCase();
     return {
@@ -1798,13 +1809,10 @@ function getInputValues(v = readFields()) {
         first, last, firstName: first, lastName: last,
         First: first.charAt(0).toUpperCase() + first.slice(1),
         Last: last.charAt(0).toUpperCase() + last.slice(1),
-        username: v.username.replace(/^@/, ''),
-        state: v.state.toUpperCase(), email: refang(v.email).toLowerCase(), ip: refang(v.ip),
+        state: v.state.toUpperCase(), email: v.email.toLowerCase(),
         phoneClean: digits,
         phoneDash: ten.length === 10 ? `${ten.slice(0, 3)}-${ten.slice(3, 6)}-${ten.slice(6)}` : digits,
-        country: v.country || 'us',
-        domain: hostOf(v.domain),
-        vin: v.vin.toUpperCase(), licensePlate: v.licensePlate.toUpperCase()
+        country: v.country || 'us'
     };
 }
 // Only narrow screens hide the fields. See the end of the styles.
@@ -1929,7 +1937,7 @@ function runSearch(mode = 'normal') {
     showResults();
     editSearch(false);
     renderResults();
-    if (moveFocus) document.getElementById('resultsHeading').focus({ preventScroll: true });
+    if (moveFocus) focusResults();
     if (mode !== 'lucky') return;
     const first = state.generatedLinks[0];
     if (!first) toast('None of these sources can open with your search filled in', 'warning');
@@ -1947,15 +1955,15 @@ function pasteValue(fields, typed) {
     return [names, ...rest].filter(Boolean).join(', ');
 }
 const PRICES = { free: ['free'], freemium: ['free', 'freemium'], all: ['free', 'freemium', 'paid', 'cli'] };
-function inScope(catId) { return ['all', catId, 'group:' + toolsDB[catId].group].includes(state.scope); }
-function findRows() {
+function inScope(catId, scope) { return ['all', catId, 'group:' + toolsDB[catId].group].includes(scope); }
+function findRows({ price, scope, text } = state) {
     if (!state.values) return [];
-    const relevant = getRelevantCategories(state.values), text = state.text.trim().toLowerCase();
-    return Object.entries(toolsDB).filter(([catId]) => relevant.has(catId) && inScope(catId)).flatMap(([catId, cat]) =>
+    const relevant = getRelevantCategories(state.values), part = text.trim().toLowerCase(), tidied = tidy(state.typed);
+    return Object.entries(toolsDB).filter(([catId]) => relevant.has(catId) && inScope(catId, scope)).flatMap(([catId, cat]) =>
         cat.tools.map((tool, i) => ({ ...tool, id: `${catId}-${i}`, catId, category: cat.name, kind: kindOf(tool) }))
-            .filter(row => hasFields(row, state.values) && PRICES[state.price].includes(row.badge)
-                && (row.name.toLowerCase().includes(text) || row.desc.toLowerCase().includes(text)))
-            .map(row => ({ ...row, url: buildUrl(row.url, state.values), paste: pasteValue(row.fields, state.typed) })))
+            .filter(row => hasFields(row, state.values) && PRICES[price].includes(row.badge)
+                && (row.name.toLowerCase().includes(part) || row.desc.toLowerCase().includes(part)))
+            .map(row => ({ ...row, url: buildUrl(row.url, state.values), paste: pasteValue(row.fields, tidied) })))
         .filter(row => opens(row.url));
 }
 // Some sites put the username before their own name (dana.tumblr.com), and not every username can go there.
@@ -1978,17 +1986,18 @@ function renderResults() {
     });
     if (reference.length) {
         const list = reference.map((r, i) => (r.catId === reference[i - 1]?.catId ? '' : `<h3 class="tool-subhead">${esc(r.category)}</h3>`) + rowHtml(r));
-        cards.push(cardHtml('reference', { name: 'Reference links', icon: '📚' }, `<span class="category-count">${reference.length}</span>`, list.join('')));
+        // With nothing else to show, there's no reason to keep these folded.
+        cards.push(cardHtml('reference', { name: 'Reference links', icon: '📚' }, `<span class="category-count">${reference.length}</span>`, list.join(''), !(state.generatedLinks.length + manual.length)));
     }
     document.getElementById('resultsGrid').innerHTML = cards.join('');
     document.getElementById('activeCount').textContent = state.generatedLinks.length;
     document.getElementById('manualCount').textContent = manual.length;
     document.getElementById('searchSummary').textContent = state.values ? pasteValue(searchedFields().map(s => s.key), state.typed) : 'No search yet';
     showFilters();
-    showEmptyState(state.generatedLinks.length + manual.length);
+    showEmptyState(state.generatedLinks.length + manual.length + (state.text.trim() ? reference.length : 0));
 }
-function cardHtml(id, cat, counts, rows) {
-    const open = !state.collapsed.has(id);
+function cardHtml(id, cat, counts, rows, alone) {
+    const open = alone || !state.collapsed.has(id);
     return `<section class="category-card" data-category="${id}">
         <h2><button class="category-header" aria-expanded="${open}">
             <span class="category-title"><span class="category-icon" aria-hidden="true">${cat.icon}</span>
@@ -2030,9 +2039,12 @@ function showEmptyState(found) {
     const used = searchedFields().map(s => `${s.label} (${s.value})`);
     const filters = [state.price !== 'all' && document.querySelector(`[data-price="${state.price}"]`).textContent.toLowerCase() + ' sources only',
         state.scope !== 'all' && scopeName(), state.text.trim() && `names with "${state.text.trim()}"`].filter(Boolean);
-    clear.hidden = !filters.length;
+    // Only blame the filters if turning them off would help.
+    const filtered = findRows({ price: 'all', scope: 'all', text: '' }).some(r => r.kind !== 'reference');
+    clear.hidden = !filtered;
     title.textContent = 'No sources match';
-    text.textContent = `You searched by ${used.join(', ')}. ` + (filters.length ? `These filters are on: ${filters.join(', ')}.`
+    text.textContent = `You searched by ${used.join(', ')}. ` + (filtered ? `These filters are on: ${filters.join(', ')}.`
+        : !state.typed.firstName !== !state.typed.lastName ? 'People searches need a first and a last name.'
         : 'No source works with only that. Try adding something else you know, like a city with its state.');
 }
 
@@ -2092,7 +2104,9 @@ function openNext() {
 }
 function setWaiting(links) {
     state.waiting = links;
-    document.getElementById('openNotice').hidden = !links.length;
+    const notice = document.getElementById('openNotice');
+    if (!links.length && notice.contains(document.activeElement)) focusResults();
+    notice.hidden = !links.length;
     if (!links.length) return;
     document.getElementById('openCount').textContent = `Opened ${openTotal - links.length} of ${openTotal}`;
     document.getElementById('openNextButton').textContent = `Open next: ${links[0].name}`;
@@ -2106,6 +2120,7 @@ function foldAll(fold) { document.querySelectorAll('.category-header').forEach(h
 function resetSearch() {
     document.querySelectorAll('input').forEach(i => i.value = i.defaultValue);
     replaced = {};
+    chosenType = null;
     document.getElementById('detected').hidden = true;
     state.text = '';
     state.scope = 'all';
@@ -2122,6 +2137,8 @@ function clearAll() {
 // ============================================
 // FILTERS
 // ============================================
+// For buttons that go away once they've done their job, so the keyboard doesn't start over at the top of the page.
+function focusResults() { document.getElementById('resultsHeading').focus({ preventScroll: true }); }
 function setPrice(price) { state.price = price; renderResults(); }
 function setScope(scope) { state.scope = scope; renderResults(); }
 function setText(text) { state.text = text; renderResults(); }
@@ -2130,6 +2147,7 @@ function clearFilters() {
     state.scope = 'all';
     state.text = document.getElementById('toolSearch').value = '';
     renderResults();
+    focusResults();
 }
 function showFilters() {
     document.querySelectorAll('[data-price]').forEach(b => b.setAttribute('aria-pressed', b.dataset.price === state.price));
@@ -2154,8 +2172,7 @@ function showPanel(buttonId, panelId, show) {
 // PRESETS
 // ============================================
 function applyPreset(p) {
-    state.scope = { person: 'group:people', social: 'group:social', technical: 'group:technical', business: 'business' }[p];
-    showFilters();
+    setScope({ person: 'group:people', social: 'group:social', technical: 'group:technical', business: 'business' }[p]);
     closeDropdowns();
     runSearch();
 }
@@ -2296,20 +2313,28 @@ const INPUT_TYPES = {
 // john.doe is more likely a username than a site, unless it ends in one of these.
 const COMMON_ENDINGS = new Set(('com net org info biz edu gov mil int io co ai app dev me tv us uk ca au de fr it es nl be ch at se no '
     + 'dk fi pl cz pt gr ie ru ua tr cn jp kr in br mx ar cl za nz sg hk tw th vn id my ph il ae sa eu asia pro mobi xyz '
-    + 'online site shop store tech club top live news blog cloud onion').split(' '));
+    + 'online site shop store tech club top live news blog cloud onion hu ro sk bg hr si rs lt lv ee lu is by kz ge az md '
+    + 'mk mt cy pk bd lk np ke gh tn eg lb qa kw pe ec uy py ve cr pa ly gg gl fm im sh cc ws to').split(' '));
+// The ninth character of a North American VIN is worked out from the other sixteen.
+function vinAddsUp(vin) {
+    const sum = [...vin].reduce((n, c, i) => n + '0123456789.ABCDEFGH..JKLMN.P.R..STUVWXYZ'.indexOf(c) % 10 * [8, 7, 6, 5, 4, 3, 2, 10, 0, 9, 8, 7, 6, 5, 4, 3, 2][i], 0);
+    return '0123456789X'[sum % 11] === vin[8];
+}
 function detectInput(text) {
-    const t = refang(text.trim()), digits = t.replace(/\D/g, '');
+    const t = refang(text.trim());
     if (!t) return null;
     if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t)) return 'email';
     if (isIP(t)) return 'ip';
     if (/^https?:\/\//i.test(t)) return isIP(hostOf(t)) ? 'ip' : /\.(jpe?g|png|gif|webp|bmp|avif)([?#]|$)/i.test(t) ? 'imageUrl' : 'domain';
     if (/^(0x[a-f0-9]{40}|bc1[a-z0-9]{25,87}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})$/i.test(t) && !/^\d+$/.test(t)) return 'cryptoAddress';
-    // A VIN has 17 characters, never I, O or Q, and always ends in four digits.
-    if (/^(?=.*[a-z])[a-hj-npr-z0-9]{13}\d{4}$/i.test(t)) return 'vin';
-    if (/^\+?[\d\s().-]+$/.test(t) && digits.length <= 15
-        && (digits.length >= 10 || (t[0] === '+' && digits.length >= 7) || /^\d{3}[-. ]\d{4}$/.test(t))) return 'phone';
+    // A VIN has 17 characters, never I, O or Q, and always ends in four digits. So does samanthaparks1987.
+    if (/^(?=.*[a-z])[a-hj-npr-z0-9]{13}\d{4}$/i.test(t) && (vinAddsUp(t.toUpperCase()) || /^...[A-Z]*\d[A-Z\d]*\d{4}$/.test(t))) return 'vin';
+    // Seven digits or more, if they're grouped like a phone number. On their own, ten.
+    const number = t.replace(EXTENSION, ''), count = number.replace(/\D/g, '').length;
+    if (/^\+?[\d\s()./-]+$/.test(number) && count <= 15 && count >= (/^\d+$/.test(number) ? 10 : 7)) return 'phone';
+    if (/^www\.[^\s@]+\.[^\s@]+$|^[a-z\d-]+(\.[a-z\d-]+)*\.[a-z]{2,}\/\S*$/i.test(t)) return 'domain';
     if (/^[^\s@]+\.[^\s@]+$/.test(t) && COMMON_ENDINGS.has(hostOf(t).split('.').pop())) return 'domain';
-    if (/^\d+\s+\D/.test(t)) return 'streetAddress';
+    if (/^\d+[a-z]?\s+(?=.*\p{L})/iu.test(t)) return 'streetAddress';
     if (/\s(inc|llc|llp|ltd|corp|corporation|company|gmbh|plc)\.?$/i.test(t)) return 'company';
     // One word is a username, unless it has the accents that names have and usernames don't.
     return /\s/.test(t) || (/^[\p{L}'’-]+$/u.test(t) && /[^\x00-\x7f]/.test(t)) ? 'name' : 'username';
@@ -2319,30 +2344,38 @@ function fieldsFor(type, text) {
     if (type !== 'name') return { [type]: ['domain', 'ip'].includes(type) ? hostOf(t) : type === 'email' ? refang(t) : t };
     const [, last, first] = t.match(/^([^,]+),\s*(.+)$/) || [];
     const words = t.split(/\s+/);
-    return last ? { firstName: first, lastName: last } : { firstName: words[0], lastName: words.slice(1).join(' ') };
+    // One word leaves a last name filled in by hand alone.
+    return last ? { firstName: first, lastName: last } : words[1] ? { firstName: words[0], lastName: words.slice(1).join(' ') } : { firstName: t };
 }
 
 // What's typed here fills in the fields below as you go. Each keystroke puts back what the last one replaced, so a
 // name typed halfway, which looks like a username, doesn't wipe a username filled in by hand.
 let replaced = {};
-function readMainBox(type) {
+let chosenType = null;  // picked in the menu, and kept while the same text is being typed
+function readMainBox() {
     const text = document.getElementById('mainSearchInput').value;
-    type = type || detectInput(text);
-    Object.entries(replaced).forEach(([id, value]) => document.getElementById(id).value = value);
+    const type = text.trim() ? chosenType || detectInput(text) : null;
+    Object.entries(replaced).forEach(([key, value]) => document.getElementById(FIELDS[key].start).value = value);
     replaced = {};
     if (type) Object.entries(fieldsFor(type, text)).forEach(([key, value]) => {
         const field = document.getElementById(FIELDS[key].start);
-        replaced[field.id] = field.value;
+        replaced[key] = field.value;
         field.value = value;
     });
     document.getElementById('detected').hidden = !type;
     document.getElementById('detectedType').value = type;
     validateInputs();
 }
-document.getElementById('mainSearchInput').addEventListener('input', () => readMainBox());
+document.getElementById('mainSearchInput').addEventListener('input', e => {
+    if (e.inputType === 'insertFromPaste' || e.target.value.length < 2) chosenType = null;
+    readMainBox();
+});
+document.getElementById('detectedType').addEventListener('change', e => { chosenType = e.target.value; readMainBox(); });
 document.getElementById('mainSearchInput').addEventListener('keypress', e => { if (e.key === 'Enter') runSearch(); });
 document.querySelectorAll('.input-pill input, .quick-field input, .adv-input input').forEach(i => {
-    i.addEventListener('input', () => { delete replaced[i.id]; validateInputs(); });
+    // Either page's copy of a field counts as filled in by hand.
+    const key = Object.keys(FIELDS).find(k => k === i.id || FIELDS[k].start === i.id);
+    i.addEventListener('input', () => { delete replaced[key]; validateInputs(); });
     i.addEventListener('keypress', e => { if (e.key === 'Enter') runSearch(); });
 });
 

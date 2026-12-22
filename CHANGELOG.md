@@ -27,7 +27,7 @@
 - A browser that blocks storage no longer stops the page from loading or running a linked search.
 - If your browser refuses a copy, SPECTRE says so and shows the text for you to copy. It used to say it worked.
 - Filters stay on for the next search, work together, and show which ones are on. You can narrow results to any category or group and get back with All categories. The Active Only filter is gone, since it did nothing.
-- Open All, Copy and Export use only the links on screen.
+- Open All, Copy and Export follow the filters. Folding a category only tidies the view, so its links still count.
 - Sources that need you to type the search in are marked "Type it there", listed below the ones that open filled in, and copy the value for you when you open them. Plain reference links are folded into their own card.
 - A search with no matches tells you what you searched for and which filters are on, with a button to clear them.
 - Open All no longer stops partway when a username, like one with a `#` in it, can't be part of a site's address.
@@ -41,3 +41,7 @@
 - Every export says what you searched for and when, and lists the sources you type into along with what to type.
 - On a phone, the results page shows what you searched for with an Edit button that opens the fields. The whole page scrolls, and the start page's boxes use the full width.
 - Text is bigger and easier to read in all three themes. Nothing is smaller than 12 pixels, descriptions wrap where they used to be cut off, and the copy and settings icons no longer fade into the background.
+- The main box reads more phone formats, street addresses like "350 5th Ave" and sites like `www.index.hu` correctly, and a username that happens to look like a VIN stays a username. If you change what it's read as, your choice sticks while you keep typing.
+- Handles with an @, defanged addresses and whole links are cleaned up for sources you paste into too. A phone extension stays out of the number.
+- Reloading the page or coming back to it starts clean, instead of leaving old text in boxes the search no longer used.
+- When nothing matches, the message only points at your filters if they're the reason.
