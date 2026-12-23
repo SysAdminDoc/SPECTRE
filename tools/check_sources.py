@@ -11,17 +11,20 @@ Run it by hand before a release. It changes nothing. Each source gets one reques
 first part of the page is read. A site that refuses scripts is listed as blocked, which says nothing about whether it
 works in a browser. Google and .onion addresses are skipped.
 
-Exits with 1 when something looks dead, moved, taken over or without its search.
+Exits with 1 when something looks dead, moved, taken over or without its search, or when nothing answered at all.
 """
 import argparse
 import concurrent.futures
 import html
+import http.client
 import json
 import pathlib
+import queue
 import re
 import socket
 import ssl
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -44,6 +47,7 @@ SUSPICIOUS = re.compile(
     r"|shut(ting)? down|no longer available|casino|slot|togel|betting|gambl", re.I)
 BOT_CHECK = re.compile(r"captcha|botcheck|unblock\.|/errors?/|errpage|perfdrive|challenge|just a moment|are you a (ro)?bot|access denied", re.I)
 NEEDS_A_LOOK = ("dead", "suspicious", "moved", "search lost")
+LONGEST = 45  # seconds for one source, second resolver included
 ORDER = NEEDS_A_LOOK + ("no such page or user", "error", "blocked", "skipped", "fine")
 
 
@@ -78,7 +82,7 @@ def resolves_elsewhere(host):
     try:
         with urllib.request.urlopen(request, timeout=20) as answer:
             found = [a["data"] for a in json.load(answer).get("Answer", []) if a["type"] == 1]
-    except OSError:
+    except (OSError, ValueError, http.client.HTTPException):
         return None
     return bool(found) and not all(a.startswith(("127.", "0.")) for a in found)
 
@@ -115,7 +119,7 @@ def check(source):
         if elsewhere is None:
             return "error", "no such name here, and the second resolver didn't answer"
         return ("error", "blocked by the local resolver") if elsewhere else ("dead", "no such name")
-    except (OSError, ssl.SSLError, ValueError) as error:
+    except (OSError, ssl.SSLError, ValueError, http.client.HTTPException) as error:
         return "error", str(error) or type(error).__name__
 
     title = re.search(rb"<title[^>]*>(.*?)</title>", body, re.I | re.S)
@@ -127,15 +131,31 @@ def check(source):
     if site(final) != site(url):
         return "moved", final[:140]
     # Compare word by word, since a site may move the search around: /dns-lookup/example.com to /com/example.
-    typed = re.findall(r"\w+", urllib.parse.unquote(" ".join(fill(p) for p in re.findall(r"\{[^}]+\}", source["template"]))).lower())
-    if final != url and not all(word in urllib.parse.unquote(final).lower() for word in typed):
-        return "search lost", final[:140]
-    return "fine", ""
+    # It may also run them together: john-smith to johnsmith.
+    typed, landed = (re.findall(r"[^\W_]+", urllib.parse.unquote(text).lower())
+                     for text in (" ".join(fill(p) for p in re.findall(r"\{[^}]+\}", source["template"])), final))
+    kept = all(word in landed for word in typed) or (len(typed) > 1 and "".join(typed) in "".join(landed))
+    return ("fine", "") if final == url or kept else ("search lost", final[:140])
+
+
+def check_in_time(source):
+    """A site can send its headers or a redirect one byte at a time for as long as it likes. Those threads are left behind."""
+    answer = queue.SimpleQueue()
+    threading.Thread(target=lambda: answer.put(check(source)), daemon=True).start()
+    try:
+        return answer.get(timeout=LONGEST)
+    except queue.Empty:
+        return "error", "too slow"
 
 
 def compare(chosen, path):
     """Print the username sources that Maigret reaches at another address, or has switched off."""
-    data = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
+    try:
+        data = json.loads(pathlib.Path(path).read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError) as error:
+        sys.exit(f"Can't read {path}: {error}")
+    if not isinstance(data, dict) or not {"sites", "engines"} <= data.keys():
+        sys.exit(f"{path} isn't Maigret's data.json.")
 
     def tidy(url):
         return re.sub(r"^https?://(www\.)?", "", url).rstrip("/").lower()
@@ -153,7 +173,7 @@ def compare(chosen, path):
     for source in (s for s in chosen if "{username}" in s["template"]):
         entries = known.get(host(source["template"]), [])
         match = [e for e in entries if tidy(e[1]) == tidy(source["template"])]
-        if match and not match[0][2]:
+        if any(not e[2] for e in match):
             same += 1
         elif match:
             print(f"  {source['name']:<28}switched off in Maigret")
@@ -179,7 +199,7 @@ def main():
 
     results = {}
     with concurrent.futures.ThreadPoolExecutor(8) as pool:
-        for source, (verdict, detail) in zip(chosen, pool.map(check, chosen)):
+        for source, (verdict, detail) in zip(chosen, pool.map(check_in_time, chosen)):
             results.setdefault(verdict, []).append((source, detail))
 
     for verdict in ORDER:
@@ -189,6 +209,8 @@ def main():
             for source, detail in found:
                 print(f"  {source['category']:<14}{source['name']:<28}{detail}")
     print("\n" + ", ".join(f"{len(results[v])} {v}" for v in ORDER if v in results) + f", {len(chosen)} in all")
+    if "error" in results and results.keys() <= {"error", "skipped"}:
+        sys.exit("Nothing answered. Is this computer online?")
     sys.exit(any(v in results for v in NEEDS_A_LOOK))
 
 
