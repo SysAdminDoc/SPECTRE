@@ -1750,20 +1750,20 @@ const toolsDB = {
     search: {
         name: "Search Engines", icon: "🔍", group: "general",
         tools: [
-            { name: "Google", url: "https://www.google.com/search?q={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "Standard Google search" },
-            { name: "Google Exact", url: "https://www.google.com/search?q=%22{first}+{last}%22", badge: "free", fields: ["firstName", "lastName"], desc: "Google exact phrase match" },
+            { name: "Google", url: "https://www.google.com/search?q={words}", badge: "free", fields: ["words"], desc: "Standard Google search" },
+            { name: "Google Exact", url: "https://www.google.com/search?q=%22{first}+{last}%22{near}", badge: "free", fields: ["firstName", "lastName"], desc: "Google exact phrase match" },
             { name: "Google Site Search", url: "https://www.google.com/search?q=site:{domain}", badge: "free", fields: ["domain"], desc: "Search within specific site" },
-            { name: "Google Filetype", url: "https://www.google.com/search?q={first}+{last}+filetype:pdf", badge: "free", fields: ["firstName", "lastName"], desc: "Search for PDF documents" },
-            { name: "Google Dorks", url: "https://www.google.com/search?q=%22{first}+{last}%22+(resume+OR+cv)", badge: "free", fields: ["firstName", "lastName"], desc: "Google for a resume or CV" },
-            { name: "Bing", url: "https://www.bing.com/search?q={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "Microsoft Bing search" },
-            { name: "DuckDuckGo", url: "https://duckduckgo.com/?q={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "Privacy-focused search engine" },
-            { name: "Yandex", url: "https://yandex.com/search/?text={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "Russian search engine" },
-            { name: "Brave Search", url: "https://search.brave.com/search?q={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "Independent privacy search" },
-            { name: "Startpage", url: "https://www.startpage.com/sp/search?query={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "Private Google results" },
-            { name: "Mojeek", url: "https://www.mojeek.com/search?q={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "Independent search engine" },
-            { name: "Ecosia", url: "https://www.ecosia.org/search?q={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "Eco-friendly search" },
-            { name: "Qwant", url: "https://www.qwant.com/?q={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "European privacy search" },
-            { name: "Million Short", url: "https://millionshort.com/search?keywords={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "Remove top results" },
+            { name: "Google Filetype", url: "https://www.google.com/search?q={first}+{last}{near}+filetype:pdf", badge: "free", fields: ["firstName", "lastName"], desc: "Search for PDF documents" },
+            { name: "Google Dorks", url: "https://www.google.com/search?q=%22{first}+{last}%22{near}+(resume+OR+cv)", badge: "free", fields: ["firstName", "lastName"], desc: "Google for a resume or CV" },
+            { name: "Bing", url: "https://www.bing.com/search?q={words}", badge: "free", fields: ["words"], desc: "Microsoft Bing search" },
+            { name: "DuckDuckGo", url: "https://duckduckgo.com/?q={words}", badge: "free", fields: ["words"], desc: "Privacy-focused search engine" },
+            { name: "Yandex", url: "https://yandex.com/search/?text={first}+{last}{near}", badge: "free", fields: ["firstName", "lastName"], desc: "Russian search engine" },
+            { name: "Brave Search", url: "https://search.brave.com/search?q={words}", badge: "free", fields: ["words"], desc: "Independent privacy search" },
+            { name: "Startpage", url: "https://www.startpage.com/sp/search?query={first}+{last}{near}", badge: "free", fields: ["firstName", "lastName"], desc: "Private Google results" },
+            { name: "Mojeek", url: "https://www.mojeek.com/search?q={first}+{last}{near}", badge: "free", fields: ["firstName", "lastName"], desc: "Independent search engine" },
+            { name: "Ecosia", url: "https://www.ecosia.org/search?q={first}+{last}{near}", badge: "free", fields: ["firstName", "lastName"], desc: "Eco-friendly search" },
+            { name: "Qwant", url: "https://www.qwant.com/?q={first}+{last}{near}", badge: "free", fields: ["firstName", "lastName"], desc: "European privacy search" },
+            { name: "Million Short", url: "https://millionshort.com/search?keywords={first}+{last}{near}", badge: "free", fields: ["firstName", "lastName"], desc: "Remove top results" },
             { name: "Boardreader", url: "https://boardreader.com/s/{first}%20{last}.html", badge: "free", fields: ["firstName", "lastName"], desc: "Forum search engine" },
             { name: "Marginalia", url: "https://marginalia-search.com/search?query={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "Non-commercial web search" }
         ]
@@ -1964,17 +1964,41 @@ function getInputValues(typed = readFields()) {
     const v = tidy(typed), digits = phoneDigits(v.phone);
     const ten = digits.length === 11 && digits[0] === '1' ? digits.slice(1) : digits;
     const first = v.firstName.toLowerCase(), last = v.lastName.toLowerCase();
+    const state = stateCode(v.state, v.country), near = [v.city, state].filter(Boolean).map(place => ' ' + place).join('');
     return {
         ...v,
-        first, last, firstName: first, lastName: last,
+        first, last, firstName: first, lastName: last, near,
+        words: first && last ? first + ' ' + last + near : '',
         First: first.charAt(0).toUpperCase() + first.slice(1),
         Last: last.charAt(0).toUpperCase() + last.slice(1),
-        state: stateCode(v.state, v.country),
+        state,
         email: v.email.toLowerCase(),
         phoneClean: digits,
         phoneFrom: phoneCountries(v.phone),
         phoneDash: ten.length === 10 ? `${ten.slice(0, 3)}-${ten.slice(3, 6)}-${ten.slice(6)}` : digits
     };
+}
+// What to look for on the web, one search for each thing that was typed. A name goes in as it is and the rest in quotes.
+function webSearches(v) {
+    const exact = text => text && `"${text.replaceAll('"', ' ').trim()}"`;
+    return [
+        { words: v.words },
+        { what: 'email', words: exact(v.email) },
+        { what: 'phone number', words: phoneSpellings(v).map(exact).join(' OR ') },
+        { what: 'username', words: exact(v.username) },
+        { what: 'company', words: exact(v.company) },
+        { what: 'address', words: v.streetAddress && exact(v.streetAddress) + v.near },
+        { what: 'VIN', words: exact(v.vin) },
+        { what: 'license plate', words: exact(v.licensePlate) },
+        { what: 'crypto address', words: exact(v.cryptoAddress) }
+    ].filter(search => search.words);
+}
+// The ways a page may write a phone number. Bing stops reading after ten words, so there can't be many.
+function phoneSpellings({ phone, phoneClean, phoneDash, phoneFrom }) {
+    if (!phoneClean) return [];
+    const [area, middle, end] = phoneDash.split('-');
+    if (end && ['US', 'CA'].includes(phoneFrom[0])) return [phoneDash, `(${area}) ${middle}-${end}`, area + middle + end, `+1${area}${middle}${end}`];
+    return [...new Set([hasCallingCode(phone) ? '+' + phoneClean : phone.replace(EXTENSION, ''), phoneClean])];
 }
 // Only narrow screens hide the fields. See the end of the styles.
 function editSearch(on) {
@@ -1996,6 +2020,7 @@ function esc(s) {
     return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
 // {last} is encoded as typed. {last|slug} joins the words with hyphens first, for sites whose addresses are names.
+// {near} is the city and state, when there are any. {words} is a whole search from webSearches().
 // {company|twice} is for a site that decodes its address twice, where AT&T would end at the &.
 // {company|joined} is for a site that writes Bank of America as bankofamerica and AT&T as att.
 function buildUrl(tpl, v) {
@@ -2021,27 +2046,27 @@ const categoryMapping = {
     // Name-based searches (first/last name)
     name: ['people', 'social', 'court', 'government', 'academic', 'international', 'search', 'news'],
     // Username-based searches
-    username: ['social', 'username', 'darkweb'],
+    username: ['social', 'username', 'darkweb', 'search'],
     // Email-based searches
-    email: ['email', 'breach'],
+    email: ['email', 'breach', 'search'],
     // Phone-based searches
-    phone: ['phone', 'people'],
+    phone: ['phone', 'people', 'search'],
     // Domain-based searches
-    domain: ['domain', 'archive', 'business'],
+    domain: ['domain', 'archive', 'business', 'search'],
     // IP address searches
     ip: ['ip'],
     // Company/business searches
-    company: ['business', 'government', 'international', 'aviation', 'maritime', 'court'],
+    company: ['business', 'government', 'international', 'aviation', 'maritime', 'court', 'search'],
     // Address/location searches (street, city, state, zip)
-    location: ['property', 'geo', 'people'],
+    location: ['property', 'geo', 'people', 'search'],
     // Image URL searches
     imageUrl: ['image'],
     // VIN/vehicle searches
-    vin: ['vehicle'],
+    vin: ['vehicle', 'search'],
     // License plate searches
-    licensePlate: ['vehicle'],
+    licensePlate: ['vehicle', 'search'],
     // Cryptocurrency address searches
-    cryptoAddress: ['crypto']
+    cryptoAddress: ['crypto', 'search']
 };
 
 // Determine which categories are relevant based on filled inputs
@@ -2140,12 +2165,14 @@ function findRows({ price, scope, text, typed, values, country = values?.country
     const v = { ...values, country };
     const relevant = getRelevantCategories(v), part = text.trim().toLowerCase(), tidied = tidy(typed);
     const rows = Object.entries(toolsDB).filter(([catId]) => inScope(catId, scope)).flatMap(([catId, cat]) =>
-        cat.tools.map(tool => ({ ...tool, id: `${catId}/${tool.name}`, catId, category: cat.name, kind: kindOf(tool) }))
+        cat.tools.flatMap(tool => tool.fields[0] !== 'words' ? [{ ...tool, source: tool.name }] : webSearches(v).map(({ what, words }) =>
+            ({ ...tool, source: tool.name, words, ...(what && { name: `${tool.name} (${what})`, desc: `Pages that mention this ${what}` }) })))
+            .map(row => ({ ...row, id: `${catId}/${row.name}`, catId, category: cat.name, kind: kindOf(row) }))
             // Someone's own source goes with whatever its address takes, in any category and at any price.
-            .filter(row => (relevant.has(catId) || (row.own && row.fields.length)) && (withHidden || !mine.hidden.includes(row.id))
-                && hasFields(row, v) && coversCountry(row, v) && (row.own || PRICES[price].includes(row.badge))
+            .filter(row => (relevant.has(catId) || (row.own && row.fields.length)) && (withHidden || !mine.hidden.includes(`${catId}/${row.source}`))
+                && (row.words || hasFields(row, v)) && coversCountry(row, v) && (row.own || PRICES[price].includes(row.badge))
                 && (row.name.toLowerCase().includes(part) || row.desc.toLowerCase().includes(part)))
-            .map(row => ({ ...row, url: buildUrl(row.url, v), paste: pasteValue(row.fields, tidied) })))
+            .map(row => ({ ...row, url: buildUrl(row.url, { ...v, words: row.words }), paste: pasteValue(row.fields, tidied) })))
         .filter(row => opens(row.url));
     // The chosen country's own sources first, in every category, and the categories that have some before the rest.
     // Then the ones with nothing left to type.

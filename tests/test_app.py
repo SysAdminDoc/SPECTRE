@@ -10,6 +10,7 @@ import io
 import json
 import pathlib
 import re
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from playwright.sync_api import sync_playwright
@@ -177,7 +178,7 @@ def test_the_page_shows_how_many_sources_it_really_has(app):
 def test_every_source_entry_is_usable(app):
     tools = app().page.evaluate("Object.entries(toolsDB).flatMap(([id, c]) => c.tools.map(t => ({ id, ...t })))")
     fields = {"firstName", "lastName", "username", "email", "phone", "city", "state", "streetAddress", "zip", "country",
-              "company", "domain", "ip", "imageUrl", "vin", "licensePlate", "cryptoAddress"}
+              "company", "domain", "ip", "imageUrl", "vin", "licensePlate", "cryptoAddress", "words"}
     assert [t["name"] for t in tools if t["badge"] not in ("free", "freemium", "paid", "cli")] == []
     assert [t["name"] for t in tools if not set(t["fields"]) <= fields] == []
     assert [t["name"] for t in tools if not t["url"].startswith(("https://", "http://"))] == []
@@ -1675,6 +1676,58 @@ def test_every_address_offered_is_one_the_browser_can_open(app, username):
     assert ("Bandcamp" in urls) == (username == "@handle")
     if username == "@handle":
         assert urls["Bandcamp"] == "https://handle.bandcamp.com"
+
+
+def web_searches(a):
+    """What each search engine row looks for: {"Google (email)": '"dana@example.com"', ...}"""
+    rows = a.page.evaluate("state.rows.filter(r => r.catId === 'search').map(r => [r.name, r.url])")
+    return {name: parse_qs(urlsplit(url).query)["q"][0] for name, url in rows if name.split(" (")[0] in ENGINES}
+
+
+ENGINES = ("Google", "Bing", "DuckDuckGo", "Brave Search")
+
+
+@pytest.mark.parametrize("field, typed, what, words", [
+    ("qEmail", "Dana@Example.com", "email", '"dana@example.com"'),
+    ("qUsername", "@dana_w", "username", '"dana_w"'),
+    ("qCompany", 'Smith & "Sons"', "company", '"Smith &  Sons"'),
+    ("qStreet", "350 5th Ave", "address", '"350 5th Ave"'),
+    ("qVIN", "1m8gdm9axkp042788", "VIN", '"1M8GDM9AXKP042788"'),
+    ("qPlate", "abc 1234", "license plate", '"ABC 1234"'),
+    ("qCrypto", "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa", "crypto address", '"1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"'),
+    ("qPhone", "305.555.0142 x12", "phone number", '"305-555-0142" OR "(305) 555-0142" OR "3055550142" OR "+13055550142"'),
+    ("qPhone", "+1 613 555 0142", "phone number", '"613-555-0142" OR "(613) 555-0142" OR "6135550142" OR "+16135550142"'),
+    ("qPhone", "0044 20 7946 0000", "phone number", '"+442079460000" OR "442079460000"'),
+    ("qPhone", "020 7946 0000", "phone number", '"020 7946 0000" OR "02079460000"'),
+])
+def test_the_web_can_be_searched_for_anything_typed(app, field, typed, what, words):
+    assert web_searches(app().search(**{field: typed})) == {f"{engine} ({what})": words for engine in ENGINES}
+    assert field != "qPhone" or len(words.split()) <= 10  # all Bing reads
+
+
+def test_two_things_typed_get_a_web_search_each(app):
+    a = app().search(qFirst="Dana", qLast="Whitfield", qEmail="dana@example.com", qStreet="350 5th Ave", qCity="New York", qState="NY")
+    found = web_searches(a)
+    assert found["Bing"] == "dana whitfield New York NY"
+    assert found["Bing (email)"] == '"dana@example.com"'
+    assert found["Bing (address)"] == '"350 5th Ave" New York NY'
+    assert len(found) == 12
+    assert "q=%22dana+whitfield%22%20New%20York%20NY" in a.urls()["Google Exact"]
+
+
+def test_a_domain_gets_the_site_search(app):
+    a = app().search(qDomain="example.com")
+    assert a.urls()["Google Site Search"] == "https://www.google.com/search?q=site:example.com"
+    assert web_searches(a) == {}
+
+
+def test_hiding_an_engine_hides_all_its_searches(app):
+    a = app()
+    a.page.evaluate("showSettingsModal(); hideSource('search/Google', true)")
+    a.page.keyboard.press("Escape")
+    a.search(qFirst="Dana", qLast="Whitfield", qEmail="dana@example.com", qPhone="305-555-0142")
+    names = set(web_searches(a))
+    assert not any(name.startswith("Google") for name in names) and {"Bing", "Bing (email)", "Bing (phone number)"} <= names
 
 
 def test_archive_today_is_gone_under_every_name(app):

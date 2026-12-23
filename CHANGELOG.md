@@ -68,3 +68,6 @@
 - A phone number brings the directories of its own country. One that starts with +, 00 or 1, or has ten digits, is matched to where it's from, so a London number no longer opens eight US-only sites. A country you pick yourself still wins.
 - New phone directories: Canada411, search.ch and local.ch for Switzerland, 1881.no for Norway and Hitta.se for Sweden.
 - Numbers written like +44 (0)20 7946 0000 or 0044 20 7946 0000 lose the extra zeros before they're sent to a site.
+- Google, Bing, DuckDuckGo and Brave look for anything you type, in quotes. That covers emails, phone numbers, usernames, companies, street addresses, VINs, plates and crypto addresses. With two of them filled in, each one gets its own row.
+- A US or Canadian phone number is searched in four spellings at once, like 305-555-0142 and (305) 555-0142. Numbers from elsewhere are searched with and without the +.
+- Web searches for a name add the city and state if you filled them in, and a domain gets Google's search of that one site.

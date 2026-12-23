@@ -48,7 +48,7 @@ VALUES = {
     "phoneDash": "202-555-0142", "city": "Washington", "state": "DC", "streetAddress": "1600 Pennsylvania Ave NW",
     "zip": "20500", "country": "us", "company": "Example", "domain": "example.com", "ip": "8.8.8.8",
     "imageUrl": "https://www.python.org/static/img/python-logo.png", "vin": "1M8GDM9AXKP042788", "licensePlate": "ABC1234",
-    "cryptoAddress": "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
+    "cryptoAddress": "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa", "words": "john smith", "near": "",
 }
 SUSPICIOUS = re.compile(
     r"domain update|(domain|website|name)\b[^|]*\bfor sale|buy this domain|parked|expired|suspended|retired|discontinued"
@@ -218,7 +218,7 @@ def traces(template, values):
     keys = set(re.findall(r"\{(\w+)", template))
     where = keys & {"city", "state", "zip", "country"}
     patterns = []
-    for text in dict.fromkeys(values[key].lower() for key in sorted(keys - where or where)):
+    for text in dict.fromkeys(values[key].lower() for key in sorted((keys - where or where) - {"near"})):
         if "imageUrl" in keys:
             patterns.append("python")  # they make their own copy of the picture, and say what's in it
         elif "cryptoAddress" in keys:

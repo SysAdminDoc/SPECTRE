@@ -37,6 +37,9 @@ Open the profile page a username would have on X, Instagram, GitHub, Reddit, Tik
 ### Email Lookup
 Cross-reference an email address against breach databases (HaveIBeenPwned), social platforms and email verification services in one click.
 
+### Search the Web
+Google, Bing, DuckDuckGo and Brave look for whatever you typed, in quotes: an email, a username, a company, an address, a VIN, a plate or a crypto address. A US or Canadian phone number is searched in the four ways people write it, all at once. Names bring the city and state along when you fill them in.
+
 ### Domain Intelligence
 - **SSL Certificates:** certificate transparency logs on crt.sh
 - **Internet-Connected Devices:** Shodan host lookup
