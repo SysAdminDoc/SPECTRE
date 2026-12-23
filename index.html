@@ -907,6 +907,16 @@ button { font: inherit; color: inherit; }
     .controls-bar .btn > span { display: none; }
 }
 
+/* A Windows contrast theme replaces every color with a few of its own, so what's chosen has to use one of those. */
+@media (forced-colors: active) {
+    button { border: 1px solid ButtonBorder !important; }
+    [aria-pressed="true"], option:checked { forced-color-adjust: none; color: HighlightText !important; background: Highlight !important; }
+    .tool-item[data-verdict] { border-left: 4px solid Highlight; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after { animation: none !important; transition: none !important; }
+}
+
 /* Printed, or saved as a PDF: every result with its address and marks, in dark text on white. Folding a card or keeping its
    later rows behind a button only tidies the screen, so those rows print too. */
 .print-only { display: none; }

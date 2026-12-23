@@ -1213,6 +1213,34 @@ def test_an_export_says_when_filters_hide_marked_sources(app):
     assert any("without 1 marked source your filters are hiding" in t for t in a.toasts())
 
 
+# Windows contrast themes and less motion
+
+
+def test_a_contrast_theme_still_shows_what_is_chosen(app):
+    a = app(forced_colors="active")
+    paste(a, "dana_w", "jo_b", "sam_k")
+    look = "e => { const s = getComputedStyle(e); return [s.backgroundColor, s.borderTopColor, s.color]; }"
+    lines = a.page.locator("#landingPage .list-bar option")
+    assert lines.nth(0).evaluate(look)[0] != lines.nth(1).evaluate(look)[0]
+    unedged = """() => [...document.querySelectorAll('button')].filter(e => e.offsetParent)
+        .filter(e => { const s = getComputedStyle(e); return s.borderTopStyle === 'none' || s.borderTopWidth === '0px' || s.borderTopColor === getComputedStyle(document.body).backgroundColor; })
+        .map(e => e.className)"""
+    assert a.page.evaluate(unedged) == []
+    a.page.evaluate("runSearch()")
+    a.page.evaluate("setMark(state.rows[0], { verdict: 'found' })")
+    assert a.page.evaluate(unedged) == []
+    for chosen, other in ((".filter-pill[aria-pressed=true]", ".filter-pill[aria-pressed=false]"), (".verdict[aria-pressed=true]", ".verdict[aria-pressed=false]")):
+        on, off = a.page.locator(chosen).first.evaluate(look), a.page.locator(other).first.evaluate(look)
+        assert on[0] != off[0] and on[0] != on[2]
+
+
+def test_less_motion_means_no_animation(app):
+    moving = """() => { toast('Hello'); return [...document.querySelectorAll('*')].filter(e => { const s = getComputedStyle(e);
+        return s.animationName !== 'none' || s.transitionDuration.split(', ').some(t => t !== '0s'); }).length; }"""
+    assert app().page.evaluate(moving) > 0
+    assert app(reduced_motion="reduce").page.evaluate(moving) == 0
+
+
 # On paper
 
 
