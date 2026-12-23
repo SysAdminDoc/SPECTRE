@@ -11,7 +11,7 @@ Run it by hand before a release. It changes nothing. Each source gets one reques
 first part of the page is read. A site that refuses scripts is listed as blocked, which says nothing about whether it
 works in a browser. Google and .onion addresses are skipped.
 
-Exits with 1 when something looks dead, moved, taken over or without its search, or when nothing answered at all.
+Exits with 1 when something looks dead, moved, taken over or without its search, or when there were only errors or no answer.
 """
 import argparse
 import concurrent.futures
@@ -143,8 +143,8 @@ def words(text):
 def kept(template, final):
     """Whether everything filled in is still in the address. A site may move it around (/dns-lookup/example.com to /com/example),
     run it together (john-smith to johnsmith) or add to it (example to exampleinc, a 1 before a phone number)."""
-    typed = [word for value in dict.fromkeys(fill(p).lower() for p in re.findall(r"\{[^}]+\}", template)) for word in words(value)
-             if len(word) != 2 or word.isdigit()]  # DC may come back as District of Columbia
+    typed = [word for value in dict.fromkeys(fill(p).lower() for p in re.findall(r"\{[^}]+\}", template)) for word in words(value)]
+    typed = [word for word in typed if len(word) != 2 or word.isdigit()] or typed  # DC may come back as District of Columbia
     left = words(final)
     if len(typed) > 1 and "".join(typed) in "".join(left):
         return True
@@ -163,7 +163,7 @@ def check_in_time(source):
     try:
         return answer.get(timeout=LONGEST)
     except queue.Empty:
-        return "error", "too slow"
+        return "no answer", f"nothing complete in {LONGEST} seconds"
 
 
 def compare(chosen, path):
@@ -227,8 +227,11 @@ def main():
             for source, detail in found:
                 print(f"  {source['category']:<14}{source['name']:<28}{detail}")
     print("\n" + ", ".join(f"{len(results[v])} {v}" for v in ORDER if v in results) + f", {len(chosen)} in all")
-    if "no answer" in results and results.keys() <= {"no answer", "skipped"}:
+    failed = results.keys() - {"skipped"}
+    if failed == {"no answer"}:
         sys.exit("Nothing answered. Is this computer online?")
+    if failed and failed <= {"no answer", "error"}:
+        sys.exit("Only errors came back, so nothing was checked.")
     sys.exit(any(v in results for v in NEEDS_A_LOOK))
 
 
