@@ -1637,6 +1637,14 @@ def test_it_says_so_when_every_fitting_source_is_hidden(app):
     [
         ({"qCompany": "AT&T Corp #1"}, "SEC EDGAR", "company=AT%26T%20Corp%20%231&"),
         ({"qCompany": "AT&T Corp #1"}, "LinkedIn Company", "https://www.linkedin.com/company/AT%26T-Corp-%231/"),
+        ({"qCompany": "Johnson & Johnson"}, "SAM.gov", "%5Bvalue%5D=Johnson%2520%2526%2520Johnson"),
+        ({"qCompany": "Moulin & Fils"}, "Annuaire des Entreprises (FR)", "?terme=Moulin%20%26%20Fils"),
+        ({"qFirst": "Mary Ann", "qLast": "Smith & Co"}, "GovInfo", "/%7B%22query%22%3A%22mary%20ann%20smith%20%26%20co%22%2C%22offset%22%3A0%7D"),
+        ({"qFirst": "Ada", "qLast": "Lovelace"}, "Boardreader", "https://boardreader.com/s/ada%20lovelace.html"),
+        ({"qFirst": "Ada", "qLast": "Lovelace"}, "Yasni", "https://www.yasni.com/ada+lovelace/check+people"),
+        ({"qCompany": "Bank of America"}, "Owler", "https://www.owler.com/company/bankofamerica"),
+        ({"qCompany": "AT&T"}, "Owler", "https://www.owler.com/company/att"),
+        ({"qFirst": "Maria", "qLast": "de la Cruz"}, "Newspapers.com", "/results/?keyword=%22maria+de%20la%20cruz%22"),
         ({"qEmail": "a+b@example.com"}, "Have I Been Pwned", "https://haveibeenpwned.com/account/a%2Bb%40example.com"),
         ({"qFirst": "Maria", "qLast": "de la Cruz"}, "FastPeopleSearch", "/name/maria-de-la-cruz"),
         ({"qFirst": "Maria", "qLast": "de la Cruz"}, "Google Exact", "%22maria+de%20la%20cruz%22"),
@@ -1667,6 +1675,14 @@ def test_every_address_offered_is_one_the_browser_can_open(app, username):
     assert ("Bandcamp" in urls) == (username == "@handle")
     if username == "@handle":
         assert urls["Bandcamp"] == "https://handle.bandcamp.com"
+
+
+def test_sites_that_drop_the_search_ask_for_it_to_be_typed(app):
+    a = app().search(qPhone="305-555-0142", qDomain="example.com", qVIN="1M8GDM9AXKP042788",
+                     qImageUrl="https://example.com/a.jpg")
+    kinds = a.page.evaluate("Object.fromEntries(state.rows.map(r => [r.name, r.kind]))")
+    names = ("ICANN WHOIS", "Phone Validator", "Spy Dialer", "VINDecoder.net", "NHTSA Recalls", "Baidu Images")
+    assert {name: kinds[name] for name in names} == dict.fromkeys(names, "manual")
 
 
 def test_every_placeholder_is_a_field_the_page_fills_in(app):

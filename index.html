@@ -1258,7 +1258,7 @@ const toolsDB = {
             { name: "PublicRecordsNow", url: "https://www.publicrecordsnow.com/name/{First|slug}-{Last|slug}/", badge: "freemium", fields: ["firstName", "lastName"], region: "US", desc: "Public records aggregator" },
             { name: "Addresses.com", url: "https://www.addresses.com/people/{first}+{last}/", badge: "free", fields: ["firstName", "lastName"], region: "US", desc: "Address-focused people search" },
             { name: "That'sThem Address", url: "https://thatsthem.com/address/{streetAddress|slug}-{city|slug}-{state}", badge: "free", fields: ["streetAddress", "city", "state"], region: "US", desc: "Search people by address" },
-            { name: "Yasni", url: "http://www.yasni.com/{first}+{last}/check+people", badge: "free", fields: ["firstName", "lastName"], desc: "International people search engine" }
+            { name: "Yasni", url: "https://www.yasni.com/{first}+{last}/check+people", badge: "free", fields: ["firstName", "lastName"], desc: "International people search engine" }
         ]
     },
     social: {
@@ -1394,12 +1394,12 @@ const toolsDB = {
         name: "Phone Lookup", icon: "📱", group: "people",
         tools: [
             { name: "ThatsThem Phone", url: "https://thatsthem.com/phone/{phoneDash}", badge: "free", fields: ["phone"], region: "US", desc: "Free reverse phone lookup" },
-            { name: "Spy Dialer", url: "https://spydialer.com/default.aspx?rp={phoneClean}", badge: "free", fields: ["phone"], region: "US", desc: "Free reverse phone with voicemail" },
+            { name: "Spy Dialer", url: "https://www.spydialer.com/", badge: "free", fields: ["phone"], region: "US", desc: "Free reverse phone with voicemail" },
             { name: "FastPeopleSearch Phone", url: "https://www.fastpeoplesearch.com/{phoneDash}", badge: "free", fields: ["phone"], region: "US", desc: "Free phone number lookup" },
             { name: "USPhonebook Phone", url: "https://www.usphonebook.com/{phoneDash}", badge: "free", fields: ["phone"], region: "US", desc: "US phone directory search" },
             { name: "Carrier Lookup", url: "https://freecarrierlookup.com/", badge: "free", fields: ["phone"], desc: "Identify phone carrier/provider" },
             { name: "NumVerify", url: "https://numverify.com/", badge: "freemium", fields: ["phone"], desc: "Phone number validation API" },
-            { name: "Phone Validator", url: "https://www.phonevalidator.com/index.aspx?p={phoneClean}", badge: "free", fields: ["phone"], region: "US", desc: "Validate US phone numbers" },
+            { name: "Phone Validator", url: "https://www.phonevalidator.com/", badge: "free", fields: ["phone"], region: "US", desc: "Validate US phone numbers" },
             { name: "Sync.me", url: "https://sync.me/search/?number={phoneClean}", badge: "freemium", fields: ["phone"], desc: "Caller ID and spam blocking" },
             { name: "411 Phone", url: "https://www.411.com/phone/1-{phoneDash}", badge: "free", fields: ["phone"], region: "US", desc: "Reverse phone directory" },
             { name: "WhitePages Phone", url: "https://www.whitepages.com/phone/{phoneClean}", badge: "freemium", fields: ["phone"], region: "US", desc: "Premium reverse phone lookup" },
@@ -1413,7 +1413,7 @@ const toolsDB = {
         tools: [
             { name: "WHOIS Lookup", url: "https://www.whois.com/whois/{domain}", badge: "free", fields: ["domain"], desc: "Domain registration information" },
             { name: "ViewDNS WHOIS", url: "https://viewdns.info/whois/?domain={domain}", badge: "free", fields: ["domain"], desc: "WHOIS with additional DNS tools" },
-            { name: "ICANN WHOIS", url: "https://lookup.icann.org/lookup?name={domain}", badge: "free", fields: ["domain"], desc: "Official ICANN WHOIS lookup" },
+            { name: "ICANN WHOIS", url: "https://lookup.icann.org/en", badge: "free", fields: ["domain"], desc: "Official ICANN WHOIS lookup" },
             { name: "RDAP Lookup", url: "https://client.rdap.org/?type=domain&object={domain}", badge: "free", fields: ["domain"], desc: "The registration record straight from the registry" },
             { name: "DomainTools", url: "https://whois.domaintools.com/{domain}", badge: "freemium", fields: ["domain"], desc: "Professional WHOIS research" },
             { name: "DNSdumpster", url: "https://dnsdumpster.com/", badge: "free", fields: ["domain"], desc: "DNS reconnaissance and mapping" },
@@ -1473,7 +1473,7 @@ const toolsDB = {
             { name: "Have I Been Pwned", url: "https://haveibeenpwned.com/account/{email}", badge: "free", fields: ["email"], desc: "Check email in known data breaches" },
             { name: "XposedOrNot", url: "https://api.xposedornot.com/v1/check-email/{email}", badge: "free", fields: ["email"], desc: "Breaches an email was in, as plain data. \"Not found\" means none" },
             { name: "Mozilla Monitor", url: "https://monitor.mozilla.org/", badge: "free", fields: ["email"], desc: "Mozilla's breach notification service" },
-            { name: "DeHashed", url: "https://dehashed.com/search?query={email}", badge: "paid", fields: ["email"], desc: "Leaked credentials database search" },
+            { name: "DeHashed", url: "https://app.dehashed.com/search", badge: "paid", fields: ["email"], desc: "Leaked credentials database search" },
             { name: "LeakCheck", url: "https://leakcheck.io/", badge: "freemium", fields: ["email"], desc: "Email breach lookup" },
             { name: "IntelligenceX", url: "https://intelx.io/?s={email}", badge: "freemium", fields: ["email"], desc: "Historical data and breach search" },
             { name: "LeakPeek", url: "https://leakpeek.com/", badge: "freemium", fields: ["email"], desc: "Breach database search" },
@@ -1494,7 +1494,7 @@ const toolsDB = {
             { name: "Archive.ph", url: "https://archive.ph/{domain}", badge: "free", fields: ["domain"], desc: "Archive.today mirror" },
             { name: "CachedView", url: "https://cachedview.com/", badge: "free", fields: ["domain"], desc: "Multi-source cache finder" },
             { name: "Common Crawl", url: "https://commoncrawl.org/", badge: "free", fields: ["domain"], desc: "Open web crawl data" },
-            { name: "UK Web Archive", url: "https://www.webarchive.org.uk/en/ukwa/search?text={domain}", badge: "free", fields: ["domain"], region: "GB", desc: "British Library web archive" },
+            { name: "UK Web Archive", url: "https://www.webarchive.org.uk/archive/*/http://{domain}", badge: "free", fields: ["domain"], region: "GB", desc: "British Library web archive" },
             { name: "Arquivo.pt", url: "https://arquivo.pt/page/search?q={domain}", badge: "free", fields: ["domain"], region: "PT", desc: "Portuguese web archive" },
             { name: "Perma.cc", url: "https://perma.cc/", badge: "free", fields: ["domain"], desc: "Create permanent web citations" }
         ]
@@ -1507,7 +1507,7 @@ const toolsDB = {
             { name: "TinEye", url: "https://tineye.com/search?url={imageUrl}", badge: "free", fields: ["imageUrl"], desc: "Reverse image search pioneer" },
             { name: "Yandex Images", url: "https://yandex.com/images/search?rpt=imageview&url={imageUrl}", badge: "free", fields: ["imageUrl"], desc: "Excellent for faces and Eastern European content" },
             { name: "Bing Visual", url: "https://www.bing.com/images/search?view=detailv2&iss=sbi&q=imgurl:{imageUrl}", badge: "free", fields: ["imageUrl"], desc: "Microsoft's visual search" },
-            { name: "Baidu Images", url: "https://graph.baidu.com/details?isfromtus498=1&tn=pc&queryImageUrl={imageUrl}", badge: "free", fields: ["imageUrl"], desc: "Chinese reverse image search" },
+            { name: "Baidu Images", url: "https://graph.baidu.com/pcpage/index?tpl_from=pc", badge: "free", fields: ["imageUrl"], desc: "Chinese reverse image search" },
             { name: "PimEyes", url: "https://pimeyes.com/en", badge: "paid", fields: ["imageUrl"], desc: "Facial recognition search engine" },
             { name: "FaceCheck.ID", url: "https://facecheck.id/", badge: "freemium", fields: ["imageUrl"], desc: "Reverse face search" },
             { name: "Search4faces", url: "https://search4faces.com/", badge: "free", fields: ["imageUrl"], desc: "VK and OK.ru face search" },
@@ -1536,10 +1536,10 @@ const toolsDB = {
             { name: "Google Finance", url: "https://www.google.com/finance?q={company}", badge: "free", fields: ["company"], desc: "Stock and company financials" },
             { name: "Yahoo Finance", url: "https://finance.yahoo.com/lookup?s={company}", badge: "free", fields: ["company"], desc: "Financial data and news" },
             { name: "Bloomberg", url: "https://www.bloomberg.com/search?query={company}", badge: "freemium", fields: ["company"], desc: "Business and market news" },
-            { name: "Reuters", url: "https://www.reuters.com/search/news?blob={company}", badge: "free", fields: ["company"], desc: "Business news search" },
+            { name: "Reuters", url: "https://www.reuters.com/site-search/?query={company}", badge: "free", fields: ["company"], desc: "Business news search" },
             { name: "OpenSanctions", url: "https://www.opensanctions.org/search/?q={company}", badge: "free", fields: ["company"], desc: "Global sanctions database" },
             { name: "Bizapedia", url: "https://www.bizapedia.com/", badge: "free", fields: ["company"], region: "US", desc: "US business entity search" },
-            { name: "Owler", url: "https://www.owler.com/company/{company|slug}", badge: "freemium", fields: ["company"], desc: "Competitive intelligence" }
+            { name: "Owler", url: "https://www.owler.com/company/{company|joined}", badge: "freemium", fields: ["company"], desc: "Competitive intelligence" }
         ]
     },
     court: {
@@ -1632,11 +1632,11 @@ const toolsDB = {
         tools: [
             { name: "NHTSA VIN Decoder", url: "https://vpic.nhtsa.dot.gov/decoder/", badge: "free", fields: ["vin"], region: "US", desc: "Official US VIN decoder" },
             { name: "NHTSA VIN Data", url: "https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/{vin}?format=xml", badge: "free", fields: ["vin"], region: "US", desc: "The same decode as plain data, with the VIN filled in" },
-            { name: "NHTSA Recalls", url: "https://www.nhtsa.gov/recalls?vin={vin}", badge: "free", fields: ["vin"], region: "US", desc: "Vehicle recall lookup" },
+            { name: "NHTSA Recalls", url: "https://www.nhtsa.gov/recalls", badge: "free", fields: ["vin"], region: "US", desc: "Vehicle recall lookup" },
             { name: "VINCheck NICB", url: "https://www.nicb.org/vincheck", badge: "free", fields: ["vin"], region: "US", desc: "Check if vehicle was reported stolen" },
             { name: "CarFax", url: "https://www.carfax.com/vehicle-history-reports/?vin={vin}", badge: "paid", fields: ["vin"], region: "US", desc: "Comprehensive vehicle history" },
             { name: "AutoCheck", url: "https://www.autocheck.com/vehiclehistory/?vin={vin}", badge: "paid", fields: ["vin"], region: "US", desc: "Experian vehicle history reports" },
-            { name: "VINDecoder.net", url: "https://www.vindecoder.net/{vin}", badge: "free", fields: ["vin"], desc: "Free VIN decoding service" },
+            { name: "VINDecoder.net", url: "https://www.vindecoder.net/", badge: "free", fields: ["vin"], desc: "Free VIN decoding service" },
             { name: "FindByPlate", url: "https://findbyplate.com/", badge: "freemium", fields: ["licensePlate"], region: "US", desc: "License plate lookup" },
             { name: "Faxvin", url: "https://www.faxvin.com/license-plate-lookup", badge: "freemium", fields: ["licensePlate"], region: "US", desc: "License plate to VIN" },
             { name: "FMCSA Carrier", url: "https://safer.fmcsa.dot.gov/CompanySnapshot.aspx", badge: "free", fields: ["company"], region: "US", desc: "Commercial carrier lookup" },
@@ -1668,13 +1668,13 @@ const toolsDB = {
             { name: "Lobbying Disclosure", url: "https://lda.gov/system/public/", badge: "free", fields: [], region: "US", desc: "Federal lobbying database" },
             { name: "FARA Database", url: "https://efile.fara.gov/ords/fara/f?p=1381:1", badge: "free", fields: [], region: "US", desc: "Foreign agent registrations" },
             { name: "USASpending", url: "https://www.usaspending.gov/search/?hash=", badge: "free", fields: ["company"], region: "US", desc: "Federal contract spending" },
-            { name: "SAM.gov", url: "https://sam.gov/search/?keywords={company}", badge: "free", fields: ["company"], region: "US", desc: "Federal contractor registry" },
+            { name: "SAM.gov", url: "https://sam.gov/search/?index=_all&page=1&pageSize=25&sort=-modifiedDate&sfm%5BsimpleSearch%5D%5BkeywordRadio%5D=ALL&sfm%5BsimpleSearch%5D%5BkeywordTags%5D%5B0%5D%5Bkey%5D={company|twice}&sfm%5BsimpleSearch%5D%5BkeywordTags%5D%5B0%5D%5Bvalue%5D={company|twice}", badge: "free", fields: ["company"], region: "US", desc: "Federal contractor registry" },
             { name: "GovTribe", url: "https://govtribe.com/", badge: "freemium", fields: ["company"], region: "US", desc: "Government contracting intel" },
             { name: "FOIA.gov", url: "https://www.foia.gov/", badge: "free", fields: [], region: "US", desc: "FOIA request portal" },
             { name: "MuckRock", url: "https://www.muckrock.com/foi/list/", badge: "freemium", fields: [], region: "US", desc: "FOIA request platform" },
             { name: "DocumentCloud", url: "https://www.documentcloud.org/app?q={company}", badge: "free", fields: ["company"], desc: "Public document repository" },
             { name: "Congress.gov", url: "https://www.congress.gov/search?q={first}+{last}", badge: "free", fields: ["firstName", "lastName"], region: "US", desc: "Congressional records" },
-            { name: "GovInfo", url: "https://www.govinfo.gov/app/search/{first}+{last}", badge: "free", fields: ["firstName", "lastName"], region: "US", desc: "US government publications" },
+            { name: "GovInfo", url: "https://www.govinfo.gov/app/search/%7B%22query%22%3A%22{first}%20{last}%22%2C%22offset%22%3A0%7D", badge: "free", fields: ["firstName", "lastName"], region: "US", desc: "US government publications" },
             { name: "Regulations.gov", url: "https://www.regulations.gov/search?filter={company}", badge: "free", fields: ["company"], region: "US", desc: "Federal regulatory comments" },
             { name: "Federal Register", url: "https://www.federalregister.gov/documents/search?conditions[term]={company}", badge: "free", fields: ["company"], region: "US", desc: "Federal regulations search" },
             { name: "FDA Inspections", url: "https://datadashboard.fda.gov/ora/cd/inspections.htm", badge: "free", fields: [], region: "US", desc: "FDA inspection database" },
@@ -1723,7 +1723,7 @@ const toolsDB = {
         tools: [
             { name: "Companies House (UK)", url: "https://find-and-update.company-information.service.gov.uk/search/companies?q={company}", badge: "free", fields: ["company"], region: "GB", desc: "UK company registry" },
             { name: "Canadian Corp (SEDAR+)", url: "https://www.sedarplus.ca/landingpage/", badge: "free", fields: ["company"], region: "CA", desc: "Canadian corporate filings" },
-            { name: "Societe.com (FR)", url: "https://www.societe.com/cgi-bin/search?champs={company}", badge: "freemium", fields: ["company"], region: "FR", desc: "French company database" },
+            { name: "Annuaire des Entreprises (FR)", url: "https://annuaire-entreprises.data.gouv.fr/rechercher?terme={company}", badge: "free", fields: ["company"], region: "FR", desc: "The French state's company directory" },
             { name: "Infogreffe (FR)", url: "https://www.infogreffe.fr/", badge: "freemium", fields: ["company"], region: "FR", desc: "French business registry" },
             { name: "Handelsregister (DE)", url: "https://www.handelsregister.de/", badge: "free", fields: ["company"], region: "DE", desc: "German company registry" },
             { name: "Unternehmensregister (DE)", url: "https://www.unternehmensregister.de/", badge: "free", fields: ["company"], region: "DE", desc: "German business portal" },
@@ -1761,7 +1761,7 @@ const toolsDB = {
             { name: "Ecosia", url: "https://www.ecosia.org/search?q={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "Eco-friendly search" },
             { name: "Qwant", url: "https://www.qwant.com/?q={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "European privacy search" },
             { name: "Million Short", url: "https://millionshort.com/search?keywords={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "Remove top results" },
-            { name: "Boardreader", url: "https://boardreader.com/s/{first}+{last}.html", badge: "free", fields: ["firstName", "lastName"], desc: "Forum search engine" },
+            { name: "Boardreader", url: "https://boardreader.com/s/{first}%20{last}.html", badge: "free", fields: ["firstName", "lastName"], desc: "Forum search engine" },
             { name: "Marginalia", url: "https://marginalia-search.com/search?query={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "Non-commercial web search" }
         ]
     },
@@ -1770,8 +1770,8 @@ const toolsDB = {
         tools: [
             { name: "Google News", url: "https://news.google.com/search?q={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "Google news aggregator" },
             { name: "Bing News", url: "https://www.bing.com/news/search?q={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "Microsoft news search" },
-            { name: "Newspapers.com", url: "https://www.newspapers.com/search/#query={first}+{last}", badge: "freemium", fields: ["firstName", "lastName"], desc: "Historical newspaper database" },
-            { name: "NewspaperArchive", url: "https://newspaperarchive.com/search/?pep={first}+{last}", badge: "paid", fields: ["firstName", "lastName"], desc: "Historical papers archive" },
+            { name: "Newspapers.com", url: "https://www.newspapers.com/results/?keyword=%22{first}+{last}%22", badge: "freemium", fields: ["firstName", "lastName"], desc: "Historical newspaper database" },
+            { name: "NewspaperArchive", url: "https://newspaperarchive.com/tags/?pf={first}&pl={last}", badge: "paid", fields: ["firstName", "lastName"], desc: "Historical papers archive" },
             { name: "Chronicling America", url: "https://www.loc.gov/collections/chronicling-america/?q={first}+{last}", badge: "free", fields: ["firstName", "lastName"], region: "US", desc: "Library of Congress newspapers" },
             { name: "Factiva", url: "https://www.dowjones.com/professional/factiva/", badge: "paid", fields: [], desc: "Dow Jones news database" },
             { name: "Internet Archive News", url: "https://archive.org/details/tv?q={first}+{last}", badge: "free", fields: ["firstName", "lastName"], desc: "TV news archive" },
@@ -1960,9 +1960,15 @@ function esc(s) {
     return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
 // {last} is encoded as typed. {last|slug} joins the words with hyphens first, for sites whose addresses are names.
+// {company|twice} is for a site that decodes its address twice, where AT&T would end at the &.
+// {company|joined} is for a site that writes Bank of America as bankofamerica and AT&T as att.
 function buildUrl(tpl, v) {
-    return tpl.replace(/\{(\w+)(\|slug)?\}/g, (all, key, slug) =>
-        key in v ? encodeURIComponent(slug ? v[key].replace(/\s+/g, '-') : v[key]) : all);
+    return tpl.replace(/\{(\w+)(\|slug|\|twice|\|joined)?\}/g, (all, key, how) => {
+        if (!(key in v)) return all;
+        if (how === '|joined') return encodeURIComponent(v[key].toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ''));
+        const text = encodeURIComponent(how === '|slug' ? v[key].replace(/\s+/g, '-') : v[key]);
+        return how === '|twice' ? encodeURIComponent(text) : text;
+    });
 }
 function validateInputs() {
     document.querySelectorAll('.input-pill, .quick-field').forEach(g => {

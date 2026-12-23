@@ -60,3 +60,7 @@
 - Paste up to 50 lines into the main box and go through them with Previous and Next. Each line is read on its own, and an export covers the whole list.
 - Add your own sources in Settings, with a placeholder where the search goes, and untick built-in ones you never use. Both are kept in your browser and can move to another one as a file.
 - `tools/check_sources.py --browser` opens the sources that come filled in and reads each page, so it finds the ones that keep your search in the address and ignore it. `--only` takes several names with commas between them.
+- GovInfo, SAM.gov, Boardreader, Newspapers.com, NewspaperArchive, UK Web Archive, Reuters and Owler open with your search filled in again. Each had stopped using the address SPECTRE had for it, so its page looked like there was nothing to find.
+- ICANN WHOIS, Phone Validator, Spy Dialer, VINDecoder.net, NHTSA Recalls, DeHashed and Baidu Images are marked "Type it there", because they ignore a search that comes with the address.
+- Annuaire des Entreprises, the French government's company register, takes the place of Societe.com.
+- Yasni opens over https, so the name you typed is no longer sent in the clear.
