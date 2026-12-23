@@ -2269,7 +2269,8 @@ function showMarks() {
     const box = document.getElementById('marksSummary');
     box.hidden = !marks.length;
     box.textContent = `Opened ${marks.filter(m => m.opened).length}, found ${count('found')}, nothing ${count('nothing')}, blocked ${count('blocked')}. `
-        + "These marks and notes aren't saved. Export them before you start another search or close the page.";
+        + (keepWork() ? 'These marks and notes last until you start another search or close this tab, so export the ones you need.'
+            : "These marks and notes aren't saved. Export them before you start another search or close the page.");
 }
 // What this search was for, as typed.
 function searchedFields(typed = state.typed) {
@@ -3025,6 +3026,58 @@ function searchFor(line) {
 }
 
 // ============================================
+// THROUGH A RELOAD
+// ============================================
+// The search, the list, the filters and the marks are kept in sessionStorage, which belongs to this tab alone and goes
+// away with it. A copy in any other format is dropped, so change the number along with the shape.
+const WORK = 'spectre-work', WORK_FORMAT = 1;
+const workFields = () => ['mainSearchInput', 'toolSearch', ...Object.entries(FIELDS).flatMap(([key, field]) => [key, field.start])];
+// JSON has no Map, and it turns a time into text.
+const packMarks = marks => [...marks].filter(([, mark]) => isMarked(mark));
+const unpackMarks = marks => new Map(marks.map(([id, mark]) => [id, { ...mark, opened: mark.opened && new Date(mark.opened) }]));
+function keepWork() {
+    try {
+        if (!state.typed && !list.length) { sessionStorage.removeItem(WORK); return true; }
+        const { mode, price, scope, text, typed, searched, collapsed, marks } = state;
+        const work = { format: WORK_FORMAT, link: location.hash, mode, price, scope, text, typed, searched, collapsed: [...collapsed], marks: packMarks(marks),
+            fields: Object.fromEntries(workFields().map(id => [id, document.getElementById(id).value])), moreFields: !document.getElementById('extendedBar').hidden,
+            list: list.map(line => ({ ...line, marks: packMarks(line.marks) })), at, base, replaced, chosenType, before };
+        sessionStorage.setItem(WORK, JSON.stringify(work));
+        return true;
+    } catch {
+        // Storage is blocked or full. No copy is better than an old one.
+        try { sessionStorage.removeItem(WORK); } catch {}
+        return false;
+    }
+}
+function keptWork() {
+    try {
+        const work = JSON.parse(sessionStorage.getItem(WORK));
+        if (work?.format !== WORK_FORMAT) return null;
+        const lines = work.list.map(line => ({ ...line, searched: line.searched && new Date(line.searched), marks: unpackMarks(line.marks) }));
+        return { ...work, list: lines, searched: work.searched && new Date(work.searched), collapsed: new Set(work.collapsed),
+            marks: lines[work.at]?.marks || unpackMarks(work.marks), values: work.typed && getInputValues(work.typed) };
+    } catch { return null; }
+}
+function restoreWork({ fields, moreFields, mode, price, scope, text, typed, values, searched, collapsed, marks, ...rest }) {
+    if (scope !== 'all' && !scope.startsWith('group:') && !toolsDB[scope]) scope = 'all';
+    Object.assign(state, { price, scope, text, typed, values, searched, collapsed, marks });
+    ({ list, at, base, replaced, chosenType, before } = rest);
+    Object.entries(fields).forEach(([id, value]) => document.getElementById(id).value = value);
+    const main = document.getElementById('mainSearchInput').value;
+    document.getElementById('detected').hidden = !clean(main);
+    document.getElementById('detectedType').value = chosenType || detectInput(main);
+    showPanel('extendedToggle', 'extendedBar', moreFields);
+    drawList();
+    validateInputs();
+    if (mode === 'results') showResults();
+    renderResults();
+}
+// Most work is kept as it's done, with every redraw and mark. This catches the rest, like a field that was only typed in.
+window.addEventListener('pagehide', keepWork);
+document.addEventListener('visibilitychange', () => { if (document.hidden) keepWork(); });
+
+// ============================================
 // SEARCH FROM A LINK
 // ============================================
 // index.html#phone=3055550142 fills in the search and runs it, as other apps link here. Several fields work
@@ -3076,8 +3129,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const pick = own => named.filter(([code]) => covered.has(code) === own).map(([code, name]) => option(code, name)).join('');
     document.getElementById('qCountry').innerHTML = document.getElementById('country').innerHTML = option('', 'Any country')
         + `<optgroup label="With sources of their own">${pick(true)}</optgroup><optgroup label="Everywhere else">${pick(false)}</optgroup>`;
+    const kept = keptWork();
     renderResults();
-    if (!searchFromLink()) document.getElementById('mainSearchInput')?.focus();
+    // A link that was just opened starts its own search. Reloading its page, or coming back to it, carries on.
+    const carryOn = kept && kept.link === location.hash && performance.getEntriesByType('navigation')[0]?.type !== 'navigate';
+    if (!carryOn && searchFromLink()) return;
+    if (kept) restoreWork(kept);
+    if (state.mode === 'landing') document.getElementById('mainSearchInput').focus();
 });
 </script>
 </body>

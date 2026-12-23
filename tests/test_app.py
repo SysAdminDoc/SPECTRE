@@ -655,25 +655,6 @@ def test_a_huge_paste_keeps_its_message_on_screen(app):
     assert box["x"] >= 0 and box["y"] >= 0
 
 
-@pytest.mark.parametrize("engine", ["chromium", "firefox"])
-def test_reloading_or_coming_back_starts_clean(playwright, engine):
-    b = getattr(playwright, engine).launch(headless=True)
-    a = App(b, permissions=[])
-    try:
-        a.search(qFirst="John", qLast="Smith")
-        a.page.locator("#toolSearch").fill("facebook")
-        a.page.reload()
-        assert a.page.evaluate("[...document.querySelectorAll('input')].filter(i => i.value !== i.defaultValue).map(i => i.id)") == []
-        a.search(qFirst="John", qLast="Smith")
-        a.page.locator("#toolSearch").fill("facebook")
-        a.page.goto("https://example.com/")
-        a.page.go_back()
-        shown, text = a.page.evaluate("[document.getElementById('toolSearch').value, state.text]")
-        assert shown == text
-    finally:
-        b.close()
-
-
 def test_reference_links_stay_folded_until_asked_for(app):
     a = app().search(qFirst="John", qLast="Smith")
     card = a.page.locator("[data-category=reference]")
@@ -802,6 +783,137 @@ def test_messages_are_announced(app):
     a = app()
     a.page.evaluate("runSearch()")
     assert "Enter at least one parameter" in a.page.locator("[role=status]", has_text="Enter at least").inner_text()
+
+
+# Through a reload
+
+
+WORK_ON_SCREEN = """() => ({
+    page: state.mode, shown: [...document.querySelectorAll('.landing-page, .results-page')].filter(e => e.offsetParent).map(e => e.id),
+    fields: Object.fromEntries(workFields().map(id => [id, document.getElementById(id).value])),
+    filters: [state.price, state.scope, state.text, [...state.collapsed].sort()],
+    pressed: [...document.querySelectorAll('[aria-pressed=true]')].map(b => b.textContent.trim()),
+    rows: [...document.querySelectorAll('#resultsGrid .tool-item')].map(e => e.innerText),
+    notes: [...document.querySelectorAll('.mark-note')].map(e => e.value),
+    marks: document.getElementById('marksSummary').textContent,
+    lines: list.map(l => [l.text, l.chosen, l.edits, l.typed, String(l.searched), [...l.marks].map(([id, m]) => [id, String(m.opened), m.verdict, m.note])]), at, base,
+    searched: String(state.searched), detected: document.getElementById('detected').hidden, more: document.getElementById('extendedBar').hidden })"""
+
+
+def reload(a):
+    """What the page held just before a reload, and what it holds after."""
+    held = a.page.evaluate(WORK_ON_SCREEN)
+    a.page.reload()
+    a.settle()
+    return held, a.page.evaluate(WORK_ON_SCREEN)
+
+
+@pytest.mark.parametrize("engine", ["chromium", "firefox"])
+def test_a_reload_or_coming_back_carries_on(playwright, engine):
+    b = getattr(playwright, engine).launch(headless=True)
+    a = App(b, permissions=[])
+    try:
+        a.search(qFirst="John", qLast="Smith", qCity="Denver", qState="CO")
+        a.page.get_by_role("button", name="Any price").click()
+        a.page.locator("[data-category=people] .category-header").click()
+        a.page.evaluate("""() => { const [one, two] = state.rows;
+            setMark(one, { opened: new Date(), verdict: 'found' }); setMark(two, { note: 'same <b>street</b>' }); }""")
+        a.page.locator("#country").select_option("US")
+        a.page.locator("#toolSearch").fill("e")
+        held, now = reload(a)
+        assert now == held
+        assert now["page"] == "results" and "Opened 1, found 1" in now["marks"] and now["filters"][2] == "e"
+        a.page.goto("https://example.com/")
+        a.page.go_back()
+        a.settle()
+        assert a.page.evaluate(WORK_ON_SCREEN) == held
+        assert a.errors == []
+    finally:
+        b.close()
+
+
+def test_a_pasted_list_survives_a_reload(app):
+    a = app()
+    a.fill(qState="FL")
+    paste(a, "dana_w", "dana@example.com", "(305) 555-0142")
+    a.page.evaluate("runSearch()")
+    a.page.evaluate("setMark(state.rows.find(r => r.name === 'GitHub'), { verdict: 'nothing' })")
+    a.page.locator("#resultsPage").get_by_role("button", name="Next").click()
+    a.page.evaluate("setMark(state.rows.find(r => r.name === 'Epieos'), { verdict: 'found', note: 'two hits' })")
+    held, now = reload(a)
+    assert now == held
+    assert (now["at"], now["fields"]["email"], now["base"]["state"]) == (1, "dana@example.com", "FL")
+    # The line and the page still share one set of marks, so a new one lands in the export.
+    a.page.evaluate("setMark(state.rows.find(r => r.name === 'Epieos'), { note: 'three hits' })")
+    a.page.locator("#resultsPage").get_by_role("button", name="Previous").click()
+    assert row_of(a, "GitHub").locator(".verdict[aria-pressed=true]").inner_text() == "Nothing"
+    assert "three hits" in a.export("csv")
+
+
+def test_the_start_page_comes_back_as_it_was_left(app):
+    a = app()
+    paste(a, "dana_w", "jo_b")
+    a.page.evaluate("runSearch()")
+    a.page.evaluate("goHome()")
+    a.page.locator("#mainSearchInput").fill("dana_x")
+    held, now = reload(a)
+    assert now == held
+    assert (now["page"], now["fields"]["qUsername"]) == ("landing", "dana_x")
+    # Emptying the box still brings the pasted line back.
+    a.page.locator("#mainSearchInput").fill("")
+    assert a.page.evaluate("list[0].text") == "dana_w"
+
+
+def test_clear_and_a_new_tab_start_empty(app):
+    a = app().search(qUsername="dana_w")
+    assert a.page.evaluate("sessionStorage.length") == 1
+    other = a.context.new_page()
+    other.goto(URL)
+    assert other.evaluate("state.typed") is None
+    a.page.evaluate("clearAll()")
+    assert a.page.evaluate("sessionStorage.length") == 0
+    a.page.reload()
+    assert a.page.evaluate("[state.mode, state.typed]") == ["landing", None]
+    assert a.page.locator("#qUsername").input_value() == ""
+
+
+def test_a_link_wins_over_the_kept_search_until_it_is_the_kept_search(app):
+    a = app().search(qUsername="dana_w")
+    a.page.evaluate("setMark(state.rows.find(r => r.name === 'GitHub'), { verdict: 'found' })")
+    a.page.goto("https://example.com/")
+    a.page.goto(URL + "#phone=3055550142")
+    a.settle()
+    assert (a.page.locator("#username").input_value(), a.page.locator("#phone").input_value()) == ("", "3055550142")
+    assert a.page.evaluate("state.marks.size") == 0
+    a.page.evaluate("setMark(state.rows.find(r => r.name === 'USPhonebook Phone'), { verdict: 'nothing' })")
+    held, now = reload(a)
+    assert now == held and "nothing 1" in now["marks"]
+    # The same link opened again is a fresh start.
+    a.page.goto("https://example.com/")
+    a.page.goto(URL + "#phone=3055550142")
+    a.settle()
+    assert a.page.evaluate("[state.typed.phone, state.marks.size]") == ["3055550142", 0]
+
+
+@pytest.mark.parametrize("kept", ['{"format":999,"typed":{"username":"old"}}', '{"format":1}', "not json", "null"])
+def test_a_kept_search_it_cannot_read_is_dropped(app, kept):
+    a = app()
+    # Written after the page's own copy, on the way out.
+    a.page.evaluate("kept => { window.addEventListener('pagehide', () => sessionStorage.setItem('spectre-work', kept)); }", kept)
+    a.page.reload()
+    a.settle()
+    assert a.page.evaluate("[state.mode, state.typed, sessionStorage.length]") == ["landing", None, 0]
+    assert a.errors == []
+
+
+def test_marks_say_so_when_they_cannot_be_kept(app):
+    block = "Object.defineProperty(window, 'sessionStorage', { get() { throw new DOMException('denied', 'SecurityError'); } });"
+    a = app(init=block).search(qUsername="dana_w")
+    a.page.evaluate("setMark(state.rows.find(r => r.name === 'GitHub'), { verdict: 'found' })")
+    assert "aren't saved" in a.page.locator("#marksSummary").inner_text()
+    a.page.reload()
+    assert a.page.evaluate("[state.mode, state.typed]") == ["landing", None]
+    assert a.errors == []
 
 
 # When the browser blocks storage or the clipboard
@@ -967,7 +1079,7 @@ def test_opening_a_source_marks_it_with_the_time(app):
     assert a.page.locator(".tool-mark").count() == 2
     summary = a.page.locator("#marksSummary").inner_text()
     assert summary.startswith("Opened 2, found 0, nothing 0, blocked 0.")
-    assert "aren't saved" in summary
+    assert "last until you start another search or close this tab" in summary
 
 
 def test_open_all_marks_only_the_sources_that_opened(blocking_browser):
@@ -1626,7 +1738,7 @@ def test_it_says_so_when_every_fitting_source_is_hidden(app):
     a = app()
     a.page.evaluate("setPrice('all')")
     a.search(qVIN="1M8GDM9AXKP042788")
-    a.page.evaluate("showSettingsModal(); state.rows.map(r => r.id).forEach(id => hideSource(id, true)); closeModal()")
+    a.page.evaluate("showSettingsModal(); state.rows.map(r => `${r.catId}/${r.source}`).forEach(id => hideSource(id, true)); closeModal()")
     assert "You hid every source that works with that" in a.page.locator("#emptyState").inner_text()
 
 
