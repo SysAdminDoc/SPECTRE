@@ -118,6 +118,14 @@ python tools/check_sources.py
 
 It takes about a minute, needs nothing but Python and doesn't change any files. Plenty of sites turn scripts away. Those are listed as blocked, which tells you nothing about how they work in a browser, so open them yourself before removing one. After a full pass, put the date in `SOURCES_CHECKED` near the top of the script in `index.html`. The page shows it, so someone with an old download can tell.
 
+A site can keep your search in the address and still ignore it. This opens every source that comes filled in, with something that's sure to have results, and reads what the page shows:
+
+```
+python tools/check_sources.py --browser
+```
+
+It takes about ten minutes and needs Playwright (`pip install playwright`, then `playwright install firefox`). The browser stays hidden. Sites that turn it away are listed on their own, and they aren't faults. To look at a few sources, add `--only` with a category or part of a name, or several with commas between them. That works for every check here.
+
 For usernames, there's a second check. Download [`data.json`](https://raw.githubusercontent.com/soxoj/maigret/main/maigret/resources/data.json) from Maigret, and this lists the profile addresses that differ from the ones it uses:
 
 ```
