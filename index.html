@@ -69,7 +69,6 @@ body {
     transition: background 0.3s, color 0.3s;
     font-size: 14px;
 }
-body.results-mode { overflow: hidden; height: 100vh; }
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: var(--bg-primary); }
 ::-webkit-scrollbar-thumb { background: var(--border-default); border-radius: 4px; }
@@ -403,11 +402,16 @@ button { font: inherit; color: inherit; }
 .results-page {
     display: none;
     flex-direction: column;
-    height: 100vh;
+    min-height: 100vh;
     opacity: 0;
     transition: opacity 0.3s;
 }
 .results-page.active { display: flex; opacity: 1; }
+/* The page scrolls under the fields and filters, unless the screen is too small to spare them the room. */
+@media (min-width: 769px) and (min-height: 601px) {
+    html { scroll-padding-top: calc(var(--top-height, 0px) + 0.5rem); }
+    .results-top { position: sticky; top: 0; z-index: 100; }
+}
 
 .results-header {
     background: var(--bg-secondary);
@@ -569,10 +573,10 @@ button { font: inherit; color: inherit; }
 .filter-pill[aria-pressed="true"] { border-color: var(--accent-primary); background: var(--glow-primary); color: var(--accent-primary); }
 
 /* Main Layout */
-.main-wrapper { display: flex; flex: 1; overflow: hidden; }
+.main-wrapper { display: flex; flex: 1; }
 
 /* Main Content */
-.main-content { flex: 1; overflow-y: auto; padding: 1rem; background: var(--bg-primary); }
+.main-content { flex: 1; min-width: 0; padding: 1rem; background: var(--bg-primary); }
 .results-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
@@ -619,7 +623,15 @@ button { font: inherit; color: inherit; }
 .category-count.active { background: var(--glow-primary); color: var(--accent-primary); }
 .category-toggle { font-size: 0.75rem; color: var(--text-muted); transition: transform 0.2s; }
 .category-header[aria-expanded="false"] .category-toggle { transform: rotate(-90deg); }
-.tool-list { max-height: 380px; overflow-y: auto; }
+/* A long card that shows everything takes the whole width, with its rows side by side. */
+.category-card:has(.more-rows:not([hidden])) { grid-column: 1 / -1; }
+.category-card:has(.more-rows:not([hidden])) .tool-rows { columns: 300px; column-gap: 0; }
+.show-all {
+    display: block; width: 100%; padding: 0.6rem 1rem; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+    color: var(--accent-primary); background: none; border: none; border-top: 1px solid var(--border-subtle);
+}
+.show-all:hover { background: var(--bg-tertiary); }
+.show-all:focus-visible { outline-offset: -2px; }
 .tool-item {
     display: flex;
     flex-wrap: wrap;
@@ -627,11 +639,12 @@ button { font: inherit; color: inherit; }
     padding: 0.55rem 1rem;
     border-bottom: 1px solid var(--border-subtle);
     gap: 0.5rem;
+    break-inside: avoid;
     transition: background 0.15s;
 }
 .tool-item:last-child { border-bottom: none; }
 .tool-item:hover { background: var(--bg-tertiary); }
-.tool-subhead { padding: 0.7rem 1rem 0.3rem; font-size: 0.75rem; font-weight: 600; color: var(--text-secondary); }
+.tool-subhead { break-after: avoid; padding: 0.7rem 1rem 0.3rem; font-size: 0.75rem; font-weight: 600; color: var(--text-secondary); }
 .tool-info { flex: 1; min-width: 0; }
 .tool-name {
     font-size: 0.875rem;
@@ -639,9 +652,7 @@ button { font: inherit; color: inherit; }
     color: var(--text-primary);
     text-decoration: none;
     display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
 }
 .tool-name:hover { color: var(--accent-primary); }
 .tool-desc { font-size: 0.75rem; line-height: 1.35; color: var(--text-muted); overflow-wrap: anywhere; }
@@ -895,12 +906,6 @@ button { font: inherit; color: inherit; }
     .controls-bar .btn { padding: 0.45rem 0.7rem; }
     .controls-bar .btn > span { display: none; }
 }
-/* On a phone held either way the whole page scrolls, so the fields can't push the results off the screen. */
-@media (max-width: 768px), (max-height: 600px) {
-    body.results-mode { overflow: visible; height: auto; }
-    .results-page { height: auto; min-height: 100vh; }
-    .main-wrapper, .main-content { overflow: visible; }
-}
 </style>
 </head>
 <body>
@@ -1062,6 +1067,7 @@ button { font: inherit; color: inherit; }
 
 <!-- Results Page -->
 <div class="results-page" id="resultsPage">
+    <div class="results-top" id="resultsTop">
     <header class="results-header">
         <button class="results-logo" onclick="goHome()" aria-label="SPECTRE, back to the start page">
             <span class="results-logo-icon" aria-hidden="true">👁️</span>
@@ -1177,6 +1183,7 @@ button { font: inherit; color: inherit; }
         </div>
     </div>
 
+    </div>
     <div class="main-wrapper">
         <main class="main-content" id="mainContent">
             <h1 class="sr-only" id="resultsHeading" tabindex="-1">Results</h1>
@@ -1222,6 +1229,7 @@ const state = {
     typed: null,         // the search on screen, as typed
     values: null,        // the same search, tidied up for addresses
     collapsed: new Set(['reference']),
+    full: new Set(),     // long cards showing every row
     rows: [],            // every row on screen
     generatedLinks: [],  // the rows whose address carries the search
     waiting: [],         // links Open All still has to open
@@ -2202,12 +2210,12 @@ function renderResults() {
         if (!rows.length) return '';
         const counts = [ready && `<span class="category-count active">${ready} ready</span>`,
             rows.length > ready && `<span class="category-count">${rows.length - ready} to type in</span>`].filter(Boolean).join('');
-        return cardHtml(catId, toolsDB[catId], counts, rows.map(rowHtml).join(''));
+        return cardHtml(catId, toolsDB[catId], counts, rows.map(rowHtml));
     });
     if (reference.length) {
         const list = reference.map((r, i) => (r.catId === reference[i - 1]?.catId ? '' : `<h3 class="tool-subhead">${esc(r.category)}</h3>`) + rowHtml(r));
         // With nothing else to show, there's no reason to keep these folded.
-        cards.push(cardHtml('reference', { name: 'Reference links', icon: '📚' }, `<span class="category-count">${reference.length}</span>`, list.join(''), !(state.generatedLinks.length + manual.length)));
+        cards.push(cardHtml('reference', { name: 'Reference links', icon: '📚' }, `<span class="category-count">${reference.length}</span>`, list, !(state.generatedLinks.length + manual.length)));
     }
     document.getElementById('resultsGrid').innerHTML = cards.join('');
     document.getElementById('activeCount').textContent = state.generatedLinks.length;
@@ -2217,16 +2225,31 @@ function renderResults() {
     showFilters();
     showEmptyState(state.generatedLinks.length + manual.length + (state.text.trim() ? reference.length : 0));
 }
+const FIRST_ROWS = 15;  // a card with more than this keeps the rest behind a button
 function cardHtml(id, cat, counts, rows, alone) {
-    const open = alone || !state.collapsed.has(id);
+    const open = alone || !state.collapsed.has(id), full = state.full.has(id), more = rows.slice(FIRST_ROWS);
     return `<section class="category-card" data-category="${id}">
         <h2><button class="category-header" aria-expanded="${open}">
             <span class="category-title"><span class="category-icon" aria-hidden="true">${cat.icon}</span>
             <span class="category-name">${esc(cat.name)}</span>${counts}</span>
             <span class="category-toggle" aria-hidden="true">▼</span>
         </button></h2>
-        <div class="tool-list"${open ? '' : ' hidden'}>${rows}</div>
+        <div class="tool-list"${open ? '' : ' hidden'}>
+            <div class="tool-rows">${rows.slice(0, FIRST_ROWS).join('')}${more.length ? `<div class="more-rows"${full ? '' : ' hidden'}>${more.join('')}</div>` : ''}</div>
+            ${more.length ? `<button class="show-all" aria-expanded="${full}">${showAllText(full, rows.length)}</button>` : ''}
+        </div>
     </section>`;
+}
+function showAllText(full, count) { return full ? `Show the first ${FIRST_ROWS}` : `Show all ${count}`; }
+function showAll(button) {
+    const card = button.closest('.category-card'), more = card.querySelector('.more-rows'), full = more.hidden;
+    state.full[full ? 'add' : 'delete'](card.dataset.category);
+    more.hidden = !full;
+    button.setAttribute('aria-expanded', full);
+    button.textContent = showAllText(full, card.querySelectorAll('.tool-item').length);
+    // On to the first new row, since the button is now below all of them.
+    if (full) more.querySelector('.tool-name').focus();
+    else button.scrollIntoView({ block: 'nearest' });
 }
 function rowHtml(r) {
     const hint = r.kind === 'manual' ? ` title="Copies ${esc(r.paste)} for you to paste there"` : '';
@@ -2328,6 +2351,7 @@ async function copyText(text, done) {
 function onResultsClick(e) {
     const header = e.target.closest('.category-header');
     if (header) { foldCard(header, header.getAttribute('aria-expanded') === 'true'); return; }
+    if (e.target.closest('.show-all')) { showAll(e.target); return; }
     const row = state.rows.find(r => r.id === e.target.closest('.tool-item')?.dataset.id);
     if (!row) return;
     const verdict = e.target.closest('.verdict')?.dataset.verdict;
@@ -3044,8 +3068,8 @@ const unpackMarks = marks => new Map(marks.map(([id, mark]) => [id, { ...mark, o
 function keepWork() {
     try {
         if (!state.typed && !list.length) { sessionStorage.removeItem(WORK); return true; }
-        const { mode, price, scope, text, typed, searched, collapsed, marks } = state;
-        const work = { format: WORK_FORMAT, link: location.hash, mode, price, scope, text, typed, searched, collapsed: [...collapsed], marks: packMarks(marks),
+        const { mode, price, scope, text, typed, searched, collapsed, full, marks } = state;
+        const work = { format: WORK_FORMAT, link: location.hash, mode, price, scope, text, typed, searched, collapsed: [...collapsed], full: [...full], marks: packMarks(marks),
             fields: Object.fromEntries(workFields().map(id => [id, document.getElementById(id).value])), moreFields: !document.getElementById('extendedBar').hidden,
             list: list.map(line => ({ ...line, marks: packMarks(line.marks) })), at, base, replaced, chosenType, before };
         sessionStorage.setItem(WORK, JSON.stringify(work));
@@ -3061,13 +3085,13 @@ function keptWork() {
         const work = JSON.parse(sessionStorage.getItem(WORK));
         if (work?.format !== WORK_FORMAT) return null;
         const lines = work.list.map(line => ({ ...line, searched: line.searched && new Date(line.searched), marks: unpackMarks(line.marks) }));
-        return { ...work, list: lines, searched: work.searched && new Date(work.searched), collapsed: new Set(work.collapsed),
+        return { ...work, list: lines, searched: work.searched && new Date(work.searched), collapsed: new Set(work.collapsed), full: new Set(work.full),
             marks: lines[work.at]?.marks || unpackMarks(work.marks), values: work.typed && getInputValues(work.typed) };
     } catch { return null; }
 }
-function restoreWork({ fields, moreFields, mode, price, scope, text, typed, values, searched, collapsed, marks, ...rest }) {
+function restoreWork({ fields, moreFields, mode, price, scope, text, typed, values, searched, collapsed, full, marks, ...rest }) {
     if (scope !== 'all' && !scope.startsWith('group:') && !toolsDB[scope]) scope = 'all';
-    Object.assign(state, { price, scope, text, typed, values, searched, collapsed, marks });
+    Object.assign(state, { price, scope, text, typed, values, searched, collapsed, full, marks });
     ({ list, at, base, replaced, chosenType, before } = rest);
     Object.entries(fields).forEach(([id, value]) => document.getElementById(id).value = value);
     const main = document.getElementById('mainSearchInput').value;
@@ -3120,6 +3144,9 @@ window.addEventListener('hashchange', searchFromLink);
 // ============================================
 document.addEventListener('DOMContentLoaded', () => {
     initTheme();
+    // Keeps a row reached with Tab from stopping underneath the fields and filters.
+    const top = document.getElementById('resultsTop');
+    new ResizeObserver(() => document.documentElement.style.setProperty('--top-height', `${top.offsetHeight}px`)).observe(top);
     loadSources();
     showSourceCount();
     document.querySelector('.about-copy').innerHTML = aboutCopy();

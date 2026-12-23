@@ -655,6 +655,52 @@ def test_a_huge_paste_keeps_its_message_on_screen(app):
     assert box["x"] >= 0 and box["y"] >= 0
 
 
+SCROLLING_BOXES = """() => { const boxes = new Set();
+    document.querySelectorAll('.tool-item').forEach(e => { while ((e = e.parentElement) !== document.body)
+        if (/auto|scroll|hidden/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1) boxes.add(e.className); });
+    return [...boxes]; }"""
+
+
+@pytest.mark.parametrize("width, height", [(1280, 900), (390, 844)])
+def test_only_the_page_scrolls_and_long_cards_start_short(app, width, height):
+    a = app(viewport={"width": width, "height": height}).search(qUsername="dana_w")
+    card = a.page.locator("[data-category=social]")
+    count = a.page.evaluate("state.rows.filter(r => r.catId === 'social').length")
+    assert count > 15 and card.locator(".tool-item:visible").count() == 15
+    assert a.page.evaluate(SCROLLING_BOXES) == [] and fits(a.page)
+    more = card.locator(".show-all")
+    assert (more.inner_text(), more.get_attribute("aria-expanded")) == (f"Show all {count}", "false")
+    more.click()
+    assert (more.get_attribute("aria-expanded"), card.locator(".tool-item:visible").count()) == ("true", count)
+    # The keyboard goes on from the first new row, and it isn't underneath the fields.
+    assert a.page.evaluate("document.activeElement === document.querySelectorAll('[data-category=social] .tool-name')[15]")
+    assert a.page.evaluate("""() => { const e = document.activeElement, box = e.getBoundingClientRect();
+        return document.elementFromPoint(box.x + 5, box.y + 5) === e; }""")
+    assert a.page.evaluate(SCROLLING_BOXES) == [] and fits(a.page)
+    a.page.evaluate("setPrice('all')")
+    assert more.get_attribute("aria-expanded") == "true"
+    more.click()
+    assert card.locator(".tool-item:visible").count() == 15 and more.is_visible()
+
+
+def test_rows_behind_show_all_still_count(app):
+    a = app().search(qUsername="dana_w")
+    last = a.page.locator("[data-category=social] .tool-item").last
+    name = last.locator(".tool-name").inner_text()
+    assert not last.is_visible() and name in a.urls()
+    a.page.locator("#toolSearch").fill(name)
+    assert last.is_visible() and not a.page.locator("[data-category=social] .show-all").count()
+
+
+def test_the_fields_and_filters_stay_on_screen(app):
+    a = app(viewport={"width": 1280, "height": 900}).search(qUsername="dana_w")
+    a.page.evaluate("scrollTo(0, 200)")
+    assert a.page.evaluate("[scrollY, document.getElementById('resultsTop').getBoundingClientRect().top]") == [200, 0]
+    a.page.locator("#toolSearch").click()
+    a.page.locator("#exportDropdown > button").click()
+    a.page.locator("#exportMenu").get_by_role("button", name="CSV").click(trial=True)
+
+
 def test_reference_links_stay_folded_until_asked_for(app):
     a = app().search(qFirst="John", qLast="Smith")
     card = a.page.locator("[data-category=reference]")
@@ -791,7 +837,7 @@ def test_messages_are_announced(app):
 WORK_ON_SCREEN = """() => ({
     page: state.mode, shown: [...document.querySelectorAll('.landing-page, .results-page')].filter(e => e.offsetParent).map(e => e.id),
     fields: Object.fromEntries(workFields().map(id => [id, document.getElementById(id).value])),
-    filters: [state.price, state.scope, state.text, [...state.collapsed].sort()],
+    filters: [state.price, state.scope, state.text, [...state.collapsed].sort(), [...state.full]],
     pressed: [...document.querySelectorAll('[aria-pressed=true]')].map(b => b.textContent.trim()),
     rows: [...document.querySelectorAll('#resultsGrid .tool-item')].map(e => e.innerText),
     notes: [...document.querySelectorAll('.mark-note')].map(e => e.value),
@@ -1062,6 +1108,8 @@ def test_the_open_all_notice_goes_away_with_the_search_it_was_about(blocking_bro
 
 
 def row_of(a, name):
+    """One source's row. A long card keeps all but its first 15 behind a button, so that gets pressed first."""
+    a.page.evaluate("document.querySelectorAll('.show-all[aria-expanded=false]').forEach(showAll)")
     return a.page.locator(".tool-item", has=a.page.get_by_role("link", name=name, exact=True))
 
 
