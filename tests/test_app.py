@@ -1213,6 +1213,37 @@ def test_an_export_says_when_filters_hide_marked_sources(app):
     assert any("without 1 marked source your filters are hiding" in t for t in a.toasts())
 
 
+# On paper
+
+
+@pytest.mark.parametrize("theme", ["dark", "light", "hacker"])
+def test_a_printed_copy_holds_every_result_and_no_buttons(app, theme):
+    a = app(timezone_id="America/New_York", locale="en-US")
+    a.page.clock.set_fixed_time(datetime.datetime(2026, 1, 15, 20, 5, tzinfo=datetime.timezone.utc))
+    a.search(qUsername="dana_w")
+    a.page.evaluate("theme => setTheme(theme)", theme)
+    a.page.evaluate("""() => { const row = name => state.rows.find(r => r.name === name);
+        setMark(row('GitHub'), { opened: new Date(), verdict: 'found' }); setMark(row('GitHub'), { note: 'same <b>photo</b>' });
+        setMark(row('WhatsMyName'), { verdict: 'nothing' }); }""")
+    a.page.locator("[data-category=username] .category-header").click()  # folded, which only tidies the screen
+    assert not a.page.locator("#printHead").is_visible()
+    a.page.emulate_media(media="print")
+    head = a.page.locator("#printHead").inner_text()
+    assert "Username: dana_w" in head and "January 15, 2026" in head and "3:05:00" in head and "sources checked 2026-" in head
+    rows = a.page.evaluate("state.rows.filter(r => r.kind !== 'reference').map(r => r.url)")
+    shown = a.page.evaluate("""[...document.querySelectorAll('.tool-name')].filter(e => e.offsetParent)
+        .map(e => JSON.parse(getComputedStyle(e, '::after').content))""")
+    assert shown == rows and len(rows) > 90
+    marked = a.page.locator(".tool-print:visible").all_inner_texts()
+    assert any(re.fullmatch(r"Found\. Opened January 15, 2026 at 3:05:00\sPM EST\. Note: same <b>photo</b>", t) for t in marked)
+    assert "Type in: dana_w. Nothing" in marked
+    assert a.page.locator("#resultsPage :is(button:not(.category-header), input, select):visible").count() == 0
+    # Dark words on white: nothing lighter than #555, and no dark boxes behind them.
+    assert a.page.evaluate("""() => { const tone = c => Math.max(...c.match(/[\\d.]+/g).slice(0, 3)), seen = [...document.querySelectorAll('#resultsPage *')].filter(e => e.offsetParent);
+        return seen.filter(e => { const s = getComputedStyle(e), back = s.backgroundColor; return tone(s.color) > 85 || (back !== 'rgba(0, 0, 0, 0)' && tone(back) < 255); }).map(e => e.className); }""") == []
+    assert len(re.findall(rb"/Type\s*/Page\b", a.page.pdf())) > 3
+
+
 # A pasted list
 
 

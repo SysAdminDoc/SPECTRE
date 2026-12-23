@@ -906,6 +906,36 @@ button { font: inherit; color: inherit; }
     .controls-bar .btn { padding: 0.45rem 0.7rem; }
     .controls-bar .btn > span { display: none; }
 }
+
+/* Printed, or saved as a PDF: every result with its address and marks, in dark text on white. Folding a card or keeping its
+   later rows behind a button only tidies the screen, so those rows print too. */
+.print-only { display: none; }
+@page { margin: 0.6in; }
+@media print {
+    :root[data-theme] {
+        color-scheme: light;
+        --bg-void: #fff; --bg-primary: #fff; --bg-secondary: #fff; --bg-tertiary: #fff; --bg-card: #fff; --bg-elevated: #fff;
+        --border-subtle: #ccc; --border-default: #999; --border-emphasis: #666;
+        --text-primary: #000; --text-secondary: #222; --text-muted: #333; --text-subtle: #333;
+        --accent-primary: #000; --accent-secondary: #000; --accent-green: #000; --accent-amber: #000; --accent-red: #000; --accent-cyan: #000;
+        --glow-primary: transparent; --gradient-glow: none;
+    }
+    body, .results-page { min-height: 0; }
+    .results-top, .open-notice, .marks-summary, .tool-badges, .tool-actions, .tool-mark, .badge-manual, .show-all, .category-toggle,
+    .empty-state .btn, .toast-container, dialog, .category-card[data-category="reference"]:has(.tool-list[hidden]) { display: none !important; }
+    .print-only { display: block; }
+    .print-only:empty { display: none; }
+    .more-rows[hidden], .tool-list[hidden] { display: block !important; }
+    .main-content { padding: 0; }
+    .print-head { margin-bottom: 1rem; line-height: 1.5; overflow-wrap: anywhere; }
+    .results-grid, .category-card:has(.more-rows) .tool-rows { display: block; columns: auto; }
+    .category-card { margin-bottom: 1rem; border: none; border-radius: 0; overflow: visible; }
+    .category-card h2 { break-after: avoid; }
+    .category-header { padding: 0.3rem 0; border-bottom: 1px solid #000; }
+    .tool-item { display: block; padding: 0.35rem 0; box-shadow: none !important; }
+    .tool-name::after { content: attr(href); display: block; font-size: 0.75rem; font-weight: 400; }
+    .tool-print { font-size: 0.8rem; font-weight: 600; overflow-wrap: anywhere; }
+}
 </style>
 </head>
 <body>
@@ -1205,6 +1235,7 @@ button { font: inherit; color: inherit; }
                 <button class="btn" id="clearFilters" onclick="clearFilters()">Clear filters</button>
             </div>
             <p class="marks-summary" id="marksSummary" hidden></p>
+            <div class="print-only print-head" id="printHead"></div>
             <div class="results-grid" id="resultsGrid"></div>
         </main>
     </div>
@@ -2220,6 +2251,7 @@ function renderResults() {
     document.getElementById('resultsGrid').innerHTML = cards.join('');
     document.getElementById('activeCount').textContent = state.generatedLinks.length;
     document.getElementById('manualCount').textContent = manual.length;
+    document.getElementById('printHead').innerHTML = state.values ? printHead().map(line => `<div>${esc(line)}</div>`).join('') : '';
     document.getElementById('searchSummary').textContent = state.values ? pasteValue(searchedFields().map(s => s.key), state.typed) : 'No search yet';
     showMarks();
     showFilters();
@@ -2263,8 +2295,18 @@ function rowHtml(r) {
         <div class="tool-actions"><button class="tool-action add-mark" title="Add a result or note" aria-label="Add a result or note for ${esc(r.name)}"><svg class="icon" aria-hidden="true"><use href="#icon-note"/></svg></button>
             <button class="tool-action copy-url" title="Copy URL" aria-label="Copy the address of ${esc(r.name)}"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg></button></div>
         ${mark ? markHtml(r, mark) : ''}
+        <div class="print-only tool-print">${esc(printText(r, mark))}</div>
     </div>`;
 }
+// Paper has no buttons, so a printed row says this instead.
+function printText(r, mark) {
+    return [r.kind === 'manual' && `Type in: ${r.paste}`, mark?.verdict && VERDICTS[mark.verdict], mark?.opened && `Opened ${longTime(mark.opened)}`,
+        mark?.note.trim() && `Note: ${mark.note.trim()}`].filter(Boolean).join('. ');
+}
+function printHead() {
+    return [searchedFields().map(s => `${s.label}: ${s.value}`).join(', '), `Searched ${longTime(state.searched)}`, `SPECTRE${VERSION && ` v${VERSION}`}, sources checked ${SOURCES_CHECKED}`];
+}
+function longTime(date) { return date.toLocaleString([], { dateStyle: 'long', timeStyle: 'long' }); }
 const VERDICTS = { found: 'Found', nothing: 'Nothing', blocked: 'Blocked' };
 function markHtml(r, mark) {
     return `<div class="tool-mark" role="group" aria-label="Result for ${esc(r.name)}">
@@ -2286,6 +2328,7 @@ function setMark(row, change) {
             fresh.innerHTML = markHtml(row, mark);
             line.querySelector('.mark-time').textContent = fresh.content.querySelector('.mark-time').textContent;
         }
+        item.querySelector('.tool-print').textContent = printText(row, mark);
         item.querySelectorAll('.verdict').forEach(b => b.setAttribute('aria-pressed', b.dataset.verdict === mark.verdict));
         if (mark.verdict) item.dataset.verdict = mark.verdict;
         else delete item.dataset.verdict;

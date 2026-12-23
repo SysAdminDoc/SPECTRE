@@ -73,3 +73,4 @@
 - Web searches for a name add the city and state if you filled them in, and a domain gets Google's search of that one site.
 - A crypto address only goes to the explorers that can read it. Bitcoin addresses skip the six that know nothing but `0x` addresses, and those skip Wallet Explorer.
 - The whole page scrolls instead of every category having its own little scrolling box, with the fields and filters staying at the top. A category with more than 15 sources shows the first 15 and a "Show all 84" button. Open All, Copy, Export and the text filter still cover all of them.
+- Print the results, or save them as a PDF, and you get every one of them with its full address, what you marked and when, in dark text on white. It used to stop after the first page.
