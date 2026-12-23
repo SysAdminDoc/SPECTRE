@@ -40,6 +40,13 @@ def wait_until(page, expression):
     raise AssertionError(f"Never true: {expression}")
 
 
+# A message is gone after three seconds, which a busy computer can take to get to the next line of a test.
+KEEP_TOASTS = """window.toastsShown = [];
+    new MutationObserver(changes => changes.forEach(c => c.addedNodes.forEach(n => {
+        if (n.classList?.contains('toast')) window.toastsShown.push(n.textContent);
+    }))).observe(document, { childList: true, subtree: true });"""
+
+
 class App:
     """One fresh page on index.html, plus what it asked the network for and any script error it threw."""
 
@@ -47,6 +54,7 @@ class App:
         self.context = browser.new_context(**{"permissions": ["clipboard-read", "clipboard-write"], **options})
         self.requests = []
         self.errors = []
+        self.context.add_init_script(KEEP_TOASTS)
         if init:
             self.context.add_init_script(init)
         self.context.route("**/*", self._route)
@@ -101,7 +109,7 @@ class App:
         return pathlib.Path(download.value.path()).read_bytes().decode("utf-8")
 
     def toasts(self):
-        return self.page.locator(".toast").all_inner_texts()
+        return self.page.evaluate("toastsShown")
 
 
 @pytest.fixture(scope="module")
@@ -350,6 +358,7 @@ def test_the_main_box_forgets_what_it_filled_in_after_clear(app):
         ("192.168.10.0/24", {"ip": "192.168.10.0"}),
         ("dept/sales@example.com", {"email": "dept/sales@example.com"}),
         ("tiktok.com/@dana.whitfield", {"domain": "tiktok.com"}),
+        ("tiktok.com:443/@dana.whitfield", {"domain": "tiktok.com"}),
         (chr(0x202A) + "8.8.8.8" + chr(0x202C), {"ip": "8.8.8.8"}),
         (chr(0x200E) + "dana@example.com", {"email": "dana@example.com"}),
     ],
@@ -1253,6 +1262,93 @@ def test_emptying_the_main_box_leaves_the_line_as_it_was(two_lines):
     assert a.page.locator(".mark-note").input_value() == "hers"
 
 
+def test_deleting_a_line_one_letter_at_a_time_leaves_it_as_it_was(two_lines):
+    a, box = two_lines, two_lines.page.locator("#mainSearchInput")
+    box.press("End")
+    for _ in "dana_w":
+        box.press("Backspace")
+    assert box.input_value() == ""
+    box.press("Enter")
+    assert filled(a) == {"username": "dana_w", "city": "Miami"}
+    assert a.page.locator(".mark-note").input_value() == "hers"
+
+
+def test_typing_a_line_back_brings_back_its_changes(two_lines):
+    a, box = two_lines, two_lines.page.locator("#mainSearchInput")
+    box.press("End")
+    box.press_sequentially("9")
+    assert a.page.locator("#qCity").input_value() == ""
+    box.press("Backspace")
+    assert a.page.locator("#qCity").input_value() == "Miami"
+    # A city for every line, typed halfway through, beats the one this line had.
+    box.press_sequentially("9")
+    a.page.locator("#advancedToggle").click()
+    a.page.locator("#qCity").press_sequentially("Boston")
+    box.press("End")
+    box.press("Backspace")
+    box.press("Enter")
+    assert filled(a) == {"username": "dana_w", "city": "Boston"}
+
+
+def test_with_the_main_box_emptied_the_fields_on_screen_are_what_counts(app):
+    a = app()
+    box, start = a.page.locator("#mainSearchInput"), a.page.locator("#landingPage")
+    a.page.locator("#advancedToggle").click()
+
+    def begin(*lines):
+        paste(a, *lines)
+        box.press("Control+A")
+        box.press("Delete")
+
+    begin("dana_w", "sam_h")
+    a.page.locator("#qUsername").press_sequentially("zed")
+    start.get_by_role("button", name="Remove list").click()
+    assert a.page.locator("#qUsername").input_value() == "zed"
+    a.page.locator("#qUsername").fill("")
+    # Typed by hand, so it goes with a second list too.
+    begin("dana_w", "sam_h")
+    a.page.locator("#qUsername").press_sequentially("zed")
+    paste(a, "Kim Lee", "Ana Cruz")
+    start.get_by_role("button", name="Next").click()
+    assert a.page.locator("#qUsername").input_value() == "zed"
+    start.get_by_role("button", name="Remove list").click()
+    a.page.locator("#qUsername").fill("")
+    begin("Dana Whitfield", "sam_h")
+    a.page.locator("#qFirst").press_sequentially("Kim")
+    box.press("Enter")
+    assert filled(a) == {"firstName": "Kim"}
+    assert a.errors == []
+
+
+def test_a_space_before_the_comma_keeps_the_marks_in_an_export(app):
+    a = app()
+    paste(a, "Whitfield , Dana", "sam_h")
+    a.page.locator("#mainSearchInput").press("Enter")
+    a.page.evaluate("setMark(state.rows.find(r => r.kind === 'ready'), { verdict: 'found', note: 'hers' })")
+    data = json.loads(a.export("json"))
+    assert data[0]["search"] == {"firstName": "Dana", "lastName": "Whitfield"} and "hers" in json.dumps(data)
+
+
+def test_an_export_says_when_a_changed_line_leaves_marks_out(two_lines):
+    a, start = two_lines, two_lines.page.locator("#landingPage")
+    start.get_by_role("button", name="Next").click()
+    a.page.locator("#advancedToggle").click()
+    a.page.locator("#qState").press_sequentially("FL")
+    a.page.locator("#qState").press("Enter")
+    assert "hers" not in a.export("json")
+    assert "without 1 mark from before a line's search changed" in " ".join(a.toasts())
+
+
+def test_half_a_link_on_a_line_of_its_own_breaks_nothing(app):
+    a = app()
+    paste(a, "tel:", "mailto:", "sam_h")
+    a.page.locator("#landingPage").get_by_role("button", name="Remove list").click()
+    a.page.locator("#mainSearchInput").press("End")
+    a.page.locator("#mainSearchInput").press_sequentially("3055550142")
+    a.page.locator("#mainSearchInput").press("Enter")
+    assert filled(a) == {"phone": "tel:3055550142"} and a.errors == []
+
+
 def test_a_space_after_a_line_changes_nothing(two_lines):
     a, box = two_lines, two_lines.page.locator("#mainSearchInput")
     box.press("End")
@@ -1609,8 +1705,15 @@ def test_a_spreadsheet_never_reads_an_exported_cell_as_a_formula(app):
     text = "\n".join(a.page.evaluate("cells => cells.map(csvCell)", cells))
     for separator in ";\t":
         assert not [c for row in csv.reader(io.StringIO(text), delimiter=separator) for c in row if c.strip().startswith(("=", "@", "-"))]
-    note = "two numbers; +1 305 555 0142; @dana_w too"
-    assert a.page.evaluate("csvCell", note) == f'"{note}"'
+    for note in ("two numbers; +1 305 555 0142; @dana_w too", "home; +1 (305) 555-0142 (cell); - great!"):
+        assert a.page.evaluate("csvCell", note) == f'"{note}"'
+    # Functions have names in other languages, and a cell in another file needs no function.
+    for cell in ("+СУММ(A1:A9)", "-KÖPRÜ(A1)", "@LOG10 (A1)", r"+'\\files.example\s\[b.xlsx]S'!A1", "-S!$A$1", "+'file:///b.ods'#$S.A1"):
+        assert a.page.evaluate("csvCell", f"x;{cell};y") == f'"x;\'{cell};y"'
+    # A link can put 2,000 characters in a field, and an export has a hundred rows and more.
+    hostile = ["x" + chr(9) * 1000 + "+" + "a" * 999, "x;+" + "a1" * 999, "x;+a" + "1" * 999 + " " * 999, "x;" + '" ' * 999]
+    took = a.page.evaluate("cells => { const start = performance.now(); for (let i = 0; i < 100; i++) cells.forEach(csvCell); return performance.now() - start; }", hostile)
+    assert took < 2000
     cells = a.page.evaluate("""["=1+1", "+1", "-1", "@SUM(A1)", "\\t=1", "  =1", "plain", "a=b"].map(csvCell)""")
     assert cells == ['"\'=1+1"', '"\'+1"', '"\'-1"', '"\'@SUM(A1)"', '"\'\t=1"', '"\'  =1"', '"plain"', '"a=b"']
 
@@ -1736,6 +1839,7 @@ def test_a_region_outside_the_us_reaches_the_maps_and_skips_us_sources(app):
 @pytest.mark.parametrize("code, chosen", [
     ("GB", "GB"), ("uk", "GB"), ("de", "DE"), ("USA", "US"), ("germany", "DE"), ("United%20Kingdom", "GB"), ("narnia", ""),
     ("St.%20Lucia", "LC"), ("US%20Virgin%20Islands", "VI"), ("Turkey", "TR"), ("Turkiye", "TR"), ("Ivory%20Coast", "CI"),
+    ("N/A", ""), ("U/S", ""), ("U.S.", "US"), ("NA", "NA"), ("Myanmar", "MM"), ("The%20Netherlands", "NL"), ("DR%20Congo", "CD"),
 ])
 def test_a_link_can_name_a_country(app, code, chosen):
     a = app(url=URL + "#first=Dana&last=Whitfield&country=" + code)
