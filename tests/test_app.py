@@ -1024,6 +1024,127 @@ def test_an_export_says_when_filters_hide_marked_sources(app):
     assert any("without 1 marked source your filters are hiding" in t for t in a.toasts())
 
 
+# A pasted list
+
+
+def paste(a, *lines):
+    a.page.evaluate("text => navigator.clipboard.writeText(text)", "\n".join(lines))
+    a.page.locator("#mainSearchInput").focus()
+    a.page.keyboard.press("Control+V")
+    a.settle()
+
+
+def test_a_pasted_list_is_read_line_by_line_and_opens_nothing(app):
+    a = app()
+    paste(a, "dana_w", "", "  dana@example.com  ", "(305) 555-0142", "Dana\tCruz")
+    start = a.page.locator("#landingPage")
+    assert start.get_by_label("Line", exact=True).locator("option").all_inner_texts() == [
+        "1. dana_w (Username)", "2. dana@example.com (Email)", "3. (305) 555-0142 (Phone)", "4. Dana Cruz (Name)"]
+    assert a.page.locator("#mainSearchInput").input_value() == "dana_w"
+    start.get_by_role("button", name="Next").click()
+    assert a.page.locator("#qEmail").input_value() == "dana@example.com"
+    assert a.page.locator("#qUsername").input_value() == ""
+    start.get_by_role("button", name="Previous").click()
+    a.page.locator("#mainSearchInput").press("Enter")
+    results = a.page.locator("#resultsPage")
+    assert a.page.locator("#username").input_value() == "dana_w"
+    assert results.get_by_role("button", name="Previous").is_disabled()
+    for field, value in (("email", "dana@example.com"), ("phone", "(305) 555-0142"), ("lastName", "Cruz")):
+        results.get_by_role("button", name="Next").click()
+        assert a.page.locator(f"#{field}").input_value() == value
+        assert len([v for v in a.page.evaluate("Object.values(state.typed)") if v]) == (2 if field == "lastName" else 1)
+    assert results.get_by_role("button", name="Next").is_disabled()
+    assert a.page.evaluate("document.activeElement.getAttribute('aria-label')") == "Line"
+    results.get_by_label("Line", exact=True).select_option("1")
+    assert "Epieos" in a.page.locator("#resultsGrid").inner_text()
+    assert len(a.context.pages) == 1 and a.requests == []
+
+
+def test_one_pasted_line_is_just_typed_in(app):
+    a = app()
+    paste(a, "dana_w", "")
+    assert not a.page.locator("#landingPage .list-bar").is_visible()
+    assert a.page.locator("#qUsername").input_value() == "dana_w"
+
+
+def test_a_long_list_is_cut_at_fifty_and_says_so(app):
+    a = app()
+    paste(a, *(f"user_{n}" for n in range(73)))
+    assert a.page.locator("#landingPage .list-bar option").count() == 50
+    assert any("first 50 of 73" in t for t in a.toasts())
+
+
+def test_fields_filled_in_by_hand_go_with_every_line_but_edits_stay_with_their_own(app):
+    a = app()
+    a.fill(qState="FL")
+    paste(a, "Dana Cruz", "dana_w", "Sam Hill")
+    a.page.locator("#mainSearchInput").press("Enter")
+    go = a.page.locator("#resultsPage").get_by_label("Line", exact=True).select_option
+    go("1")
+    a.search(username="dana_w2", city="Miami")
+    go("2")
+    typed = a.page.evaluate("Object.fromEntries(Object.entries(state.typed).filter(([, v]) => v))")
+    assert typed == {"firstName": "Sam", "lastName": "Hill", "state": "FL"}
+    go("1")
+    typed = a.page.evaluate("Object.fromEntries(Object.entries(state.typed).filter(([, v]) => v))")
+    assert typed == {"username": "dana_w2", "city": "Miami", "state": "FL"}
+
+
+def test_a_list_can_be_read_another_way_joined_or_dropped(app):
+    a = app()
+    bar = a.page.locator("#landingPage .list-bar")
+    paste(a, "ABC1234", "XYZ987")
+    a.page.locator("#detectedType").select_option("licensePlate")
+    assert "ABC1234 (License plate)" in bar.inner_text() and "XYZ987 (Username)" in bar.inner_text()
+    a.page.get_by_role("button", name="Read every line this way").click()
+    assert "XYZ987 (License plate)" in bar.inner_text()
+    assert a.page.locator("#qPlate").input_value() == "ABC1234"
+    paste(a, "123 Main St", "Denver CO")
+    bar.get_by_role("button", name="Join into one line").click()
+    assert not bar.is_visible()
+    assert a.page.locator("#qStreet").input_value() == "123 Main St Denver CO"
+    assert a.page.locator("#qPlate").input_value() == ""
+    paste(a, "dana_w", "sam_h")
+    bar.get_by_role("button", name="Remove list").click()
+    assert not bar.is_visible()
+    assert a.page.locator("#mainSearchInput").input_value() == "dana_w"
+
+
+def test_each_line_keeps_its_marks_and_exports_cover_them_all(app):
+    a = app()
+    paste(a, "dana_w", "sam_h", "=kim")
+    a.page.locator("#mainSearchInput").press("Enter")
+    a.page.evaluate("setMark(state.rows.find(r => r.name === 'GitHub'), { verdict: 'found', note: 'hers' })")
+    results = a.page.locator("#resultsPage")
+    results.get_by_role("button", name="Next").click()
+    assert a.page.locator(".tool-mark").count() == 0
+    data = json.loads(a.export("json"))
+    assert [d["search"] for d in data] == [{"username": "dana_w"}, {"username": "sam_h"}, {"username": "=kim"}]
+    assert all(d["searched"] and len(d["results"]) > 40 for d in data)
+    marked = [(d["search"]["username"], r["name"], r["note"]) for d in data for r in d["results"] if "result" in r]
+    assert marked == [("dana_w", "GitHub", "hers")]
+    rows = list(csv.DictReader(io.StringIO(a.export("csv").removeprefix("\ufeff"))))
+    assert len(rows) == sum(len(d["results"]) for d in data)
+    assert {r["Search"] for r in rows} == {"Username: dana_w", "Username: sam_h", "Username: =kim"}
+    text = a.export("markdown")
+    assert [line for line in text.splitlines() if line.startswith("## ")] == ["## dana\\_w", "## sam\\_h", "## =kim"]
+    assert "https://github.com/sam_h" in text
+    assert "Exported CSV for all 3 lines" in " ".join(a.toasts())
+    results.get_by_role("button", name="Previous").click()
+    assert a.page.locator(".mark-note").input_value() == "hers"
+
+
+def test_clear_drops_the_list(app):
+    a = app()
+    paste(a, "dana_w", "sam_h")
+    a.page.locator("#mainSearchInput").press("Enter")
+    assert a.page.locator("#resultsPage .list-bar").is_visible()
+    a.page.get_by_role("button", name="Clear", exact=True).click()
+    assert not a.page.locator("#resultsPage .list-bar").is_visible()
+    a.search(username="dana_w")
+    assert isinstance(json.loads(a.export("json")), dict)
+
+
 # Building addresses
 
 
@@ -1346,12 +1467,15 @@ def test_text_and_icons_stand_out_and_nothing_is_tiny(app, theme):
     page.locator("#mainSearchInput").fill("dana@example.com")
     page.locator("#advancedToggle").click()
     assert page.evaluate(FAINT_OR_SMALL) == []
+    page.evaluate("list = ['dana', 'sam', 'kim'].map(text => ({ text, chosen: null, typed: null, marks: new Map() })); goTo(1)")
+    assert page.evaluate(FAINT_OR_SMALL) == []
     page.evaluate("showSettingsModal()")
     assert page.evaluate(FAINT_OR_SMALL) == []
     page.evaluate("showAboutModal()")
     assert page.evaluate(FAINT_OR_SMALL) == []
     page.evaluate("closeModal(); clearAll(); showResults()")
     assert page.evaluate(FAINT_OR_SMALL) == []
+    page.evaluate("list = ['dana', 'sam', 'kim'].map(text => ({ text, chosen: null, typed: null, marks: new Map() })); drawList()")
     page.evaluate("setPrice('all'); ['firstName', 'username', 'domain'].forEach(id => document.getElementById(id).value = 'dana'); runSearch()")
     page.evaluate("toggleExtended(); foldAll(false); setWaiting(state.generatedLinks); toast('Copied', 'success')")
     page.evaluate("[['found', 'a note'], ['nothing', ''], ['blocked', '']].forEach(([verdict, note], i) => setMark(state.rows[i], { opened: new Date(), verdict, note }))")

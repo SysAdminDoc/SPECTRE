@@ -194,9 +194,19 @@ button { font: inherit; color: inherit; }
 .search-input::placeholder { color: var(--text-subtle); }
 
 .detected {
-    display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem;
     margin-top: 0.75rem; font-size: 0.85rem; color: var(--text-secondary);
 }
+
+/* Pasted list */
+.list-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-size: 0.85rem; color: var(--text-secondary); }
+.list-bar select { min-width: 0; max-width: 100%; }
+.landing-main .list-bar { margin-top: 0.75rem; justify-content: center; }
+.landing-main .list-bar p, .landing-main .list-bar select { width: 100%; }
+.landing-main .list-bar p { text-align: center; }
+.list-bar select[size] { background-image: none; }
+.results-page .list-bar { padding: 0.45rem 1rem; background: var(--bg-secondary); border-bottom: 1px solid var(--border-subtle); }
+.results-page .list-bar select { flex: 0 1 26rem; }
 
 /* Quick Inputs */
 .quick-fields {
@@ -256,6 +266,7 @@ button { font: inherit; color: inherit; }
 }
 .btn:hover { background: var(--bg-hover); border-color: var(--border-emphasis); color: var(--text-primary); }
 .btn:active { transform: scale(0.98); }
+.btn:disabled { opacity: 0.5; cursor: default; }
 .btn-primary {
     background: var(--gradient-button);
     border: none;
@@ -859,6 +870,7 @@ button { font: inherit; color: inherit; }
     /* iPhones zoom the page in when a field's text is smaller than 16 px. */
     .input-pill input, .input-pill input[class] { flex: 1; width: 100%; min-width: 0; font-size: 1rem; }
     .mark-note { font-size: 1rem; }
+    .results-page .list-bar select { order: 1; flex: 1 1 100%; }
     .results-inputs .btn { justify-content: center; }
     .controls-bar .divider, .stats-bar .divider { display: none; }
     .controls-section:has(.filter-search), .filter-search, .filter-search input { width: 100%; }
@@ -902,6 +914,15 @@ button { font: inherit; color: inherit; }
             <div class="detected" id="detected" hidden>
                 <label for="detectedType">Reading this as</label>
                 <select autocomplete="off" class="select" id="detectedType"></select>
+                <button class="btn btn-sm" id="typeForAll" onclick="readAllThisWay()" hidden>Read every line this way</button>
+            </div>
+            <div class="list-bar" role="group" aria-label="Pasted list" hidden>
+                <p><span class="list-size"></span> lines pasted. Search takes them one at a time.</p>
+                <select autocomplete="off" class="select" size="5" aria-label="Line" onchange="goTo(+this.value)"></select>
+                <button class="btn btn-sm list-back" onclick="stepList(this, -1)">Previous</button>
+                <button class="btn btn-sm list-next" onclick="stepList(this, 1)">Next</button>
+                <button class="btn btn-sm" onclick="dropList(true)">Join into one line</button>
+                <button class="btn btn-sm" onclick="dropList()">Remove list</button>
             </div>
         </div>
 
@@ -1061,6 +1082,13 @@ button { font: inherit; color: inherit; }
         <div class="input-pill"><label for="vin">VIN</label><input autocomplete="off" type="text" id="vin" class="w-xl" placeholder="1HGBH41JXMN..."></div>
         <div class="input-pill"><label for="licensePlate">Plate</label><input autocomplete="off" type="text" id="licensePlate" placeholder="ABC123"></div>
         <div class="input-pill"><label for="cryptoAddress">Crypto</label><input autocomplete="off" type="text" id="cryptoAddress" class="w-xl" placeholder="0x..."></div>
+    </div>
+
+    <div class="list-bar" role="group" aria-label="Pasted list" hidden>
+        <button class="btn btn-sm list-back" onclick="stepList(this, -1)">Previous</button>
+        <select autocomplete="off" class="select" aria-label="Line" onchange="goTo(+this.value)"></select>
+        <button class="btn btn-sm list-next" onclick="stepList(this, 1)">Next</button>
+        <span><span class="list-size"></span> lines. Export covers them all.</span>
     </div>
 
     <div class="controls-bar">
@@ -1989,8 +2017,13 @@ function runSearch(mode = 'normal') {
     state.typed = typed;
     state.values = v;
     state.searched = new Date();
+    if (list.length) {
+        // What was filled in by hand on the start page goes with every line.
+        if (state.mode === 'landing') base = { ...typed, ...replaced };
+        Object.assign(list[at], { typed, searched: state.searched });
+    }
     // Edit is only on screen when the fields can fold away, and folding them hides the button that was just pressed.
-    const moveFocus = state.mode === 'landing' || document.getElementById('editSearch').offsetParent;
+    const moveFocus = mode !== 'list' && (state.mode === 'landing' || document.getElementById('editSearch').offsetParent);
     showResults();
     editSearch(false);
     renderResults();
@@ -2019,10 +2052,10 @@ function coversCountry(tool, v) {
     if (v.country && !tool.region.split(' ').includes(v.country)) return false;
     return !tool.region.startsWith('US') || !tool.fields.includes('state') || STATE_CODES.has(v.state);
 }
-function findRows({ price, scope, text, country = state.values?.country } = state) {
-    if (!state.values) return [];
-    const v = { ...state.values, country };
-    const relevant = getRelevantCategories(v), part = text.trim().toLowerCase(), tidied = tidy(state.typed);
+function findRows({ price, scope, text, typed, values, country = values?.country } = state) {
+    if (!values) return [];
+    const v = { ...values, country };
+    const relevant = getRelevantCategories(v), part = text.trim().toLowerCase(), tidied = tidy(typed);
     const rows = Object.entries(toolsDB).filter(([catId]) => relevant.has(catId) && inScope(catId, scope)).flatMap(([catId, cat]) =>
         cat.tools.map((tool, i) => ({ ...tool, id: `${catId}-${i}`, catId, category: cat.name, kind: kindOf(tool) }))
             .filter(row => hasFields(row, v) && coversCountry(row, v) && PRICES[price].includes(row.badge)
@@ -2127,8 +2160,8 @@ function showMarks() {
         + "These marks and notes aren't saved. Export them before you start another search or close the page.";
 }
 // What this search was for, as typed.
-function searchedFields() {
-    return Object.keys(FIELDS).filter(k => state.typed[k]).map(k => ({ key: k, label: FIELDS[k].label, value: state.typed[k] }));
+function searchedFields(typed = state.typed) {
+    return Object.keys(FIELDS).filter(k => typed[k]).map(k => ({ key: k, label: FIELDS[k].label, value: typed[k] }));
 }
 function scopeName() {
     return document.querySelector(`#scopeSelect option[value="${state.scope}"]`).textContent;
@@ -2148,7 +2181,7 @@ function showEmptyState(found) {
     const filters = [state.price !== 'all' && document.querySelector(`[data-price="${state.price}"]`).textContent.toLowerCase() + ' sources only',
         state.scope !== 'all' && scopeName(), state.typed.country && 'sources for ' + countryNames.of(state.typed.country), state.text.trim() && `names with "${state.text.trim()}"`].filter(Boolean);
     // Only blame the filters if turning them off would help.
-    const filtered = findRows({ price: 'all', scope: 'all', text: '', country: '' }).some(r => r.kind !== 'reference');
+    const filtered = findRows({ ...state, price: 'all', scope: 'all', text: '', country: '' }).some(r => r.kind !== 'reference');
     clear.hidden = !filtered;
     title.textContent = 'No sources match';
     text.textContent = `You searched by ${used.join(', ')}. ` + (filtered ? `These filters are on: ${filters.join(', ')}.`
@@ -2247,6 +2280,8 @@ function resetSearch() {
     document.getElementById('qCountry').value = document.getElementById('country').value = '';
     replaced = {};
     chosenType = null;
+    list = [];
+    drawList();
     document.getElementById('detected').hidden = true;
     state.text = '';
     state.scope = 'all';
@@ -2324,40 +2359,50 @@ function csvCell(text) {
 }
 function mdText(text) { return String(text).replace(/[\\`*_[\]<>&|~#]/g, '\\$&').replace(/\s+/g, ' '); }
 function mdLink(name, url) { return `[${mdText(name)}](${url.replace(/[()]/g, c => (c === '(' ? '%28' : '%29'))})`; }
+// Each takes a list of searches, { rows, searched, search }. There's one, unless a list was pasted.
 const EXPORTS = {
-    json: { file: 'spectre.json', type: 'application/json', write: (rows, searched, search) => JSON.stringify({
-        searched, search: Object.fromEntries(search.map(s => [s.key, s.value])),
-        results: rows.map(r => ({ category: r.category, name: r.name, url: r.url, ...(r.kind === 'manual' && { typeThere: r.paste }), ...r.mark }))
-    }, null, 2) },
+    json: { file: 'spectre.json', type: 'application/json', write: searches => {
+        const all = searches.map(({ rows, searched, search }) => ({
+            searched, search: Object.fromEntries(search.map(s => [s.key, s.value])),
+            results: rows.map(r => ({ category: r.category, name: r.name, url: r.url, ...(r.kind === 'manual' && { typeThere: r.paste }), ...r.mark }))
+        }));
+        return JSON.stringify(all.length > 1 ? all : all[0], null, 2);
+    } },
     // The mark at the start tells Excel the file is UTF-8, so accents survive.
-    csv: { file: 'spectre.csv', type: 'text/csv', write: (rows, searched, search) => '\ufeff' + [
+    csv: { file: 'spectre.csv', type: 'text/csv', write: searches => '\ufeff' + [
         ['Category', 'Name', 'URL', 'Type there', 'Opened', 'Result', 'Note', 'Search', 'Searched'],
-        ...rows.map(r => [r.category, r.name, r.url, r.kind === 'manual' ? r.paste : '',
-            r.mark.opened || '', r.mark.result || '', r.mark.note || '', search.map(s => `${s.label}: ${s.value}`).join(', '), searched])
+        ...searches.flatMap(({ rows, searched, search }) => rows.map(r => [r.category, r.name, r.url, r.kind === 'manual' ? r.paste : '',
+            r.mark.opened || '', r.mark.result || '', r.mark.note || '', search.map(s => `${s.label}: ${s.value}`).join(', '), searched]))
     ].map(line => line.map(csvCell).join(',')).join('\r\n') + '\r\n' },
-    markdown: { file: 'spectre.md', type: 'text/markdown', write: (rows, searched, search) => [
-        '# SPECTRE Results', '', `Searched ${searched}`, '', ...search.map(s => `- ${s.label}: ${mdText(s.value)}`), '', '## Links', '',
+    markdown: { file: 'spectre.md', type: 'text/markdown', write: searches => ['# SPECTRE Results', ...searches.flatMap(({ rows, searched, search }) => [
+        ...(searches.length > 1 ? ['', `## ${mdText(search.map(s => s.value).join(', '))}`] : []),
+        '', `Searched ${searched}`, '', ...search.map(s => `- ${s.label}: ${mdText(s.value)}`), '', searches.length > 1 ? '### Links' : '## Links', '',
         ...rows.map(r => `- ${mdLink(r.name, r.url)} (${mdText(r.category)})${r.kind === 'manual' ? `, type in: ${mdText(r.paste)}` : ''}`
             + (r.mark.result ? `, **${r.mark.result}**` : '') + (r.mark.opened ? `, opened ${r.mark.opened}` : '') + (r.mark.note ? `, note: ${mdText(r.mark.note)}` : ''))
-    ].join('\n') + '\n' }
+    ])].join('\n') + '\n' }
 };
 function exportAs(fmt) {
-    const marked = r => isMarked(state.marks.get(r.id));
-    const rows = state.rows.filter(r => r.kind !== 'reference' || marked(r)).map(r => {
-        const { opened, verdict, note } = state.marks.get(r.id) || {};
-        return { ...r, mark: { ...(opened && { opened: timestamp(opened) }), ...(verdict && { result: VERDICTS[verdict] }), ...(note?.trim() && { note: note.trim() }) } };
+    let left = 0;
+    const searches = (list.length ? list.map(searchFor) : [state]).map(search => {
+        const marked = r => isMarked(search.marks.get(r.id));
+        const rows = findRows(search).filter(r => r.kind !== 'reference' || marked(r)).map(r => {
+            const { opened, verdict, note } = search.marks.get(r.id) || {};
+            return { ...r, mark: { ...(opened && { opened: timestamp(opened) }), ...(verdict && { result: VERDICTS[verdict] }), ...(note?.trim() && { note: note.trim() }) } };
+        });
+        left += [...search.marks.values()].filter(isMarked).length - rows.filter(marked).length;
+        return rows.length || list.length ? { rows, searched: timestamp(search.searched), search: searchedFields(search.typed) } : null;
     });
-    if (!rows.length) { toast('No results', 'warning'); return; }
-    const left = [...state.marks.values()].filter(isMarked).length - rows.filter(marked).length;
+    if (!searches.some(s => s?.rows.length)) { toast('No results', 'warning'); return; }
     const { file, type, write } = EXPORTS[fmt];
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([write(rows, timestamp(state.searched), searchedFields())], { type }));
+    a.href = URL.createObjectURL(new Blob([write(searches)], { type }));
     a.download = file;
     a.click();
     // Some browsers are still reading it when click() returns.
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     closeDropdowns();
-    toast(left ? `Exported ${fmt.toUpperCase()}, without ${left} marked source${left > 1 ? 's' : ''} your filters are hiding` : `Exported ${fmt.toUpperCase()}`,
+    toast(`Exported ${fmt.toUpperCase()}${list.length ? ` for all ${list.length} lines` : ''}`
+        + (left ? `, without ${left} marked source${left > 1 ? 's' : ''} your filters are hiding` : ''),
         left ? 'warning' : 'success');
 }
 
@@ -2422,6 +2467,7 @@ function showHelpModal() {
         <li>Default filter shows only free tools</li>
         <li>Use badge filters to include freemium/paid tools</li>
         <li>Use category filters to focus on specific types</li>
+        <li>Paste up to ${MOST_LINES} lines into the main box to go through them one at a time</li>
         <li>Export results for documentation</li>
     </ul>`);
 }
@@ -2510,6 +2556,8 @@ function readMainBox() {
     });
     document.getElementById('detected').hidden = !type;
     document.getElementById('detectedType').value = type;
+    if (list.length && type) reread(list[at], text.trim(), chosenType);
+    drawList();
     validateInputs();
 }
 document.getElementById('mainSearchInput').addEventListener('input', e => {
@@ -2524,6 +2572,82 @@ document.querySelectorAll('.input-pill input, .quick-field input, .adv-input inp
     i.addEventListener('input', () => { delete replaced[key]; validateInputs(); });
     i.addEventListener('keypress', e => { if (e.key === 'Enter') runSearch(); });
 });
+
+// ============================================
+// A PASTED LIST
+// ============================================
+// Several lines pasted into the main box become a list, and each line is a search of its own with its own marks:
+// { text, chosen: a type picked in the menu, typed: its fields once searched, searched, marks }.
+const MOST_LINES = 50;
+let list = [], at = 0;
+let base = {};  // filled in by hand on the start page, and part of every line's search
+document.getElementById('mainSearchInput').addEventListener('paste', e => {
+    const lines = (e.clipboardData?.getData('text/plain') || '').split(/[\r\n]+/).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    if (lines.length < 2) return;
+    e.preventDefault();
+    list = lines.slice(0, MOST_LINES).map(text => ({ text, chosen: null, typed: null, searched: null, marks: new Map() }));
+    goTo(0);
+    if (lines.length > MOST_LINES) toast(`Kept the first ${MOST_LINES} of ${lines.length} lines`, 'warning');
+});
+function typeOf(line) { return line.chosen || detectInput(line.text); }
+// A line read another way is another search.
+function reread(line, text, chosen) {
+    if (line.text !== text || line.chosen !== chosen) Object.assign(line, { text, chosen, typed: null });
+}
+function readAllThisWay() {
+    const type = document.getElementById('detectedType').value;
+    list.forEach(line => reread(line, line.text, type));
+    chosenType = type;
+    readMainBox();
+    toast(`Reading all ${list.length} lines as ${INPUT_TYPES[type]}`);
+}
+function goTo(i) {
+    const line = list[at = i], own = fieldsFor(typeOf(line), line.text);
+    document.getElementById('mainSearchInput').value = line.text;
+    chosenType = line.chosen;
+    state.typed = line.typed;
+    state.marks = line.marks;
+    if (state.mode === 'landing') { readMainBox(); return; }
+    const values = line.typed || { ...base, ...own };
+    Object.keys(FIELDS).filter(k => k !== 'country').forEach(k => document.getElementById(k).value = values[k] || '');
+    // The start page takes these back out when it moves on to another line.
+    replaced = Object.fromEntries(Object.keys(own).map(k => [k, base[k] || '']));
+    document.getElementById('detectedType').value = typeOf(line);
+    runSearch('list');
+    drawList();
+}
+function stepList(button, by) {
+    goTo(at + by);
+    // The button turns off at the end of the list, which would drop the focus.
+    if (button.disabled) button.parentElement.querySelector('select').focus();
+}
+function dropList(join) {
+    if (join) {
+        document.getElementById('mainSearchInput').value = list.map(line => line.text).join(' ');
+        chosenType = null;
+    }
+    list = [];
+    readMainBox();
+    document.getElementById('mainSearchInput').focus();
+}
+function drawList() {
+    document.getElementById('typeForAll').hidden = !list.length;
+    document.querySelectorAll('.list-bar').forEach(bar => {
+        bar.hidden = !list.length;
+        if (!list.length) return;
+        bar.querySelector('.list-size').textContent = list.length;
+        bar.querySelector('select').innerHTML = list.map((line, i) =>
+            `<option value="${i}">${i + 1}. ${esc(line.text.slice(0, 80))} (${INPUT_TYPES[typeOf(line)]})</option>`).join('');
+        bar.querySelector('select').value = at;
+        bar.querySelector('.list-back').disabled = !at;
+        bar.querySelector('.list-next').disabled = at === list.length - 1;
+    });
+}
+// What a line searches for, for an export. One nobody has looked at yet gets its links now.
+function searchFor(line) {
+    const typed = { ...(line.typed || { ...base, ...fieldsFor(typeOf(line), line.text) }), country: state.typed.country };
+    return { ...state, typed, values: getInputValues(typed), marks: line.marks, searched: line.searched || new Date() };
+}
 
 // ============================================
 // SEARCH FROM A LINK
