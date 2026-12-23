@@ -313,7 +313,7 @@ button { font: inherit; color: inherit; }
     grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
     gap: 1rem;
 }
-.adv-input { display: flex; flex-direction: column; gap: 0.35rem; }
+.adv-input { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
 .adv-input label {
     font-size: 0.75rem;
     color: var(--text-muted);
@@ -321,6 +321,7 @@ button { font: inherit; color: inherit; }
     letter-spacing: 0.5px;
 }
 .adv-input input {
+    min-width: 0;
     background: var(--bg-tertiary);
     border: 1px solid var(--border-subtle);
     border-radius: 8px;
@@ -868,7 +869,7 @@ button { font: inherit; color: inherit; }
     .quick-field label { min-width: 5rem; }
     .quick-field input, .quick-field input.w-lg { flex: 1; min-width: 0; }
     .search-buttons .btn { padding: 0.8rem 1.1rem; }
-    .advanced-grid { grid-template-columns: 1fr 1fr; }
+    .advanced-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); }
     .results-grid { grid-template-columns: 1fr; }
 
     .results-header { flex-wrap: wrap; gap: 0.6rem; }
@@ -1863,7 +1864,7 @@ const FIELDS = {
 // What's typed on the page that's showing, as typed.
 function readFields() {
     return Object.fromEntries(Object.entries(FIELDS).map(([key, field]) =>
-        [key, document.getElementById(state.mode === 'landing' ? field.start : key).value.trim()]));
+        [key, clean(document.getElementById(state.mode === 'landing' ? field.start : key).value)]));
 }
 const US_STATES = Object.fromEntries(('Alabama AL,Alaska AK,Arizona AZ,Arkansas AR,California CA,Colorado CO,Connecticut CT,Delaware DE,'
     + 'District of Columbia DC,Washington DC DC,Florida FL,Georgia GA,Hawaii HI,Idaho ID,Illinois IL,Indiana IN,Iowa IA,Kansas KS,'
@@ -1882,10 +1883,13 @@ const COUNTRIES = ('AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF 
     + 'RE RO RS RU RW SA SB SC SD SE SG SH SI SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TH TJ TK TL TM TN TO TR '
     + 'TT TV TW TZ UA UG US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW').split(' ');
 const countryNames = new Intl.DisplayNames(['en'], { type: 'region' });
-// Its code, from a code or a name.
+// Its code, from a code or a name, with or without accents and dots.
+const plainName = text => text.normalize('NFD').replace(/&/g, 'and').replace(/[^\p{L}]/gu, '').toLowerCase().replace(/^saint/, 'st');
+const OTHER_NAMES = Object.fromEntries(('UK GB,USA US,Turkey TR,Czech Republic CZ,Ivory Coast CI,Hong Kong HK,Macau MO,Palestine PS,Burma MM,'
+    + 'Macedonia MK,Swaziland SZ,Cape Verde CV').split(',').map(s => [plainName(s.slice(0, -3)), s.slice(-2)]));
 function countryCode(text) {
-    const t = text.replace(/\./g, '').toUpperCase().replace(/^UK$/, 'GB').replace(/^USA$/, 'US');
-    return COUNTRIES.find(code => code === t || countryNames.of(code).toUpperCase() === t) || '';
+    const t = plainName(text);
+    return OTHER_NAMES[t] || COUNTRIES.find(code => code.toLowerCase() === t || plainName(countryNames.of(code)) === t) || '';
 }
 // D.C., Washington, DC and District of Columbia are all DC.
 function stateCode(text, country) {
@@ -1897,8 +1901,9 @@ function refang(text) {
     return text.replace(/^mailto:([^?]*).*$/i, '$1').replace(/^tel:/i, '').replace(/\s*[[({](?:\.|dot)[\])}]\s*/gi, '.').replace(/\s*[[({](?:@|at)[\])}]\s*/gi, '@')
         .replace(/\[(:\/{0,2})\]/g, '$1').replace(/^hxxp/i, 'http');
 }
-// Phone numbers copied from a web page or a contact card come with other dashes and hidden marks for the writing direction.
-function plainText(text) { return text.replace(/\p{Bidi_Control}/gu, '').replace(/\p{Pd}/gu, '-'); }
+// Text copied from a web page or a contact card can hold hidden marks for the writing direction, and other dashes.
+function clean(text) { return text.replace(/\p{Bidi_Control}/gu, '').trim(); }
+function plainDashes(text) { return text.replace(/\p{Pd}/gu, '-'); }
 // Just the site's name out of a link: https://www.example.com/path becomes example.com. 192.0.2.0/24 becomes 192.0.2.0.
 function hostOf(text) {
     const t = withoutRange(refang(text.trim()));
@@ -1915,7 +1920,7 @@ function isIP(text) {
 // The same fields without what people paste along with them: the @ of a handle, the brackets of a defanged address,
 // a whole link where only the site belongs.
 function tidy(v) {
-    return { ...v, username: v.username.replace(/^@/, ''), phone: plainText(refang(v.phone)), email: refang(v.email), ip: refang(v.ip), domain: hostOf(v.domain),
+    return { ...v, username: v.username.replace(/^@/, ''), phone: plainDashes(refang(v.phone)), email: refang(v.email), ip: refang(v.ip), domain: hostOf(v.domain),
         imageUrl: refang(v.imageUrl), vin: v.vin.toUpperCase(), licensePlate: v.licensePlate.toUpperCase() };
 }
 const EXTENSION = /\s*(?:x|ext\.?|extension)\s*\d{1,6}$/i;
@@ -2044,8 +2049,9 @@ function hasInput(v) { return Object.entries(v).some(([k, val]) => k !== 'countr
 // Country only filters, so changing it is still the same search.
 function sameSearch(a, b) { return !!a && !!b && Object.keys(FIELDS).every(k => k === 'country' || (a[k] || '') === (b[k] || '')); }
 function runSearch(mode = 'normal') {
+    if (list.length && mode !== 'list') { keepLine(); showLine(at); }
     const typed = readFields(), v = getInputValues(typed);
-    if (!hasInput(v) && mode !== 'list') { toast('Enter at least one parameter', 'error'); return; }
+    if (!hasInput(v) && !list.length) { toast('Enter at least one parameter', 'error'); return; }
     syncInputs();
     // The extra fields sit in a bar that starts closed. Open it when one of them is part of the search.
     if ([...document.querySelectorAll('#extendedBar input')].some(i => i.value.trim() && i.value !== i.defaultValue))
@@ -2054,10 +2060,7 @@ function runSearch(mode = 'normal') {
     state.typed = typed;
     state.values = v;
     state.searched = new Date();
-    if (list.length) {
-        keepLine();
-        Object.assign(list[at], { typed, searched: state.searched });
-    }
+    if (list.length) Object.assign(list[at], { typed, searched: state.searched });
     // Edit is only on screen when the fields can fold away, and folding them hides the button that was just pressed.
     const moveFocus = mode !== 'list' && (state.mode === 'landing' || document.getElementById('editSearch').offsetParent);
     showResults();
@@ -2223,9 +2226,10 @@ function showEmptyState(found) {
     const filtered = works();
     clear.hidden = !filtered;
     title.textContent = 'No sources match';
-    text.textContent = `You searched by ${used.join(', ')}. ` + (filtered ? `These filters are on: ${filters.join(', ')}.`
+    text.textContent = (used.length ? `You searched by ${used.join(', ')}. ` : '') + (filtered ? `These filters are on: ${filters.join(', ')}.`
         : works({ withHidden: true }) ? 'You hid every source that works with that. Settings can bring them back.'
         : !state.typed.firstName !== !state.typed.lastName ? 'People searches need a first and a last name.'
+        : !used.length ? 'This line has nothing to search for.'
         : 'No source works with only that. Try adding something else you know, like a city with its state.');
 }
 
@@ -2394,9 +2398,10 @@ function timestamp(date) {
         + (offset < 0 ? '-' : '+') + two(Math.abs(offset) / 60) + ':' + two(Math.abs(offset) % 60);
 }
 // A spreadsheet runs a cell that starts with one of these as a formula. The apostrophe makes it plain text. In countries
-// where the comma is for decimals, a semicolon starts a new cell too.
+// where the comma is for decimals, a semicolon starts a new cell too. There, only what could really run gets one, so a
+// note like "called; +1 305 555 0142" stays as it was.
 function csvCell(text) {
-    return `"${String(text).replace(/^(\s*[=+\-@\t\r\n])|[;\t]\s*(?=[=+\-@])/g, (all, first) => (first ? "'" + all : all + "'")).replace(/"/g, '""')}"`;
+    return `"${String(text).replace(/^(\s*[=+\-@\t\r\n])|[;\t][\s"]*(?==|[+\-@][^;\t]*(?:[a-z_][\w.]*\s*\(|\|))/gi, (all, first) => (first ? "'" + all : all + "'")).replace(/"/g, '""')}"`;
 }
 function mdText(text) { return String(text).replace(/[\\`*_[\]<>&|~#]/g, '\\$&').replace(/\s+/g, ' '); }
 function mdLink(name, url) { return `[${mdText(name)}](${url.replace(/[()]/g, c => (c === '(' ? '%28' : '%29')).replace(/[\s<>"]/g, c => encodeURIComponent(c))})`; }
@@ -2588,18 +2593,19 @@ function vinAddsUp(vin) {
     return '0123456789X'[sum % 11] === vin[8];
 }
 function detectInput(text) {
-    const t = refang(plainText(text).trim());
+    const t = refang(plainDashes(clean(text)));
     if (!t) return null;
     if (isIP(withoutRange(t))) return 'ip';
     if (/^https?:\/\//i.test(t)) return isIP(hostOf(t)) ? 'ip' : /\.(jpe?g|png|gif|webp|bmp|avif)([?#]|$)/i.test(t) ? 'imageUrl' : 'domain';
-    if (/^[^\s@/]+@[^\s@/]+\.[^\s@/]+$/.test(t)) return 'email';
+    const path = /^[a-z\d-]+(\.[a-z\d-]+)*\.[a-z]{2,}\/\S*$/i.test(t);  // example.com/@dana
+    if (!path && /^[^\s@]+@[^\s@/]+\.[^\s@/]+$/.test(t)) return 'email';
     if (/^(0x[a-f0-9]{40}|bc1[a-z0-9]{25,87}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})$/i.test(t) && !/^\d+$/.test(t)) return 'cryptoAddress';
     // A VIN has 17 characters, never I, O or Q, and always ends in four digits. So does samanthaparks1987.
     if (/^(?=.*[a-z])[a-hj-npr-z0-9]{13}\d{4}$/i.test(t) && (vinAddsUp(t.toUpperCase()) || /^...[A-Z]*\d[A-Z\d]*\d{4}$/.test(t))) return 'vin';
     // Seven digits or more, if they're grouped like a phone number. On their own, ten.
     const number = t.replace(EXTENSION, ''), count = number.replace(/\D/g, '').length;
     if (/^\+?[\d\s()./-]+$/.test(number) && count <= 15 && count >= (/^\d+$/.test(number) ? 10 : 7)) return 'phone';
-    if (/^www\.[^\s@]+\.[^\s@]+$|^[a-z\d-]+(\.[a-z\d-]+)*\.[a-z]{2,}\/\S*$/i.test(t)) return 'domain';
+    if (path || /^www\.[^\s@]+\.[^\s@]+$/i.test(t)) return 'domain';
     if (/^[^\s@]+\.[^\s@]+$/.test(t) && COMMON_ENDINGS.has(hostOf(t).split('.').pop())) return 'domain';
     if (/\s(inc|llc|llp|ltd|corp|corporation|company|gmbh|plc)\.?$/i.test(t)) return 'company';
     if (/^\d+[a-z]?\s+(?=.*\p{L})/iu.test(t)) return 'streetAddress';
@@ -2607,7 +2613,7 @@ function detectInput(text) {
     return /\s/.test(t) || (/^[\p{L}'’-]+$/u.test(t) && /[^\x00-\x7f]/.test(t)) ? 'name' : 'username';
 }
 function fieldsFor(type, text) {
-    const t = text.trim();
+    const t = clean(text);
     if (type !== 'name') return { [type]: ['domain', 'ip'].includes(type) ? hostOf(t) : type === 'email' ? refang(t) : t };
     const [, last, first] = t.match(/^([^,]+),\s*(.+)$/) || [];
     const words = t.split(/\s+/);
@@ -2621,7 +2627,17 @@ let replaced = {};
 let chosenType = null;  // picked in the menu, and kept while the same text is being typed
 function readMainBox() {
     const text = document.getElementById('mainSearchInput').value;
-    const type = text.trim() ? chosenType || detectInput(text) : null;
+    const type = clean(text) ? chosenType || detectInput(text) : null, wasEmpty = document.getElementById('detected').hidden;
+    document.getElementById('detected').hidden = !type;
+    document.getElementById('detectedType').value = type;
+    if (list.length) {
+        keepLine();
+        // With nothing typed, the line stays what it was, and the fields show what goes with every line.
+        if (type) reread(list[at], clean(text), chosenType);
+        if (type || !wasEmpty) fillFields(type ? fieldsOf(list[at]) : base);
+        drawList();
+        return;
+    }
     Object.entries(replaced).forEach(([key, value]) => document.getElementById(FIELDS[key].start).value = value);
     replaced = {};
     if (type) Object.entries(fieldsFor(type, text)).forEach(([key, value]) => {
@@ -2629,10 +2645,6 @@ function readMainBox() {
         replaced[key] = field.value;
         field.value = value;
     });
-    document.getElementById('detected').hidden = !type;
-    document.getElementById('detectedType').value = type;
-    if (list.length && type) reread(list[at], text.trim(), chosenType);
-    drawList();
     validateInputs();
 }
 document.getElementById('mainSearchInput').addEventListener('input', e => {
@@ -2645,8 +2657,13 @@ document.querySelectorAll('.input-pill input, .quick-field input, .adv-input inp
     // Either page's copy of a field counts as filled in by hand.
     const key = Object.keys(FIELDS).find(k => k === i.id || FIELDS[k].start === i.id);
     i.addEventListener('input', () => {
-        // With a list, a change to a field the line fills in belongs to that line. keepLine() sorts it out.
-        if (!list.length) delete replaced[key];
+        delete replaced[key];
+        // On the start page, a change to a field the line fills in is that line's own. Any other goes with every line.
+        if (list.length && state.mode === 'landing') {
+            const line = list[at];
+            if (key in ownFields(line)) line.edits[key] = clean(i.value);
+            else delete line.edits[key];
+        }
         validateInputs();
     });
     i.addEventListener('keypress', e => { if (e.key === 'Enter') runSearch(); });
@@ -2702,9 +2719,11 @@ function loadSources() {
 // Another tab changed them. Without this, the next change here would undo that one.
 window.addEventListener('storage', e => {
     if (e.key !== null && e.key !== 'spectre-sources') return;
+    const before = mine.added;
     Object.values(toolsDB).forEach(cat => cat.tools = cat.tools.filter(t => !t.own));
     mine = { added: [], hidden: [] };
     loadSources();
+    before.filter(s => !mine.added.some(m => m.name === s.name && m.category === s.category && m.url === s.url)).forEach(dropMarks);
     showSourceCount();
     renderResults();
     if (!document.getElementById('ownSources')) return;
@@ -2733,11 +2752,12 @@ function submitSource(e) {
     field('sourceName').focus();
 }
 // The form gets its details back, so removing one is also how to change it.
+// Another source can take the name, and these marks aren't about it.
+function dropMarks({ category, name }) { [state, ...list].forEach(search => search.marks.delete(`${category}/${name}`)); }
 function removeSource(i) {
     const [{ name, url, category }] = mine.added.splice(i, 1);
     toolsDB[category].tools = toolsDB[category].tools.filter(t => !t.own || t.name !== name);
-    // Another source can take the name, and these marks aren't about it.
-    [state, ...list].forEach(search => search.marks.delete(`${category}/${name}`));
+    dropMarks({ category, name });
     drawOwnSources();
     document.getElementById('sourceName').value = name;
     document.getElementById('sourceUrl').value = url;
@@ -2819,10 +2839,12 @@ const MOST_LINES = 50;
 let list = [], at = 0;
 let base = {};  // filled in by hand on the start page, and part of every line's search
 document.getElementById('mainSearchInput').addEventListener('paste', e => {
-    const lines = (e.clipboardData?.getData('text/plain') || '').split(/[\r\n]+/).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    const lines = (e.clipboardData?.getData('text/plain') || '').split(/[\r\n]+/).map(l => clean(l.replace(/\s+/g, ' '))).filter(Boolean);
     if (lines.length < 2) return;
     e.preventDefault();
-    base = { ...readFields(), ...replaced };
+    if (list.length) keepLine();
+    else base = { ...readFields(), ...replaced };
+    replaced = {};
     list = lines.slice(0, MOST_LINES).map(text => ({ text, chosen: null, edits: {}, typed: null, searched: null, marks: new Map() }));
     showLine(0);
     if (lines.length > MOST_LINES) toast(`Kept the first ${MOST_LINES} of ${lines.length} lines`, 'warning');
@@ -2836,17 +2858,17 @@ function reread(line, text, chosen) {
     Object.assign(line, { text, chosen });
     if (changed || typeOf(line) !== before) line.edits = {};
 }
-// Sorts what's in the fields into what belongs to this line and, on the start page, what goes with every line.
+// Files what's in the fields. On the results page that's this line's edits. On the start page it's what goes with every
+// line, since the line's own edits were filed as they were typed.
 function keepLine() {
-    const line = list[at], typed = readFields();
-    if (state.mode === 'landing') base = { ...typed, ...replaced };
-    const plain = { ...base, ...ownFields(line) };
-    line.edits = Object.fromEntries(Object.entries(typed).filter(([k, value]) => k !== 'country' && value !== (plain[k] || '')));
-    lineFills(line);
+    const line = list[at], typed = Object.entries(readFields()), own = ownFields(line);
+    if (state.mode === 'landing') base = Object.fromEntries(typed.map(([k, value]) => [k, k in own || k in line.edits ? base[k] || '' : value]));
+    else line.edits = Object.fromEntries(typed.filter(([k, value]) => k !== 'country' && value !== ({ ...base, ...own }[k] || '')));
 }
-// The start page takes these back out when it moves on to another line.
-function lineFills(line) {
-    replaced = Object.fromEntries(Object.keys({ ...ownFields(line), ...line.edits }).map(k => [k, base[k] || '']));
+function fillFields(values) {
+    Object.entries(FIELDS).filter(([k]) => k !== 'country').forEach(([k, field]) =>
+        document.getElementById(state.mode === 'landing' ? field.start : k).value = values[k] || '');
+    validateInputs();
 }
 function readAllThisWay() {
     const type = document.getElementById('detectedType').value;
@@ -2862,19 +2884,16 @@ function goTo(i) {
     if (state.mode === 'results') runSearch('list');
 }
 function showLine(i) {
-    const line = list[at = i], values = fieldsOf(line);
+    const line = list[at = i];
     document.getElementById('mainSearchInput').value = line.text;
     chosenType = line.chosen;
     document.getElementById('detected').hidden = false;
     document.getElementById('detectedType').value = typeOf(line);
-    Object.entries(FIELDS).filter(([k]) => k !== 'country').forEach(([k, field]) =>
-        document.getElementById(state.mode === 'landing' ? field.start : k).value = values[k] || '');
-    lineFills(line);
+    fillFields(fieldsOf(line));
     state.typed = line.typed;
     state.values = line.typed && getInputValues(line.typed);
     state.marks = line.marks;
     drawList();
-    validateInputs();
 }
 function stepList(button, by) {
     goTo(at + by);
@@ -2882,13 +2901,21 @@ function stepList(button, by) {
     if (button.disabled) button.parentElement.querySelector('select').focus();
 }
 function dropList(join) {
-    if (join) {
-        document.getElementById('mainSearchInput').value = list.map(line => line.text).join(' ');
+    const box = document.getElementById('mainSearchInput'), line = list[at];
+    keepLine();
+    if (join) box.value = list.map(l => l.text).join(' ');
+    if (join || !clean(box.value)) {
         chosenType = null;
+        fillFields(base);
+        list = [];
+        readMainBox();
+    } else {
+        // The search on screen stays as it is, and the main box still knows what it filled in.
+        replaced = Object.fromEntries(Object.keys(ownFields(line)).filter(k => !(k in line.edits)).map(k => [k, base[k] || '']));
+        list = [];
     }
-    list = [];
-    readMainBox();
-    document.getElementById('mainSearchInput').focus();
+    drawList();
+    box.focus();
 }
 function drawList() {
     document.getElementById('typeForAll').hidden = !list.length;

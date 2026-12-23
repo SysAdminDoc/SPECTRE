@@ -31,6 +31,15 @@ def browser(playwright):
     b.close()
 
 
+def wait_until(page, expression):
+    """Playwright's wait_for_function can't be used here: it needs eval, which the page's security policy forbids."""
+    for _ in range(100):
+        if page.evaluate(expression):
+            return
+        page.wait_for_timeout(50)
+    raise AssertionError(f"Never true: {expression}")
+
+
 class App:
     """One fresh page on index.html, plus what it asked the network for and any script error it threw."""
 
@@ -339,6 +348,10 @@ def test_the_main_box_forgets_what_it_filled_in_after_clear(app):
         ("https://cdn.example.com/a@2x.png", {"imageUrl": "https://cdn.example.com/a@2x.png"}),
         ("mailto:dana@example.com?subject=Hi", {"email": "dana@example.com"}),
         ("192.168.10.0/24", {"ip": "192.168.10.0"}),
+        ("dept/sales@example.com", {"email": "dept/sales@example.com"}),
+        ("tiktok.com/@dana.whitfield", {"domain": "tiktok.com"}),
+        (chr(0x202A) + "8.8.8.8" + chr(0x202C), {"ip": "8.8.8.8"}),
+        (chr(0x200E) + "dana@example.com", {"email": "dana@example.com"}),
     ],
 )
 def test_the_main_box_recognizes(shared_page, text, fields):
@@ -1212,6 +1225,76 @@ def test_marks_stay_with_the_search_they_were_made_on(app):
     assert a.page.locator(".mark-note").input_value() == "hers"
 
 
+@pytest.fixture
+def two_lines(app):
+    """dana_w and sam_h, with a city added and a mark made on the first line's results, and back on the start page."""
+    a = app()
+    paste(a, "dana_w", "sam_h")
+    a.page.locator("#mainSearchInput").press("Enter")
+    a.search(city="Miami")
+    a.page.evaluate("setMark(state.rows.find(r => r.name === 'GitHub'), { verdict: 'found', note: 'hers' })")
+    a.page.locator("#resultsPage").get_by_role("button", name="SPECTRE").click()
+    return a
+
+
+def test_emptying_the_main_box_leaves_the_line_as_it_was(two_lines):
+    a, start = two_lines, two_lines.page.locator("#landingPage")
+    box = a.page.locator("#mainSearchInput")
+    box.press("Control+A")
+    box.press("Delete")
+    assert a.page.locator("#qUsername").input_value() == "" and a.page.locator("#qCity").input_value() == ""
+    start.get_by_role("button", name="Next").click()
+    assert a.page.locator("#qUsername").input_value() == "sam_h"
+    start.get_by_role("button", name="Previous").click()
+    box.press("Control+A")
+    box.press("Delete")
+    box.press("Enter")
+    assert filled(a) == {"username": "dana_w", "city": "Miami"}
+    assert a.page.locator(".mark-note").input_value() == "hers"
+
+
+def test_a_space_after_a_line_changes_nothing(two_lines):
+    a, box = two_lines, two_lines.page.locator("#mainSearchInput")
+    box.press("End")
+    box.press_sequentially(" ")
+    assert a.page.locator("#qCity").input_value() == "Miami"
+    box.press("Enter")
+    assert filled(a) == {"username": "dana_w", "city": "Miami"}
+    assert a.page.locator(".mark-note").input_value() == "hers"
+
+
+def test_removing_the_list_keeps_the_search_on_screen(two_lines):
+    a, start = two_lines, two_lines.page.locator("#landingPage")
+    start.get_by_role("button", name="Remove list").click()
+    start.get_by_role("button", name="Search OSINT").click()
+    assert filled(a) == {"username": "dana_w", "city": "Miami"}
+    assert a.page.locator(".mark-note").input_value() == "hers"
+
+
+def test_a_field_changed_on_the_start_page_goes_with_every_line(two_lines):
+    a, start = two_lines, two_lines.page.locator("#landingPage")
+    a.page.locator("#advancedToggle").click()
+    a.page.locator("#qCity").press("Control+A")
+    a.page.locator("#qCity").press_sequentially("Boston")
+    # The line fills this one in itself, so it's changed for that line alone.
+    a.page.locator("#qUsername").press("End")
+    a.page.locator("#qUsername").press_sequentially("2")
+    start.get_by_role("button", name="Next").click()
+    assert (a.page.locator("#qUsername").input_value(), a.page.locator("#qCity").input_value()) == ("sam_h", "Boston")
+    start.get_by_role("button", name="Previous").click()
+    start.get_by_role("button", name="Search OSINT").click()
+    assert filled(a) == {"username": "dana_w2", "city": "Boston"}
+
+
+def test_a_line_with_nothing_to_search_for_can_come_first(app):
+    a = app()
+    paste(a, "@", "sam_h")
+    a.page.locator("#mainSearchInput").press("Enter")
+    assert a.page.locator("#emptyState").is_visible() and a.page.locator(".tool-item").count() == 0
+    a.page.locator("#resultsPage").get_by_role("button", name="Next").click()
+    assert a.page.locator(".tool-item").count() > 40
+
+
 def test_a_line_with_nothing_to_search_for_shows_no_results(app):
     a = app()
     paste(a, "dana_w", "@", "sam_h")
@@ -1395,13 +1478,26 @@ def test_two_tabs_keep_each_others_sources(app):
     b.search(qUsername="dana")
     b.page.evaluate("showSettingsModal()")
     add_source(a, "Town Forum", "https://forum.example/u/{username}")
-    b.page.wait_for_function("mine.added.length === 1")
+    wait_until(b.page, "mine.added.length === 1")
     assert "Town Forum" in b.urls() and "Town Forum" in b.page.locator("#modal").inner_text()
     add_source(b, "City Forum", "https://city.example/{username}")
-    a.page.wait_for_function("mine.added.length === 2")
+    wait_until(a.page, "mine.added.length === 2")
     a.page.reload()
     assert a.page.evaluate("mine.added.map(s => s.name)") == ["Town Forum", "City Forum"]
     assert a.errors == []
+
+
+def test_marks_go_when_another_tab_changes_the_source(app):
+    a = app()
+    add_source(a, "Town Forum", "https://forum.example/u/{username}")
+    a.page.evaluate("closeModal()")
+    a.search(qUsername="dana")
+    a.page.evaluate("['Town Forum', 'GitHub'].forEach(name => setMark(state.rows.find(r => r.name === name), { verdict: 'found', note: 'old' }))")
+    b = a.context.new_page()
+    b.goto(URL)
+    b.evaluate("showSettingsModal(); removeSource(0); addSource({ name: 'Town Forum', url: 'https://new.example/{username}', category: 'social' }); sourcesChanged('')")
+    wait_until(a.page, "mine.added[0]?.url.includes('new.example')")
+    assert a.page.evaluate("[...state.marks.keys()]") == ["social/GitHub"]
 
 
 def test_marks_go_with_a_removed_source(app):
@@ -1509,6 +1605,12 @@ def test_a_spreadsheet_never_reads_an_exported_cell_as_a_formula(app):
     text = a.export("csv")
     assert ";'=1+1;y" in text
     assert not [cell for row in csv.reader(io.StringIO(text), delimiter=";") for cell in row if cell.startswith("=")]
+    cells = ['x;"=1+1', "x" + chr(9) + '"=1+1', '; @SUM(A1)', ";-cmd|' /c x'!A0"]
+    text = "\n".join(a.page.evaluate("cells => cells.map(csvCell)", cells))
+    for separator in ";\t":
+        assert not [c for row in csv.reader(io.StringIO(text), delimiter=separator) for c in row if c.strip().startswith(("=", "@", "-"))]
+    note = "two numbers; +1 305 555 0142; @dana_w too"
+    assert a.page.evaluate("csvCell", note) == f'"{note}"'
     cells = a.page.evaluate("""["=1+1", "+1", "-1", "@SUM(A1)", "\\t=1", "  =1", "plain", "a=b"].map(csvCell)""")
     assert cells == ['"\'=1+1"', '"\'+1"', '"\'-1"', '"\'@SUM(A1)"', '"\'\t=1"', '"\'  =1"', '"plain"', '"a=b"']
 
@@ -1633,6 +1735,7 @@ def test_a_region_outside_the_us_reaches_the_maps_and_skips_us_sources(app):
 
 @pytest.mark.parametrize("code, chosen", [
     ("GB", "GB"), ("uk", "GB"), ("de", "DE"), ("USA", "US"), ("germany", "DE"), ("United%20Kingdom", "GB"), ("narnia", ""),
+    ("St.%20Lucia", "LC"), ("US%20Virgin%20Islands", "VI"), ("Turkey", "TR"), ("Turkiye", "TR"), ("Ivory%20Coast", "CI"),
 ])
 def test_a_link_can_name_a_country(app, code, chosen):
     a = app(url=URL + "#first=Dana&last=Whitfield&country=" + code)
@@ -1674,6 +1777,8 @@ def test_the_start_page_fits_a_phone(phone):
     page.locator("#advancedToggle").tap()
     assert page.locator("#qCity").is_visible()
     assert fits(page)
+    # The start page hides what sticks out, so its own width says nothing.
+    assert page.evaluate("[...document.querySelectorAll('#landingPage *')].filter(e => e.getBoundingClientRect().right > innerWidth).map(e => e.id || e.className)") == []
     page.get_by_role("button", name="Settings").tap()
     assert page.locator("#modal").is_visible()
 
@@ -1717,7 +1822,7 @@ def test_the_results_can_be_reached_on_a_phone_held_sideways(app):
     a = app(viewport={"width": 844, "height": 390}, has_touch=True).search(qFirst="Dana", qLast="Whitfield", qCity="Denver", qState="CO")
     assert a.page.evaluate("document.documentElement.scrollHeight > 2 * innerHeight") and fits(a.page)
     a.page.mouse.wheel(0, 500)
-    a.page.wait_for_function("scrollY > 300")
+    wait_until(a.page, "scrollY > 300")
 
 
 def test_long_text_without_spaces_never_widens_a_phone_page(phone):
@@ -1800,7 +1905,7 @@ def test_text_and_icons_stand_out_and_nothing_is_tiny(app, theme, pointed_at):
     page.locator("#mainSearchInput").fill("dana@example.com")
     page.locator("#advancedToggle").click()
     assert page.evaluate(FAINT_OR_SMALL) == []
-    page.evaluate("list = ['dana', 'sam', 'kim'].map(text => ({ text, chosen: null, typed: null, marks: new Map() })); goTo(1)")
+    page.evaluate("list = ['dana', 'sam', 'kim'].map(text => ({ text, chosen: null, edits: {}, typed: null, marks: new Map() })); goTo(1)")
     assert page.evaluate(FAINT_OR_SMALL) == []
     page.evaluate("addSource({ name: 'Mine', url: 'https://a.example/{username}', category: 'social' }); showSettingsModal(); findSources('git')")
     page.evaluate("hideSource('social/GitHub', true)")
@@ -1809,7 +1914,7 @@ def test_text_and_icons_stand_out_and_nothing_is_tiny(app, theme, pointed_at):
     assert page.evaluate(FAINT_OR_SMALL) == []
     page.evaluate("closeModal(); clearAll(); showResults()")
     assert page.evaluate(FAINT_OR_SMALL) == []
-    page.evaluate("list = ['dana', 'sam', 'kim'].map(text => ({ text, chosen: null, typed: null, marks: new Map() })); drawList()")
+    page.evaluate("list = ['dana', 'sam', 'kim'].map(text => ({ text, chosen: null, edits: {}, typed: null, marks: new Map() })); drawList()")
     page.evaluate("setPrice('all'); ['firstName', 'username', 'domain'].forEach(id => document.getElementById(id).value = 'dana'); runSearch()")
     page.evaluate("toggleExtended(); foldAll(false); setWaiting(state.generatedLinks); toast('Copied', 'success')")
     page.evaluate("[['found', 'a note'], ['nothing', ''], ['blocked', '']].forEach(([verdict, note], i) => setMark(state.rows[i], { opened: new Date(), verdict, note }))")

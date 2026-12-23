@@ -35,7 +35,7 @@
 - The main box recognizes phone numbers in any format, IP addresses, VINs, Bitcoin and Ethereum addresses, links, image addresses, company names and street addresses. It shows what it took your text for, and you can change it.
 - Defanged addresses like `example[.]com` and pasted links work in the main box and in the Domain field.
 - Everything on the page works with Tab, Enter and Space, shows where the focus is, and has a name a screen reader can read. Dialogs keep the focus inside and give it back when you close them.
-- The Advanced panel no longer cuts off its last row on a narrow screen.
+- The Advanced panel no longer cuts off its last row or second column on a narrow screen.
 - `tools/check_sources.py` opens every source once and lists the ones that died, moved, dropped the search or changed hands.
 - Exports hold up when a name has quotes, commas or brackets in it, and a spreadsheet won't run an exported cell as a formula.
 - Every export says what you searched for and when, and lists the sources you type into along with what to type.
