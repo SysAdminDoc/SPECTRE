@@ -655,6 +655,7 @@ button { font: inherit; color: inherit; }
 .badge-freemium { background: rgba(245,158,11,0.15); color: var(--accent-amber); }
 .badge-paid { background: rgba(239,68,68,0.15); color: var(--accent-red); }
 .badge-manual { background: rgba(6,182,212,0.15); color: var(--accent-cyan); text-transform: none; }
+.badge-yours { background: var(--bg-elevated); color: var(--text-primary); }
 .badge-cli { background: rgba(139,92,246,0.15); color: var(--accent-secondary); }
 .tool-actions { display: flex; gap: 0.2rem; }
 .tool-action {
@@ -740,6 +741,23 @@ button { font: inherit; color: inherit; }
 }
 .dropdown-item:hover { background: var(--bg-tertiary); }
 .dropdown-header { font-size: 0.75rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; padding: 0.3rem 0.7rem; }
+
+/* Sources in Settings */
+.settings-part { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border-subtle); font-size: 0.85rem; color: var(--text-secondary); }
+.settings-part h3 { margin-bottom: 0.5rem; font-size: 0.9rem; color: var(--text-primary); }
+.settings-part .form-group { margin-bottom: 0.6rem; }
+.settings-part .btn { margin-top: 0.6rem; }
+.settings-part code { font-size: 0.75rem; color: var(--text-primary); }
+.hint { margin-top: 0.5rem; font-size: 0.75rem; line-height: 1.6; color: var(--text-secondary); }
+.source-status { min-height: 1.4em; margin-top: 0.6rem; color: var(--text-primary); }
+#ownSources { margin-bottom: 0.9rem; }
+.own-source { display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0; border-bottom: 1px solid var(--border-subtle); }
+.own-source > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.own-source small { display: block; font-size: 0.75rem; color: var(--text-secondary); }
+.own-source .btn { margin: 0; }
+.source-list { max-height: 16rem; margin-top: 0.6rem; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: 8px; }
+.source-list summary { padding: 0.45rem 0.75rem; cursor: pointer; color: var(--text-primary); }
+.source-check { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.75rem 0.3rem 1.5rem; cursor: pointer; }
 
 /* Toast */
 .toast-container {
@@ -835,6 +853,7 @@ button { font: inherit; color: inherit; }
     font-size: 0.85rem;
     transition: all 0.15s;
 }
+.form-input::placeholder { color: var(--text-subtle); }
 .form-input:focus { border-color: var(--accent-primary); box-shadow: 0 0 0 3px var(--glow-primary); }
 
 /* Responsive */
@@ -869,7 +888,7 @@ button { font: inherit; color: inherit; }
     .input-pill label { min-width: 4.5rem; }
     /* iPhones zoom the page in when a field's text is smaller than 16 px. */
     .input-pill input, .input-pill input[class] { flex: 1; width: 100%; min-width: 0; font-size: 1rem; }
-    .mark-note { font-size: 1rem; }
+    .mark-note, .form-input { font-size: 1rem; }
     .results-page .list-bar select { order: 1; flex: 1 1 100%; }
     .results-inputs .btn { justify-content: center; }
     .controls-bar .divider, .stats-bar .divider { display: none; }
@@ -1912,7 +1931,7 @@ function syncInputs(from = state.mode) {
     });
     validateInputs();
 }
-function sourceCount() { return Object.values(toolsDB).reduce((n, c) => n + c.tools.length, 0); }
+function sourceCount() { return Object.values(toolsDB).reduce((n, c) => n + c.tools.length, 0) - mine.hidden.length; }
 function hasFields(t, v) { return !t.fields?.length || t.fields.every(f => v[f]?.length > 0); }
 function esc(s) {
     return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -2056,9 +2075,11 @@ function findRows({ price, scope, text, typed, values, country = values?.country
     if (!values) return [];
     const v = { ...values, country };
     const relevant = getRelevantCategories(v), part = text.trim().toLowerCase(), tidied = tidy(typed);
-    const rows = Object.entries(toolsDB).filter(([catId]) => relevant.has(catId) && inScope(catId, scope)).flatMap(([catId, cat]) =>
-        cat.tools.map((tool, i) => ({ ...tool, id: `${catId}-${i}`, catId, category: cat.name, kind: kindOf(tool) }))
-            .filter(row => hasFields(row, v) && coversCountry(row, v) && PRICES[price].includes(row.badge)
+    const rows = Object.entries(toolsDB).filter(([catId]) => inScope(catId, scope)).flatMap(([catId, cat]) =>
+        cat.tools.map(tool => ({ ...tool, id: `${catId}/${tool.name}`, catId, category: cat.name, kind: kindOf(tool) }))
+            // Someone's own source goes with whatever its address takes, in any category and at any price.
+            .filter(row => (relevant.has(catId) || (row.own && row.fields.length)) && !mine.hidden.includes(row.id)
+                && hasFields(row, v) && coversCountry(row, v) && (row.own || PRICES[price].includes(row.badge))
                 && (row.name.toLowerCase().includes(part) || row.desc.toLowerCase().includes(part)))
             .map(row => ({ ...row, url: buildUrl(row.url, v), paste: pasteValue(row.fields, tidied) })))
         .filter(row => opens(row.url));
@@ -2113,7 +2134,7 @@ function cardHtml(id, cat, counts, rows, alone) {
 function rowHtml(r) {
     const hint = r.kind === 'manual' ? ` title="Copies ${esc(r.paste)} for you to paste there"` : '';
     const mark = state.marks.get(r.id);
-    return `<div class="tool-item" data-id="${r.id}"${mark?.verdict ? ` data-verdict="${mark.verdict}"` : ''}>
+    return `<div class="tool-item" data-id="${esc(r.id)}"${mark?.verdict ? ` data-verdict="${mark.verdict}"` : ''}>
         <div class="tool-info">
             <a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" class="tool-name"${hint}>${esc(r.name)}</a>
             <div class="tool-desc">${r.kind === 'manual' ? '<span class="badge badge-manual">Type it there</span> ' : ''}${esc(r.desc)}</div>
@@ -2136,7 +2157,7 @@ function markHtml(r, mark) {
 function setMark(row, change) {
     const mark = { opened: null, verdict: '', note: '', ...state.marks.get(row.id), ...change };
     state.marks.set(row.id, mark);
-    const item = document.querySelector(`.tool-item[data-id="${row.id}"]`);
+    const item = document.querySelector(`.tool-item[data-id="${CSS.escape(row.id)}"]`);
     if (item) {
         const line = item.querySelector('.tool-mark');
         if (!line) item.insertAdjacentHTML('beforeend', markHtml(row, mark));
@@ -2213,7 +2234,7 @@ function onResultsClick(e) {
     else if (e.target.closest('.copy-url')) copyText(row.url, 'URL copied');
     else if (e.target.closest('.add-mark')) {
         setMark(row, {});
-        document.querySelector(`.tool-item[data-id="${row.id}"] .verdict`).focus();
+        document.querySelector(`.tool-item[data-id="${CSS.escape(row.id)}"] .verdict`).focus();
     } else if (e.target.closest('.tool-name')) {
         setMark(row, { opened: new Date() });
         if (row.kind === 'manual') copyText(row.paste, `Copied ${row.paste}. Paste it on ${row.name}.`);
@@ -2381,6 +2402,14 @@ const EXPORTS = {
             + (r.mark.result ? `, **${r.mark.result}**` : '') + (r.mark.opened ? `, opened ${r.mark.opened}` : '') + (r.mark.note ? `, note: ${mdText(r.mark.note)}` : ''))
     ])].join('\n') + '\n' }
 };
+function saveFile(name, type, text) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type }));
+    a.download = name;
+    a.click();
+    // Some browsers are still reading it when click() returns.
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
 function exportAs(fmt) {
     let left = 0;
     const searches = (list.length ? list.map(searchFor) : [state]).map(search => {
@@ -2394,12 +2423,7 @@ function exportAs(fmt) {
     });
     if (!searches.some(s => s?.rows.length)) { toast('No results', 'warning'); return; }
     const { file, type, write } = EXPORTS[fmt];
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([write(searches)], { type }));
-    a.download = file;
-    a.click();
-    // Some browsers are still reading it when click() returns.
-    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    saveFile(file, type, write(searches));
     closeDropdowns();
     toast(`Exported ${fmt.toUpperCase()}${list.length ? ` for all ${list.length} lines` : ''}`
         + (left ? `, without ${left} marked source${left > 1 ? 's' : ''} your filters are hiding` : ''),
@@ -2442,8 +2466,39 @@ function showSettingsModal() {
     showModal('Settings', `<div class="form-group"><label class="form-label" for="setTheme">Theme</label>
         <select class="form-input" id="setTheme" onchange="setTheme(this.value)">
             <option value="dark">Dark</option><option value="light">Light</option><option value="hacker">Hacker</option>
-        </select></div>`);
+        </select></div>
+    <section class="settings-part"><h3>Your own sources</h3>
+        <div id="ownSources"></div>
+        <form id="sourceForm" onsubmit="submitSource(event)">
+            <div class="form-group"><label class="form-label" for="sourceName">Name</label>
+                <input autocomplete="off" type="text" class="form-input" id="sourceName" maxlength="60"></div>
+            <div class="form-group"><label class="form-label" for="sourceUrl">Address</label>
+                <input autocomplete="off" type="text" inputmode="url" spellcheck="false" class="form-input" id="sourceUrl" placeholder="https://example.com/search?q={username}"></div>
+            <div class="form-group"><label class="form-label" for="sourceCategory">Category</label>
+                <select autocomplete="off" class="form-input" id="sourceCategory">${Object.entries(toolsDB).map(([id, cat]) => `<option value="${id}">${esc(cat.name)}</option>`).join('')}</select></div>
+            <button class="btn btn-sm btn-primary">Add source</button>
+        </form>
+        <p class="source-status" id="sourceStatus" role="status"></p>
+        <p class="hint">Put one or more of these in the address where the search goes: ${Object.keys(FIELDS).map(k => `<code>{${k}}</code>`).join(' ')}.
+            <code>{phoneClean}</code> is the phone number in digits only.</p>
+    </section>
+    <section class="settings-part"><h3>Built-in sources</h3>
+        <p>Untick the ones you never use and they stay out of every search.</p>
+        <input autocomplete="off" type="text" class="form-input" id="findSource" placeholder="Find a source" aria-label="Find a source" oninput="findSources(this.value)" style="margin-top:0.6rem">
+        <div class="source-list" id="builtInSources" onchange="hideSource(event.target.dataset.id, !event.target.checked)"></div>
+        <button class="btn btn-sm" id="showAllSources" onclick="showEverySource()">Tick them all again</button>
+        <p class="source-status" id="hideStatus" role="status"></p>
+    </section>
+    <section class="settings-part"><h3>Take them with you</h3>
+        <p>Your sources and the ones you've hidden are kept in this browser. A file moves them to another one.</p>
+        <button class="btn btn-sm" onclick="exportSources()">Export sources</button>
+        <button class="btn btn-sm" onclick="document.getElementById('sourceFile').click()">Import sources</button>
+        <input type="file" id="sourceFile" accept=".json,application/json" aria-label="Source file" onchange="importSources(this)" hidden>
+        <p class="source-status" id="fileStatus" role="status"></p>
+    </section>`);
     document.getElementById('setTheme').value = document.documentElement.getAttribute('data-theme');
+    drawOwnSources();
+    drawBuiltInSources();
 }
 // How old this copy is. One saved to disk also says where the current one lives.
 function aboutCopy() {
@@ -2574,6 +2629,148 @@ document.querySelectorAll('.input-pill input, .quick-field input, .adv-input inp
 });
 
 // ============================================
+// YOUR OWN SOURCES
+// ============================================
+// Kept in this browser as { added: [{ name, url, category }], hidden: ['social/GitHub'] }. The ones in added also go into
+// toolsDB, marked own.
+let mine = { added: [], hidden: [] };
+// Every {placeholder} an address can hold, and the field it needs.
+const PLACEHOLDERS = {
+    ...Object.fromEntries(Object.keys(FIELDS).map(key => [key, key])),
+    first: 'firstName', First: 'firstName', last: 'lastName', Last: 'lastName', phoneClean: 'phone', phoneDash: 'phone'
+};
+// Adds a source, or says why it can't. Typed, imported and saved ones all come through here.
+function addSource(given) {
+    const name = String(given?.name ?? '').trim(), url = String(given?.url ?? '').trim(), category = given?.category;
+    if (!name) return 'Give the source a name.';
+    if (name.length > 60) return 'That name is too long. Keep it to 60 characters.';
+    if (!Object.hasOwn(toolsDB, category)) return `${name} needs one of the categories here.`;
+    if (toolsDB[category].tools.some(t => t.name.toLowerCase() === name.toLowerCase())) return `${toolsDB[category].name} already has a source called ${name}.`;
+    if (!/^https:\/\//i.test(url)) return `The address for ${name} has to start with https://.`;
+    const used = [...url.matchAll(/\{([^{}]*)\}?/g)].map(m => ({ text: m[0], key: m[0].endsWith('}') && m[1].replace(/\|slug$/, '') }));
+    const wrong = used.find(p => !Object.hasOwn(PLACEHOLDERS, p.key));
+    if (wrong) return `SPECTRE doesn't know ${wrong.text}. Use the ones listed here.`;
+    let host = null;
+    try { host = new URL(url.replace(/\{[^{}]*\}/g, 'x')); } catch {}
+    if (!host || host.username || host.password) return `The address for ${name} doesn't look right.`;
+    mine.added.push({ name, url, category });
+    toolsDB[category].tools.push({
+        name, url, badge: 'yours', own: true, fields: [...new Set(used.map(p => PLACEHOLDERS[p.key]))],
+        desc: url.match(/^https:\/\/([^/?#]*)/i)[1]
+    });
+    return '';
+}
+// Takes in a saved or imported list on top of what's here, and says what it couldn't use.
+function takeSources(data) {
+    const known = s => mine.added.some(m => m.name === s?.name && m.url === s.url && m.category === s.category);
+    const problems = (Array.isArray(data?.added) ? data.added : []).map(s => (known(s) ? '' : addSource(s))).filter(Boolean);
+    const builtIn = new Set(Object.entries(toolsDB).flatMap(([id, cat]) => cat.tools.filter(t => !t.own).map(t => `${id}/${t.name}`)));
+    mine.hidden = [...new Set([...mine.hidden, ...(Array.isArray(data?.hidden) ? data.hidden : [])])].filter(id => builtIn.has(id));
+    return problems;
+}
+function loadSources() {
+    let saved = null;
+    try { saved = JSON.parse(loadSetting('spectre-sources')); } catch {}
+    const problems = takeSources(saved);
+    if (problems.length) toast(`Left out ${problems.length} of your own sources. ${problems[0]}`, 'warning');
+}
+// After any change: keep it, and bring the page up to date.
+function sourcesChanged(message, where = 'sourceStatus') {
+    const kept = saveSetting('spectre-sources', JSON.stringify(mine));
+    document.getElementById(where).textContent = message + (kept ? '' : " Your browser won't save it, so it's gone when you close the page.");
+    showSourceCount();
+    renderResults();
+}
+function showSourceCount() {
+    document.querySelectorAll('.source-count, #totalCount').forEach(e => e.textContent = sourceCount());
+}
+function submitSource(e) {
+    e.preventDefault();
+    const field = id => document.getElementById(id), name = field('sourceName').value.trim();
+    const problem = addSource({ name, url: field('sourceUrl').value, category: field('sourceCategory').value });
+    if (problem) { field('sourceStatus').textContent = problem; return; }
+    const { fields } = toolsDB[field('sourceCategory').value].tools.at(-1);
+    field('sourceName').value = field('sourceUrl').value = '';
+    drawOwnSources();
+    sourcesChanged(`Added ${name}.` + (fields.length ? '' : " Its address has no placeholder, so it's listed under Reference links."));
+    field('sourceName').focus();
+}
+// The form gets its details back, so removing one is also how to change it.
+function removeSource(i) {
+    const [{ name, url, category }] = mine.added.splice(i, 1);
+    toolsDB[category].tools = toolsDB[category].tools.filter(t => !t.own || t.name !== name);
+    drawOwnSources();
+    document.getElementById('sourceName').value = name;
+    document.getElementById('sourceUrl').value = url;
+    document.getElementById('sourceCategory').value = category;
+    sourcesChanged(`Removed ${name}. Its details are back in the form if you want to change it.`);
+    document.getElementById('sourceName').focus();
+}
+function drawOwnSources() {
+    document.getElementById('ownSources').innerHTML = mine.added.map((s, i) => `<div class="own-source">
+        <span>${esc(s.name)}<small>${esc(s.url)}</small></span>
+        <button class="btn btn-sm" onclick="removeSource(${i})" aria-label="Remove ${esc(s.name)}">Remove</button></div>`).join('')
+        || '<p>Add a site SPECTRE doesn\'t have. It shows up whenever you search for what its address takes.</p>';
+}
+function drawBuiltInSources() {
+    document.getElementById('builtInSources').innerHTML = Object.entries(toolsDB).map(([catId, cat]) =>
+        `<details data-category="${catId}"><summary>${esc(cat.name)}</summary>${cat.tools.filter(t => !t.own).map(t => {
+            const id = `${catId}/${t.name}`;
+            return `<label class="source-check"><input type="checkbox" data-id="${esc(id)}"${mine.hidden.includes(id) ? '' : ' checked'}> ${esc(t.name)}</label>`;
+        }).join('')}</details>`).join('');
+    findSources(document.getElementById('findSource').value);
+    countHidden();
+}
+function countHidden() {
+    document.getElementById('showAllSources').hidden = !mine.hidden.length;
+    document.querySelectorAll('#builtInSources details').forEach(d => {
+        const hidden = d.querySelectorAll('input:not(:checked)').length;
+        d.querySelector('summary').textContent = toolsDB[d.dataset.category].name + (hidden ? ` (${hidden} hidden)` : '');
+    });
+}
+function findSources(text) {
+    const part = text.trim().toLowerCase();
+    document.querySelectorAll('#builtInSources details').forEach(d => {
+        const labels = [...d.querySelectorAll('label')];
+        labels.forEach(l => l.hidden = !l.textContent.toLowerCase().includes(part));
+        d.hidden = labels.every(l => l.hidden);
+        d.open = !!part && !d.hidden;
+    });
+}
+function hideSource(id, hide) {
+    mine.hidden = mine.hidden.filter(other => other !== id);
+    if (hide) mine.hidden.push(id);
+    countHidden();
+    sourcesChanged(`${hide ? 'Hid' : 'Showing'} ${id.slice(id.indexOf('/') + 1)}.`, 'hideStatus');
+}
+function showEverySource() {
+    mine.hidden = [];
+    drawBuiltInSources();
+    sourcesChanged('Every built-in source is back.', 'hideStatus');
+    document.getElementById('findSource').focus();
+}
+function exportSources() {
+    saveFile('spectre-sources.json', 'application/json', JSON.stringify(mine, null, 2));
+    document.getElementById('fileStatus').textContent = `Exported ${mine.added.length} of your own and ${mine.hidden.length} hidden.`;
+}
+async function importSources(input) {
+    const [file] = input.files, before = { added: mine.added.length, hidden: mine.hidden.length };
+    if (!file) return;
+    let data = null;
+    try { data = JSON.parse(await file.text()); } catch {}
+    input.value = '';  // so the same file can be picked again
+    if (!Array.isArray(data?.added) && !Array.isArray(data?.hidden)) {
+        document.getElementById('fileStatus').textContent = `${file.name} isn't a list of sources from SPECTRE.`;
+        return;
+    }
+    const problems = takeSources(data);
+    drawOwnSources();
+    drawBuiltInSources();
+    sourcesChanged(`Added ${mine.added.length - before.added} and hid ${mine.hidden.length - before.hidden}.`
+        + (problems.length ? ` Left out ${problems.length}. ${problems[0]}` : ''), 'fileStatus');
+}
+
+// ============================================
 // A PASTED LIST
 // ============================================
 // Several lines pasted into the main box become a list, and each line is a search of its own with its own marks:
@@ -2685,8 +2882,8 @@ window.addEventListener('hashchange', searchFromLink);
 // ============================================
 document.addEventListener('DOMContentLoaded', () => {
     initTheme();
-    document.querySelectorAll('.source-count').forEach(e => e.textContent = sourceCount());
-    document.getElementById('totalCount').textContent = sourceCount();
+    loadSources();
+    showSourceCount();
     document.querySelector('.about-copy').innerHTML = aboutCopy();
     const groups = { people: 'People', social: 'Social', technical: 'Technical', records: 'Records', general: 'General' };
     const typeMenu = document.getElementById('detectedType');

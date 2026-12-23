@@ -58,6 +58,9 @@ Got a whole list of usernames, numbers or names? Paste up to 50 lines into the m
 ### Keep Track of What You Checked
 A site you open gets marked with the time. Mark it Found, Nothing or Blocked, add a note if you like, and it all goes into the JSON, CSV or Markdown export. The marks are never saved, so export before you close the page or search for something else.
 
+### Add Your Own Sources
+Settings takes any `https://` address with a placeholder where the search goes, like `https://example.com/search?q={username}`. It shows up in every search it fits, marked Yours. You can also untick built-in sources you never use. Both are kept in your browser, and you can export them to a file to use on another computer.
+
 ### Themes
 Dark, Light and Hacker (green terminal).
 

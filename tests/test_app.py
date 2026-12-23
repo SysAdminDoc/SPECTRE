@@ -1145,6 +1145,154 @@ def test_clear_drops_the_list(app):
     assert isinstance(json.loads(a.export("json")), dict)
 
 
+# People's own sources
+
+
+def add_source(a, name, url, category="social"):
+    a.page.evaluate("document.getElementById('modal').open || showSettingsModal()")
+    a.page.locator("#sourceName").fill(name)
+    a.page.locator("#sourceUrl").fill(url)
+    a.page.locator("#sourceCategory").select_option(category)
+    a.page.get_by_role("button", name="Add source").click()
+    return a.page.locator("#sourceStatus").inner_text()
+
+
+def test_an_added_source_joins_every_search_it_fits_and_lasts(app):
+    a = app()
+    count = a.page.evaluate("sourceCount()")
+    # Court records don't come up for a username, but a source someone added there for one does.
+    assert add_source(a, "Town Forum", "https://forum.example/u/{username}?tab=posts", "court") == "Added Town Forum."
+    assert a.page.evaluate("sourceCount()") == count + 1
+    a.page.reload()
+    a.search(qUsername="dana w")
+    assert a.urls()["Town Forum"] == "https://forum.example/u/dana%20w?tab=posts"
+    assert "forum.example" in row_of(a, "Town Forum").inner_text() and "yours" in row_of(a, "Town Forum").inner_text().lower()
+    assert "Town Forum" in a.export("csv")
+    a.search(username="", email="dana@example.com")
+    assert "Town Forum" not in a.urls()
+    assert a.errors == []
+
+
+@pytest.mark.parametrize(
+    "name, url, why",
+    [
+        ("Bad", "javascript:alert('{username}')", "has to start with https://"),
+        ("Bad", "  JavaScript:alert(1)//{username}", "has to start with https://"),
+        ("Bad", "data:text/html,{username}", "has to start with https://"),
+        ("Bad", "http://a.example/{username}", "has to start with https://"),
+        ("Bad", "https://a.example/{user}", "doesn't know {user}"),
+        ("Bad", "https://a.example/{constructor}", "doesn't know {constructor}"),
+        ("Bad", "https://a.example/{username", "doesn't know {username"),
+        ("Bad", "https://real.example@a.example/{username}", "doesn't look right"),
+        ("Bad", "https://", "doesn't look right"),
+        ("", "https://a.example/{username}", "Give the source a name"),
+        ("github", "https://a.example/{username}", "already has a source called github"),
+    ],
+)
+def test_a_source_that_would_not_work_is_refused_with_the_reason(app, name, url, why):
+    a = app()
+    assert why in add_source(a, name, url)
+    assert a.page.evaluate("mine.added") == []
+    assert a.page.evaluate("localStorage.getItem('spectre-sources')") is None
+
+
+def test_an_added_name_is_shown_as_text(app):
+    a = app()
+    name = """<img src=x onerror="window.hit=1">"']"""
+    add_source(a, name, "https://a.example/?q={username}&x=<b>\"'")
+    assert name in a.page.locator("#ownSources").inner_text()
+    a.page.evaluate("closeModal()")
+    a.search(qUsername="dana")
+    row = row_of(a, name)
+    row.get_by_role("link").click()
+    a.tabs(1)
+    row.get_by_role("button", name="Found").click()
+    assert row.get_by_role("button", name="Found").get_attribute("aria-pressed") == "true"
+    assert a.page.evaluate("window.hit") is None and a.page.locator("#resultsGrid img").count() == 0
+
+
+def test_removing_a_source_hands_back_its_details(app):
+    a = app()
+    add_source(a, "One", "https://one.example/{username}")
+    add_source(a, "Two", "https://two.example/{email}", "email")
+    a.page.get_by_role("button", name="Remove One").click()
+    assert a.page.locator("#sourceUrl").input_value() == "https://one.example/{username}"
+    assert a.page.evaluate("mine.added.map(s => s.name)") == ["Two"]
+    assert not a.page.evaluate("toolsDB.social.tools.some(t => t.own)")
+    a.page.get_by_role("button", name="Add source").click()
+    assert a.page.evaluate("mine.added.map(s => s.name)") == ["Two", "One"]
+
+
+def test_a_hidden_source_stays_out_of_every_search_until_it_is_ticked_again(app):
+    a = app()
+    count = a.page.evaluate("sourceCount()")
+    a.page.evaluate("showSettingsModal()")
+    a.page.locator("#findSource").fill("github")
+    a.page.get_by_role("checkbox", name="GitHub", exact=True).uncheck()
+    assert "Hid GitHub" in a.page.locator("#hideStatus").inner_text()
+    a.page.reload()
+    a.search(qUsername="dana_w")
+    assert "GitHub" not in a.urls() and "GitLab" in a.urls()
+    assert a.page.locator("#totalCount").inner_text() == str(count - 1)
+    a.page.evaluate("showSettingsModal()")
+    assert "Social Media (1 hidden)" in a.page.locator("#builtInSources").inner_text()
+    a.page.get_by_role("button", name="Tick them all again").click()
+    assert "GitHub" in a.urls()
+
+
+def test_hiding_a_source_leaves_every_mark_on_its_own_row(app):
+    a = app().search(qUsername="dana_w")
+    a.page.evaluate("setMark(state.rows.find(r => r.name === 'GitLab'), { verdict: 'found' })")
+    a.page.evaluate("showSettingsModal(); hideSource('social/GitHub', true); closeModal()")
+    marked = a.page.locator(".tool-item[data-verdict]")
+    assert marked.count() == 1 and "GitLab" in marked.inner_text()
+
+
+def test_sources_move_to_another_browser_in_a_file(app, tmp_path):
+    a, b = app(), app()
+    add_source(a, "Town Forum", "https://forum.example/u/{username}")
+    a.page.evaluate("hideSource('social/GitHub', true)")
+    with a.page.expect_download() as download:
+        a.page.get_by_role("button", name="Export sources").click()
+    data = json.loads(pathlib.Path(download.value.path()).read_text(encoding="utf-8"))
+    data["added"].append({"name": "Bad", "url": "javascript:alert(1)", "category": "social"})
+    data["added"].append("nonsense")
+    data["hidden"].append("social/No Such Site")
+    file = tmp_path / "sources.json"
+    file.write_text(json.dumps(data), encoding="utf-8")
+    b.page.evaluate("showSettingsModal()")
+    status = b.page.locator("#fileStatus")
+    b.page.locator("#sourceFile").set_input_files(file)
+    status.filter(has_text="Added").wait_for()
+    assert "Added 1 and hid 1. Left out 2. The address for Bad has to start with https://." in status.inner_text()
+    b.page.locator("#sourceFile").set_input_files(file)
+    status.filter(has_text="Added 0 and hid 0").wait_for()
+    b.page.evaluate("closeModal()")
+    b.search(qUsername="dana")
+    assert "Town Forum" in b.urls() and "GitHub" not in b.urls() and "Bad" not in b.urls()
+    file.write_text("[1, 2", encoding="utf-8")
+    b.page.evaluate("showSettingsModal()")
+    b.page.locator("#sourceFile").set_input_files(file)
+    status.filter(has_text="isn't a list of sources").wait_for()
+    assert b.errors == [] and b.page.evaluate("mine.added.length") == 1
+
+
+@pytest.mark.parametrize("saved", ["{", "null", "[]", '{"added": 5, "hidden": {}}', '{"added": [null, {"name": "x"}], "hidden": [7]}'])
+def test_a_damaged_saved_list_never_stops_the_page(app, saved):
+    a = app()
+    a.page.evaluate("text => localStorage.setItem('spectre-sources', text)", saved)
+    a.page.reload()
+    assert "GitHub" in a.search(qUsername="dana").urls()
+    assert a.errors == [] and a.page.evaluate("mine") == {"added": [], "hidden": []}
+
+
+def test_sources_work_until_the_page_closes_when_nothing_can_be_saved(app):
+    a = app(init="Storage.prototype.setItem = () => { throw new Error('full'); };")
+    assert "won't save it" in add_source(a, "Town Forum", "https://forum.example/u/{username}")
+    a.page.evaluate("closeModal()")
+    assert "Town Forum" in a.search(qUsername="dana").urls()
+
+
 # Building addresses
 
 
@@ -1450,7 +1598,7 @@ FAINT_OR_SMALL = r"""(() => {
         const s = getComputedStyle(el), size = parseFloat(s.fontSize);
         if (el.matches('svg')) { check(el, [parse(s.stroke === 'none' ? s.color : s.stroke)], 3); continue; }
         const words = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('');
-        if (/[\p{L}\p{N}]/u.test(words) || el.matches('input, select')) check(el, painted(s) ? stops(s) : [parse(s.color)], size >= 24 ? 3 : 4.5, size);
+        if (/[\p{L}\p{N}]/u.test(words) || el.matches('input:not([type=checkbox]), select')) check(el, painted(s) ? stops(s) : [parse(s.color)], size >= 24 ? 3 : 4.5, size);
         else if (/[▼✕×]/.test(words)) check(el, [parse(s.color)], 3);
         if (el.placeholder) check(el, [parse(getComputedStyle(el, '::placeholder').color)], 4.5, size);
     }
@@ -1469,7 +1617,8 @@ def test_text_and_icons_stand_out_and_nothing_is_tiny(app, theme):
     assert page.evaluate(FAINT_OR_SMALL) == []
     page.evaluate("list = ['dana', 'sam', 'kim'].map(text => ({ text, chosen: null, typed: null, marks: new Map() })); goTo(1)")
     assert page.evaluate(FAINT_OR_SMALL) == []
-    page.evaluate("showSettingsModal()")
+    page.evaluate("addSource({ name: 'Mine', url: 'https://a.example/{username}', category: 'social' }); showSettingsModal(); findSources('git')")
+    page.evaluate("hideSource('social/GitHub', true)")
     assert page.evaluate(FAINT_OR_SMALL) == []
     page.evaluate("showAboutModal()")
     assert page.evaluate(FAINT_OR_SMALL) == []
