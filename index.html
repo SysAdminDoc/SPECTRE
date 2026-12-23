@@ -46,7 +46,7 @@
     --bg-hover: #f1f5f9; --border-subtle: #e2e8f0; --border-default: #cbd5e1;
     --border-emphasis: #94a3b8; --text-primary: #0f172a; --text-secondary: #475569;
     --text-muted: #4f5d70; --text-subtle: #566375; --accent-primary: #1d4ed8; --glow-primary: rgba(37,99,235,0.1);
-    --accent-secondary: #6d28d9; --accent-green: #065f46; --accent-amber: #854d0e; --accent-red: #b91c1c; --accent-cyan: #155e75;
+    --accent-secondary: #6d28d9; --accent-green: #065f46; --accent-amber: #854d0e; --accent-red: #ae1919; --accent-cyan: #155e75;
     --gradient-primary: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
     --shadow-md: 0 4px 20px rgba(0,0,0,0.08); --shadow-lg: 0 8px 40px rgba(0,0,0,0.1);
 }
@@ -207,6 +207,7 @@ button { font: inherit; color: inherit; }
 .list-bar select[size] { background-image: none; }
 .results-page .list-bar { padding: 0.45rem 1rem; background: var(--bg-secondary); border-bottom: 1px solid var(--border-subtle); }
 .results-page .list-bar select { flex: 0 1 26rem; }
+.open-notice .btn, .source-status { min-width: 0; overflow-wrap: anywhere; }
 
 /* Quick Inputs */
 .quick-fields {
@@ -274,7 +275,7 @@ button { font: inherit; color: inherit; }
     font-weight: 600;
     padding: 0.8rem 2.5rem;
 }
-.btn-primary:hover { opacity: 0.9; box-shadow: var(--shadow-md); color: var(--on-button); }
+.btn-primary:hover { background: var(--gradient-button); box-shadow: var(--shadow-md); color: var(--on-button); }
 .btn-sm { font-size: 0.75rem; padding: 0.45rem 0.85rem; }
 .btn-icon { padding: 0.5rem; min-width: 36px; justify-content: center; }
 .search-buttons { display: flex; gap: 0.75rem; justify-content: center; margin-bottom: 1.5rem; }
@@ -707,7 +708,7 @@ button { font: inherit; color: inherit; }
 }
 .empty-icon { font-size: 3rem; margin-bottom: 1rem; opacity: 0.4; }
 .empty-title { font-size: 1.25rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 0.5rem; }
-.empty-text { font-size: 0.85rem; color: var(--text-muted); max-width: 32rem; margin-bottom: 1.25rem; }
+.empty-text { font-size: 0.85rem; color: var(--text-muted); max-width: min(32rem, 100%); overflow-wrap: anywhere; margin-bottom: 1.25rem; }
 
 /* Dropdown */
 .dropdown { position: relative; }
@@ -870,10 +871,6 @@ button { font: inherit; color: inherit; }
     .advanced-grid { grid-template-columns: 1fr 1fr; }
     .results-grid { grid-template-columns: 1fr; }
 
-    /* The whole page scrolls, so opening the fields can't push the results off the screen. */
-    body.results-mode { overflow: visible; height: auto; }
-    .results-page { height: auto; min-height: 100vh; }
-    .main-wrapper, .main-content { overflow: visible; }
     .results-header { flex-wrap: wrap; gap: 0.6rem; }
     .header-actions { margin-left: auto; }
     .search-summary {
@@ -896,6 +893,12 @@ button { font: inherit; color: inherit; }
     .controls-section:has(.filter-search) { order: -1; }
     .controls-bar .btn { padding: 0.45rem 0.7rem; }
     .controls-bar .btn > span { display: none; }
+}
+/* On a phone held either way the whole page scrolls, so the fields can't push the results off the screen. */
+@media (max-width: 768px), (max-height: 600px) {
+    body.results-mode { overflow: visible; height: auto; }
+    .results-page { height: auto; min-height: 100vh; }
+    .main-wrapper, .main-content { overflow: visible; }
 }
 </style>
 </head>
@@ -1819,6 +1822,7 @@ function initTheme() {
 // ============================================
 function goHome() {
     syncInputs();
+    if (list.length) keepLine();
     document.getElementById('resultsPage').classList.remove('active');
     document.getElementById('landingPage').classList.remove('hidden');
     document.body.classList.remove('results-mode');
@@ -1862,7 +1866,7 @@ function readFields() {
         [key, document.getElementById(state.mode === 'landing' ? field.start : key).value.trim()]));
 }
 const US_STATES = Object.fromEntries(('Alabama AL,Alaska AK,Arizona AZ,Arkansas AR,California CA,Colorado CO,Connecticut CT,Delaware DE,'
-    + 'District of Columbia DC,Florida FL,Georgia GA,Hawaii HI,Idaho ID,Illinois IL,Indiana IN,Iowa IA,Kansas KS,'
+    + 'District of Columbia DC,Washington DC DC,Florida FL,Georgia GA,Hawaii HI,Idaho ID,Illinois IL,Indiana IN,Iowa IA,Kansas KS,'
     + 'Kentucky KY,Louisiana LA,Maine ME,Maryland MD,Massachusetts MA,Michigan MI,Minnesota MN,Mississippi MS,'
     + 'Missouri MO,Montana MT,Nebraska NE,Nevada NV,New Hampshire NH,New Jersey NJ,New Mexico NM,New York NY,'
     + 'North Carolina NC,North Dakota ND,Ohio OH,Oklahoma OK,Oregon OR,Pennsylvania PA,Rhode Island RI,'
@@ -1878,18 +1882,31 @@ const COUNTRIES = ('AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF 
     + 'RE RO RS RU RW SA SB SC SD SE SG SH SI SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TH TJ TK TL TM TN TO TR '
     + 'TT TV TW TZ UA UG US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW').split(' ');
 const countryNames = new Intl.DisplayNames(['en'], { type: 'region' });
-// Reports write addresses as example[.]com or hxxps://, so nobody opens one by accident.
+// Its code, from a code or a name.
+function countryCode(text) {
+    const t = text.replace(/\./g, '').toUpperCase().replace(/^UK$/, 'GB').replace(/^USA$/, 'US');
+    return COUNTRIES.find(code => code === t || countryNames.of(code).toUpperCase() === t) || '';
+}
+// D.C., Washington, DC and District of Columbia are all DC.
+function stateCode(text, country) {
+    const plain = text.replace(/[.,]/g, '');
+    return (country || 'US') === 'US' && US_STATES[plain.toLowerCase()] || (plain.length === 2 ? plain.toUpperCase() : text);
+}
+// Reports write addresses as example[.]com or hxxps://, so nobody opens one by accident. A copied link can start with mailto:.
 function refang(text) {
-    return text.replace(/\s*[[({](?:\.|dot)[\])}]\s*/gi, '.').replace(/\s*[[({](?:@|at)[\])}]\s*/gi, '@')
+    return text.replace(/^mailto:([^?]*).*$/i, '$1').replace(/^tel:/i, '').replace(/\s*[[({](?:\.|dot)[\])}]\s*/gi, '.').replace(/\s*[[({](?:@|at)[\])}]\s*/gi, '@')
         .replace(/\[(:\/{0,2})\]/g, '$1').replace(/^hxxp/i, 'http');
 }
-// Just the site's name out of a link: https://www.example.com/path becomes example.com.
+// Phone numbers copied from a web page or a contact card come with other dashes and hidden marks for the writing direction.
+function plainText(text) { return text.replace(/\p{Bidi_Control}/gu, '').replace(/\p{Pd}/gu, '-'); }
+// Just the site's name out of a link: https://www.example.com/path becomes example.com. 192.0.2.0/24 becomes 192.0.2.0.
 function hostOf(text) {
-    const t = refang(text.trim());
+    const t = withoutRange(refang(text.trim()));
     if (isIP(t)) return t;
     try { return new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(t) ? t : 'http://' + t).hostname.replace(/^www\.|[[\]]/g, ''); }
     catch { return t.toLowerCase(); }
 }
+function withoutRange(text) { return text.replace(/^([\da-f:.]+)\/\d{1,3}$/i, '$1'); }
 function isIP(text) {
     if (/^(\d{1,3}\.){3}\d{1,3}$/.test(text)) return text.split('.').every(n => n < 256);
     if (!/^[\da-f:.]*:[\da-f:.]*:[\da-f:.]*$/i.test(text)) return false;
@@ -1898,7 +1915,7 @@ function isIP(text) {
 // The same fields without what people paste along with them: the @ of a handle, the brackets of a defanged address,
 // a whole link where only the site belongs.
 function tidy(v) {
-    return { ...v, username: v.username.replace(/^@/, ''), email: refang(v.email), ip: refang(v.ip), domain: hostOf(v.domain),
+    return { ...v, username: v.username.replace(/^@/, ''), phone: plainText(refang(v.phone)), email: refang(v.email), ip: refang(v.ip), domain: hostOf(v.domain),
         imageUrl: refang(v.imageUrl), vin: v.vin.toUpperCase(), licensePlate: v.licensePlate.toUpperCase() };
 }
 const EXTENSION = /\s*(?:x|ext\.?|extension)\s*\d{1,6}$/i;
@@ -1911,7 +1928,7 @@ function getInputValues(typed = readFields()) {
         first, last, firstName: first, lastName: last,
         First: first.charAt(0).toUpperCase() + first.slice(1),
         Last: last.charAt(0).toUpperCase() + last.slice(1),
-        state: (v.country || 'US') === 'US' && US_STATES[v.state.toLowerCase()] || (v.state.length === 2 ? v.state.toUpperCase() : v.state),
+        state: stateCode(v.state, v.country),
         email: v.email.toLowerCase(),
         phoneClean: digits,
         phoneDash: ten.length === 10 ? `${ten.slice(0, 3)}-${ten.slice(3, 6)}-${ten.slice(6)}` : digits
@@ -2024,21 +2041,21 @@ function getRelevantCategories(v) {
 // ============================================
 // A country only narrows a search down.
 function hasInput(v) { return Object.entries(v).some(([k, val]) => k !== 'country' && val.length > 0); }
+// Country only filters, so changing it is still the same search.
+function sameSearch(a, b) { return !!a && !!b && Object.keys(FIELDS).every(k => k === 'country' || (a[k] || '') === (b[k] || '')); }
 function runSearch(mode = 'normal') {
     const typed = readFields(), v = getInputValues(typed);
-    if (!hasInput(v)) { toast('Enter at least one parameter', 'error'); return; }
+    if (!hasInput(v) && mode !== 'list') { toast('Enter at least one parameter', 'error'); return; }
     syncInputs();
     // The extra fields sit in a bar that starts closed. Open it when one of them is part of the search.
     if ([...document.querySelectorAll('#extendedBar input')].some(i => i.value.trim() && i.value !== i.defaultValue))
         showPanel('extendedToggle', 'extendedBar', true);
-    // Country only filters, so changing it is still the same search.
-    if (Object.keys(FIELDS).some(k => k !== 'country' && typed[k] !== state.typed?.[k])) state.marks.clear();
+    if (!sameSearch(typed, state.typed)) state.marks.clear();
     state.typed = typed;
     state.values = v;
     state.searched = new Date();
     if (list.length) {
-        // What was filled in by hand on the start page goes with every line.
-        if (state.mode === 'landing') base = { ...typed, ...replaced };
+        keepLine();
         Object.assign(list[at], { typed, searched: state.searched });
     }
     // Edit is only on screen when the fields can fold away, and folding them hides the button that was just pressed.
@@ -2071,23 +2088,23 @@ function coversCountry(tool, v) {
     if (v.country && !tool.region.split(' ').includes(v.country)) return false;
     return !tool.region.startsWith('US') || !tool.fields.includes('state') || STATE_CODES.has(v.state);
 }
-function findRows({ price, scope, text, typed, values, country = values?.country } = state) {
+function findRows({ price, scope, text, typed, values, country = values?.country, withHidden } = state) {
     if (!values) return [];
     const v = { ...values, country };
     const relevant = getRelevantCategories(v), part = text.trim().toLowerCase(), tidied = tidy(typed);
     const rows = Object.entries(toolsDB).filter(([catId]) => inScope(catId, scope)).flatMap(([catId, cat]) =>
         cat.tools.map(tool => ({ ...tool, id: `${catId}/${tool.name}`, catId, category: cat.name, kind: kindOf(tool) }))
             // Someone's own source goes with whatever its address takes, in any category and at any price.
-            .filter(row => (relevant.has(catId) || (row.own && row.fields.length)) && !mine.hidden.includes(row.id)
+            .filter(row => (relevant.has(catId) || (row.own && row.fields.length)) && (withHidden || !mine.hidden.includes(row.id))
                 && hasFields(row, v) && coversCountry(row, v) && (row.own || PRICES[price].includes(row.badge))
                 && (row.name.toLowerCase().includes(part) || row.desc.toLowerCase().includes(part)))
             .map(row => ({ ...row, url: buildUrl(row.url, v), paste: pasteValue(row.fields, tidied) })))
         .filter(row => opens(row.url));
-    if (!country) return rows;
-    // That country's own sources first, in every category, and the categories that have some before the rest.
-    const own = row => (row.region?.split(' ').includes(country) ? 0 : 1);
-    rows.sort((a, b) => own(a) - own(b));
-    return [...new Set(rows.map(r => r.catId))].flatMap(catId => rows.filter(r => r.catId === catId));
+    // The chosen country's own sources first, in every category, and the categories that have some before the rest.
+    // Then the ones with nothing left to type.
+    const own = row => (country && row.region?.split(' ').includes(country) ? 0 : 1), toType = row => (row.kind === 'manual' ? 1 : 0);
+    const order = [...new Set([...rows].sort((a, b) => own(a) - own(b)).map(r => r.catId))];
+    return order.flatMap(catId => rows.filter(r => r.catId === catId).sort((a, b) => own(a) - own(b) || toType(a) - toType(b)));
 }
 // Some sites put the username before their own name (dana.bandcamp.com), and not every username can go there.
 function opens(url) {
@@ -2101,11 +2118,11 @@ function renderResults() {
     setWaiting([]);
     const manual = state.rows.filter(r => r.kind === 'manual'), reference = state.rows.filter(r => r.kind === 'reference');
     const cards = [...new Set(state.rows.map(r => r.catId))].map(catId => {
-        const ready = state.generatedLinks.filter(r => r.catId === catId), type = manual.filter(r => r.catId === catId);
-        if (!ready.length && !type.length) return '';
-        const counts = [ready.length && `<span class="category-count active">${ready.length} ready</span>`,
-            type.length && `<span class="category-count">${type.length} to type in</span>`].filter(Boolean).join('');
-        return cardHtml(catId, toolsDB[catId], counts, [...ready, ...type].map(rowHtml).join(''));
+        const rows = state.rows.filter(r => r.catId === catId && r.kind !== 'reference'), ready = rows.filter(r => r.kind === 'ready').length;
+        if (!rows.length) return '';
+        const counts = [ready && `<span class="category-count active">${ready} ready</span>`,
+            rows.length > ready && `<span class="category-count">${rows.length - ready} to type in</span>`].filter(Boolean).join('');
+        return cardHtml(catId, toolsDB[catId], counts, rows.map(rowHtml).join(''));
     });
     if (reference.length) {
         const list = reference.map((r, i) => (r.catId === reference[i - 1]?.catId ? '' : `<h3 class="tool-subhead">${esc(r.category)}</h3>`) + rowHtml(r));
@@ -2202,10 +2219,12 @@ function showEmptyState(found) {
     const filters = [state.price !== 'all' && document.querySelector(`[data-price="${state.price}"]`).textContent.toLowerCase() + ' sources only',
         state.scope !== 'all' && scopeName(), state.typed.country && 'sources for ' + countryNames.of(state.typed.country), state.text.trim() && `names with "${state.text.trim()}"`].filter(Boolean);
     // Only blame the filters if turning them off would help.
-    const filtered = findRows({ ...state, price: 'all', scope: 'all', text: '', country: '' }).some(r => r.kind !== 'reference');
+    const works = more => findRows({ ...state, price: 'all', scope: 'all', text: '', country: '', ...more }).some(r => r.kind !== 'reference');
+    const filtered = works();
     clear.hidden = !filtered;
     title.textContent = 'No sources match';
     text.textContent = `You searched by ${used.join(', ')}. ` + (filtered ? `These filters are on: ${filters.join(', ')}.`
+        : works({ withHidden: true }) ? 'You hid every source that works with that. Settings can bring them back.'
         : !state.typed.firstName !== !state.typed.lastName ? 'People searches need a first and a last name.'
         : 'No source works with only that. Try adding something else you know, like a city with its state.');
 }
@@ -2374,12 +2393,13 @@ function timestamp(date) {
     return new Date(date.getTime() + offset * 60000).toISOString().slice(0, 19)
         + (offset < 0 ? '-' : '+') + two(Math.abs(offset) / 60) + ':' + two(Math.abs(offset) % 60);
 }
-// A spreadsheet runs a cell that starts with one of these as a formula. The apostrophe makes it plain text.
+// A spreadsheet runs a cell that starts with one of these as a formula. The apostrophe makes it plain text. In countries
+// where the comma is for decimals, a semicolon starts a new cell too.
 function csvCell(text) {
-    return `"${String(text).replace(/^\s*[=+\-@\t\r\n]/, "'$&").replace(/"/g, '""')}"`;
+    return `"${String(text).replace(/^(\s*[=+\-@\t\r\n])|[;\t]\s*(?=[=+\-@])/g, (all, first) => (first ? "'" + all : all + "'")).replace(/"/g, '""')}"`;
 }
 function mdText(text) { return String(text).replace(/[\\`*_[\]<>&|~#]/g, '\\$&').replace(/\s+/g, ' '); }
-function mdLink(name, url) { return `[${mdText(name)}](${url.replace(/[()]/g, c => (c === '(' ? '%28' : '%29'))})`; }
+function mdLink(name, url) { return `[${mdText(name)}](${url.replace(/[()]/g, c => (c === '(' ? '%28' : '%29')).replace(/[\s<>"]/g, c => encodeURIComponent(c))})`; }
 // Each takes a list of searches, { rows, searched, search }. There's one, unless a list was pasted.
 const EXPORTS = {
     json: { file: 'spectre.json', type: 'application/json', write: searches => {
@@ -2568,11 +2588,11 @@ function vinAddsUp(vin) {
     return '0123456789X'[sum % 11] === vin[8];
 }
 function detectInput(text) {
-    const t = refang(text.trim());
+    const t = refang(plainText(text).trim());
     if (!t) return null;
-    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t)) return 'email';
-    if (isIP(t)) return 'ip';
+    if (isIP(withoutRange(t))) return 'ip';
     if (/^https?:\/\//i.test(t)) return isIP(hostOf(t)) ? 'ip' : /\.(jpe?g|png|gif|webp|bmp|avif)([?#]|$)/i.test(t) ? 'imageUrl' : 'domain';
+    if (/^[^\s@/]+@[^\s@/]+\.[^\s@/]+$/.test(t)) return 'email';
     if (/^(0x[a-f0-9]{40}|bc1[a-z0-9]{25,87}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})$/i.test(t) && !/^\d+$/.test(t)) return 'cryptoAddress';
     // A VIN has 17 characters, never I, O or Q, and always ends in four digits. So does samanthaparks1987.
     if (/^(?=.*[a-z])[a-hj-npr-z0-9]{13}\d{4}$/i.test(t) && (vinAddsUp(t.toUpperCase()) || /^...[A-Z]*\d[A-Z\d]*\d{4}$/.test(t))) return 'vin';
@@ -2581,8 +2601,8 @@ function detectInput(text) {
     if (/^\+?[\d\s()./-]+$/.test(number) && count <= 15 && count >= (/^\d+$/.test(number) ? 10 : 7)) return 'phone';
     if (/^www\.[^\s@]+\.[^\s@]+$|^[a-z\d-]+(\.[a-z\d-]+)*\.[a-z]{2,}\/\S*$/i.test(t)) return 'domain';
     if (/^[^\s@]+\.[^\s@]+$/.test(t) && COMMON_ENDINGS.has(hostOf(t).split('.').pop())) return 'domain';
-    if (/^\d+[a-z]?\s+(?=.*\p{L})/iu.test(t)) return 'streetAddress';
     if (/\s(inc|llc|llp|ltd|corp|corporation|company|gmbh|plc)\.?$/i.test(t)) return 'company';
+    if (/^\d+[a-z]?\s+(?=.*\p{L})/iu.test(t)) return 'streetAddress';
     // One word is a username, unless it has the accents that names have and usernames don't.
     return /\s/.test(t) || (/^[\p{L}'’-]+$/u.test(t) && /[^\x00-\x7f]/.test(t)) ? 'name' : 'username';
 }
@@ -2624,7 +2644,11 @@ document.getElementById('mainSearchInput').addEventListener('keypress', e => { i
 document.querySelectorAll('.input-pill input, .quick-field input, .adv-input input').forEach(i => {
     // Either page's copy of a field counts as filled in by hand.
     const key = Object.keys(FIELDS).find(k => k === i.id || FIELDS[k].start === i.id);
-    i.addEventListener('input', () => { delete replaced[key]; validateInputs(); });
+    i.addEventListener('input', () => {
+        // With a list, a change to a field the line fills in belongs to that line. keepLine() sorts it out.
+        if (!list.length) delete replaced[key];
+        validateInputs();
+    });
     i.addEventListener('keypress', e => { if (e.key === 'Enter') runSearch(); });
 });
 
@@ -2641,7 +2665,8 @@ const PLACEHOLDERS = {
 };
 // Adds a source, or says why it can't. Typed, imported and saved ones all come through here.
 function addSource(given) {
-    const name = String(given?.name ?? '').trim(), url = String(given?.url ?? '').trim(), category = given?.category;
+    // A file can hold anything, so what isn't text counts as missing.
+    const [name, url, category] = ['name', 'url', 'category'].map(k => (typeof given?.[k] === 'string' ? given[k].replace(/[\s\p{Cc}]+/gu, ' ').trim() : ''));
     if (!name) return 'Give the source a name.';
     if (name.length > 60) return 'That name is too long. Keep it to 60 characters.';
     if (!Object.hasOwn(toolsDB, category)) return `${name} needs one of the categories here.`;
@@ -2674,6 +2699,18 @@ function loadSources() {
     const problems = takeSources(saved);
     if (problems.length) toast(`Left out ${problems.length} of your own sources. ${problems[0]}`, 'warning');
 }
+// Another tab changed them. Without this, the next change here would undo that one.
+window.addEventListener('storage', e => {
+    if (e.key !== null && e.key !== 'spectre-sources') return;
+    Object.values(toolsDB).forEach(cat => cat.tools = cat.tools.filter(t => !t.own));
+    mine = { added: [], hidden: [] };
+    loadSources();
+    showSourceCount();
+    renderResults();
+    if (!document.getElementById('ownSources')) return;
+    drawOwnSources();
+    drawBuiltInSources();
+});
 // After any change: keep it, and bring the page up to date.
 function sourcesChanged(message, where = 'sourceStatus') {
     const kept = saveSetting('spectre-sources', JSON.stringify(mine));
@@ -2699,6 +2736,8 @@ function submitSource(e) {
 function removeSource(i) {
     const [{ name, url, category }] = mine.added.splice(i, 1);
     toolsDB[category].tools = toolsDB[category].tools.filter(t => !t.own || t.name !== name);
+    // Another source can take the name, and these marks aren't about it.
+    [state, ...list].forEach(search => search.marks.delete(`${category}/${name}`));
     drawOwnSources();
     document.getElementById('sourceName').value = name;
     document.getElementById('sourceUrl').value = url;
@@ -2773,8 +2812,9 @@ async function importSources(input) {
 // ============================================
 // A PASTED LIST
 // ============================================
-// Several lines pasted into the main box become a list, and each line is a search of its own with its own marks:
-// { text, chosen: a type picked in the menu, typed: its fields once searched, searched, marks }.
+// Several lines pasted into the main box become a list, and each line is a search of its own:
+// { text, chosen: a type picked in the menu, edits: fields changed by hand for this line alone,
+//   typed and searched: its last search, marks: what came of that search }.
 const MOST_LINES = 50;
 let list = [], at = 0;
 let base = {};  // filled in by hand on the start page, and part of every line's search
@@ -2782,36 +2822,59 @@ document.getElementById('mainSearchInput').addEventListener('paste', e => {
     const lines = (e.clipboardData?.getData('text/plain') || '').split(/[\r\n]+/).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
     if (lines.length < 2) return;
     e.preventDefault();
-    list = lines.slice(0, MOST_LINES).map(text => ({ text, chosen: null, typed: null, searched: null, marks: new Map() }));
-    goTo(0);
+    base = { ...readFields(), ...replaced };
+    list = lines.slice(0, MOST_LINES).map(text => ({ text, chosen: null, edits: {}, typed: null, searched: null, marks: new Map() }));
+    showLine(0);
     if (lines.length > MOST_LINES) toast(`Kept the first ${MOST_LINES} of ${lines.length} lines`, 'warning');
 });
 function typeOf(line) { return line.chosen || detectInput(line.text); }
-// A line read another way is another search.
+function ownFields(line) { return fieldsFor(typeOf(line), line.text); }
+function fieldsOf(line) { return { ...base, ...ownFields(line), ...line.edits }; }
+// A line read another way starts over.
 function reread(line, text, chosen) {
-    if (line.text !== text || line.chosen !== chosen) Object.assign(line, { text, chosen, typed: null });
+    const before = typeOf(line), changed = line.text !== text;
+    Object.assign(line, { text, chosen });
+    if (changed || typeOf(line) !== before) line.edits = {};
+}
+// Sorts what's in the fields into what belongs to this line and, on the start page, what goes with every line.
+function keepLine() {
+    const line = list[at], typed = readFields();
+    if (state.mode === 'landing') base = { ...typed, ...replaced };
+    const plain = { ...base, ...ownFields(line) };
+    line.edits = Object.fromEntries(Object.entries(typed).filter(([k, value]) => k !== 'country' && value !== (plain[k] || '')));
+    lineFills(line);
+}
+// The start page takes these back out when it moves on to another line.
+function lineFills(line) {
+    replaced = Object.fromEntries(Object.keys({ ...ownFields(line), ...line.edits }).map(k => [k, base[k] || '']));
 }
 function readAllThisWay() {
     const type = document.getElementById('detectedType').value;
+    keepLine();
     list.forEach(line => reread(line, line.text, type));
-    chosenType = type;
-    readMainBox();
+    showLine(at);
     toast(`Reading all ${list.length} lines as ${INPUT_TYPES[type]}`);
 }
 function goTo(i) {
-    const line = list[at = i], own = fieldsFor(typeOf(line), line.text);
+    // On the results page, a change nobody searched for is dropped, so it can't cost the line its marks.
+    if (state.mode === 'landing') keepLine();
+    showLine(i);
+    if (state.mode === 'results') runSearch('list');
+}
+function showLine(i) {
+    const line = list[at = i], values = fieldsOf(line);
     document.getElementById('mainSearchInput').value = line.text;
     chosenType = line.chosen;
-    state.typed = line.typed;
-    state.marks = line.marks;
-    if (state.mode === 'landing') { readMainBox(); return; }
-    const values = line.typed || { ...base, ...own };
-    Object.keys(FIELDS).filter(k => k !== 'country').forEach(k => document.getElementById(k).value = values[k] || '');
-    // The start page takes these back out when it moves on to another line.
-    replaced = Object.fromEntries(Object.keys(own).map(k => [k, base[k] || '']));
+    document.getElementById('detected').hidden = false;
     document.getElementById('detectedType').value = typeOf(line);
-    runSearch('list');
+    Object.entries(FIELDS).filter(([k]) => k !== 'country').forEach(([k, field]) =>
+        document.getElementById(state.mode === 'landing' ? field.start : k).value = values[k] || '');
+    lineFills(line);
+    state.typed = line.typed;
+    state.values = line.typed && getInputValues(line.typed);
+    state.marks = line.marks;
     drawList();
+    validateInputs();
 }
 function stepList(button, by) {
     goTo(at + by);
@@ -2840,10 +2903,10 @@ function drawList() {
         bar.querySelector('.list-next').disabled = at === list.length - 1;
     });
 }
-// What a line searches for, for an export. One nobody has looked at yet gets its links now.
+// What a line searches for, for an export. One nobody has looked at yet, or not since it changed, gets its links now.
 function searchFor(line) {
-    const typed = { ...(line.typed || { ...base, ...fieldsFor(typeOf(line), line.text) }), country: state.typed.country };
-    return { ...state, typed, values: getInputValues(typed), marks: line.marks, searched: line.searched || new Date() };
+    const typed = { ...fieldsOf(line), country: state.typed?.country || '' }, looked = sameSearch(typed, line.typed);
+    return { ...state, typed, values: getInputValues(typed), marks: looked ? line.marks : new Map(), searched: looked ? line.searched : new Date() };
 }
 
 // ============================================
@@ -2862,10 +2925,11 @@ function searchFromLink() {
     document.getElementById('mainSearchInput').value = text;
     readMainBox();
     found.forEach(field => document.getElementById(field.start).value = given(field.link));
-    const country = given('country').toUpperCase().replace(/^UK$/, 'GB');
-    document.getElementById('qCountry').value = COUNTRIES.includes(country) ? country : '';
+    const country = countryCode(given('country'));
+    document.getElementById('qCountry').value = country;
     syncInputs('landing');
     runSearch();
+    if (given('country') && !country) toast(`SPECTRE doesn't know the country ${given('country')}, so it's showing all of them`, 'warning');
     return true;
 }
 // The address bar keeps its old address, so searches don't pile up in the browser's history.

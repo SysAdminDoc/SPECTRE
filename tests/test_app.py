@@ -333,6 +333,12 @@ def test_the_main_box_forgets_what_it_filled_in_after_clear(app):
         ("123 Main St", {"streetAddress": "123 Main St"}),
         ("350 5th Ave", {"streetAddress": "350 5th Ave"}),
         ("221B Baker Street", {"streetAddress": "221B Baker Street"}),
+        ("3M Company", {"company": "3M Company"}),
+        ("84 Lumber Company", {"company": "84 Lumber Company"}),
+        ("https://www.tiktok.com/@dana.whitfield", {"domain": "tiktok.com"}),
+        ("https://cdn.example.com/a@2x.png", {"imageUrl": "https://cdn.example.com/a@2x.png"}),
+        ("mailto:dana@example.com?subject=Hi", {"email": "dana@example.com"}),
+        ("192.168.10.0/24", {"ip": "192.168.10.0"}),
     ],
 )
 def test_the_main_box_recognizes(shared_page, text, fields):
@@ -1134,6 +1140,92 @@ def test_each_line_keeps_its_marks_and_exports_cover_them_all(app):
     assert a.page.locator(".mark-note").input_value() == "hers"
 
 
+def filled(a):
+    return a.page.evaluate("Object.fromEntries(Object.entries(state.typed).filter(([, v]) => v))")
+
+
+def test_a_lines_marks_and_changes_survive_a_trip_to_the_start_page(app):
+    a = app()
+    paste(a, "dana_w", "sam_h", "kim_r")
+    a.page.locator("#mainSearchInput").press("Enter")
+    results, start = a.page.locator("#resultsPage"), a.page.locator("#landingPage")
+    a.search(city="Miami")
+    a.page.evaluate("setMark(state.rows.find(r => r.name === 'GitHub'), { verdict: 'found', note: 'hers' })")
+    results.get_by_role("button", name="SPECTRE").click()
+    start.get_by_role("button", name="Next").click()
+    assert a.page.locator("#qUsername").input_value() == "sam_h" and a.page.locator("#qCity").input_value() == ""
+    # Filled in here, so it goes with every line, the one already searched included.
+    a.page.locator("#qState").evaluate("(e) => { e.value = 'FL'; e.dispatchEvent(new Event('input', { bubbles: true })); }")
+    start.get_by_role("button", name="Search OSINT").click()
+    assert filled(a) == {"username": "sam_h", "state": "FL"}
+    results.get_by_role("button", name="Previous").click()
+    assert filled(a) == {"username": "dana_w", "city": "Miami", "state": "FL"}
+    results.get_by_label("Line", exact=True).select_option("2")
+    assert filled(a) == {"username": "kim_r", "state": "FL"}
+    assert a.errors == []
+
+
+def test_going_home_and_searching_again_keeps_a_lines_marks(app):
+    a = app()
+    paste(a, "dana_w", "sam_h")
+    a.page.locator("#mainSearchInput").press("Enter")
+    a.search(username="dana_w2", city="Miami")
+    a.page.evaluate("setMark(state.rows.find(r => r.name === 'GitHub'), { verdict: 'found', note: 'hers' })")
+    a.page.locator("#resultsPage").get_by_role("button", name="SPECTRE").click()
+    start = a.page.locator("#landingPage")
+    start.get_by_role("button", name="Next").click()
+    start.get_by_role("button", name="Previous").click()
+    assert a.page.locator("#qCity").input_value() == "Miami"
+    start.get_by_role("button", name="Search OSINT").click()
+    assert filled(a) == {"username": "dana_w2", "city": "Miami"}
+    assert a.page.locator(".mark-note").input_value() == "hers"
+
+
+def test_filters_work_while_a_line_waits_to_be_searched(app):
+    a = app()
+    paste(a, "dana_w", "sam_h")
+    a.page.locator("#mainSearchInput").press("Enter")
+    a.page.locator("#resultsPage").get_by_role("button", name="SPECTRE").click()
+    a.page.locator("#landingPage").get_by_role("button", name="Next").click()
+    a.page.locator(".cat-pill").first.click()
+    a.page.evaluate("showSettingsModal(); hideSource('social/GitHub', true)")
+    assert a.errors == []
+
+
+def test_marks_stay_with_the_search_they_were_made_on(app):
+    a = app()
+    paste(a, "dana_w", "sam_h")
+    a.page.locator("#mainSearchInput").press("Enter")
+    a.page.evaluate("setMark(state.rows.find(r => r.name === 'GitHub'), { verdict: 'found', note: 'hers' })")
+    a.page.locator("#resultsPage").get_by_role("button", name="SPECTRE").click()
+    box = a.page.locator("#mainSearchInput")
+    box.press("End")
+    box.press_sequentially("99")
+    data = json.loads(a.export("json"))
+    assert data[0]["search"] == {"username": "dana_w99"} and "hers" not in json.dumps(data)
+    box.press("Backspace")
+    box.press("Backspace")
+    # Already a username, so reading every line as one changes nothing.
+    a.page.get_by_role("button", name="Read every line this way").click()
+    assert "hers" in a.export("json")
+    box.press("Enter")
+    assert a.page.locator(".mark-note").input_value() == "hers"
+
+
+def test_a_line_with_nothing_to_search_for_shows_no_results(app):
+    a = app()
+    paste(a, "dana_w", "@", "sam_h")
+    a.page.locator("#mainSearchInput").press("Enter")
+    a.page.locator("#resultsPage").get_by_role("button", name="Next").click()
+    assert a.page.locator(".tool-item").count() == 0 and a.page.locator("#emptyState").is_visible()
+    a.page.locator("#toolSearch").fill("git")
+    a.page.locator("#toolSearch").fill("")
+    assert [len(d["results"]) > 40 for d in json.loads(a.export("json"))] == [True, False, True]
+    a.page.locator("#resultsPage").get_by_role("button", name="Next").click()
+    assert a.page.locator(".tool-item").count() > 40
+    assert a.errors == []
+
+
 def test_clear_drops_the_list(app):
     a = app()
     paste(a, "dana_w", "sam_h")
@@ -1277,7 +1369,9 @@ def test_sources_move_to_another_browser_in_a_file(app, tmp_path):
     assert b.errors == [] and b.page.evaluate("mine.added.length") == 1
 
 
-@pytest.mark.parametrize("saved", ["{", "null", "[]", '{"added": 5, "hidden": {}}', '{"added": [null, {"name": "x"}], "hidden": [7]}'])
+@pytest.mark.parametrize("saved", ["{", "null", "[]", '{"added": 5, "hidden": {}}', '{"added": [null, {"name": "x"}], "hidden": [7]}',
+                                   '{"added": [{"name": {"toString": 1, "valueOf": 1}, "url": "https://a.example", "category": "social"}]}',
+                                   '{"added": [{"name": "x", "url": "https://a.example", "category": {"toString": 1, "valueOf": 1}}]}'])
 def test_a_damaged_saved_list_never_stops_the_page(app, saved):
     a = app()
     a.page.evaluate("text => localStorage.setItem('spectre-sources', text)", saved)
@@ -1291,6 +1385,56 @@ def test_sources_work_until_the_page_closes_when_nothing_can_be_saved(app):
     assert "won't save it" in add_source(a, "Town Forum", "https://forum.example/u/{username}")
     a.page.evaluate("closeModal()")
     assert "Town Forum" in a.search(qUsername="dana").urls()
+
+
+def test_two_tabs_keep_each_others_sources(app):
+    a = app()
+    b = App.__new__(App)
+    b.context, b.errors, b.page = a.context, a.errors, a.context.new_page()
+    b.page.goto(URL)
+    b.search(qUsername="dana")
+    b.page.evaluate("showSettingsModal()")
+    add_source(a, "Town Forum", "https://forum.example/u/{username}")
+    b.page.wait_for_function("mine.added.length === 1")
+    assert "Town Forum" in b.urls() and "Town Forum" in b.page.locator("#modal").inner_text()
+    add_source(b, "City Forum", "https://city.example/{username}")
+    a.page.wait_for_function("mine.added.length === 2")
+    a.page.reload()
+    assert a.page.evaluate("mine.added.map(s => s.name)") == ["Town Forum", "City Forum"]
+    assert a.errors == []
+
+
+def test_marks_go_with_a_removed_source(app):
+    a = app()
+    add_source(a, "Town Forum", "https://forum.example/u/{username}")
+    a.search(qUsername="dana")
+    a.page.evaluate("setMark(state.rows.find(r => r.name === 'Town Forum'), { verdict: 'found', note: 'old' })")
+    a.page.evaluate("removeSource(0)")
+    add_source(a, "Town Forum", "https://another.example/{username}")
+    assert a.page.locator(".tool-mark").count() == 0
+
+
+def test_a_name_with_hidden_characters_can_still_be_marked(app):
+    a = app()
+    assert a.page.evaluate("addSource({ name: 'Town' + String.fromCharCode(10, 1) + 'Forum', url: 'https://f.example/{username}', category: 'social' })") == ""
+    a.search(qUsername="dana")
+    a.page.evaluate("setMark(state.rows.find(r => r.name === 'Town Forum'), { verdict: 'found' })")
+    assert a.page.locator('.tool-item[data-verdict="found"]').count() == 1
+
+
+def test_a_space_or_quote_in_an_own_address_keeps_its_markdown_link(app):
+    a = app()
+    add_source(a, "Town Forum", 'https://forum.example/?q="{username}" <new>')
+    text = a.search(qUsername="dana").export("markdown")
+    assert "[Town Forum](https://forum.example/?q=%22dana%22%20%3Cnew%3E)" in text
+
+
+def test_it_says_so_when_every_fitting_source_is_hidden(app):
+    a = app()
+    a.page.evaluate("setPrice('all')")
+    a.search(qVIN="1M8GDM9AXKP042788")
+    a.page.evaluate("showSettingsModal(); state.rows.map(r => r.id).forEach(id => hideSource(id, true)); closeModal()")
+    assert "You hid every source that works with that" in a.page.locator("#emptyState").inner_text()
 
 
 # Building addresses
@@ -1360,6 +1504,11 @@ def test_a_spreadsheet_never_reads_an_exported_cell_as_a_formula(app):
     typed = {r["Type there"] for r in rows}
     assert "'+1 305 555 0142" in typed
     assert not [cell for r in rows for cell in r.values() if cell.startswith(("=", "+", "-", "@", "\t"))]
+    # Where the comma is for decimals, a spreadsheet starts a new cell at each semicolon instead.
+    a.search(phone="", username="", firstName="Dana", lastName="x;=1+1;y")
+    text = a.export("csv")
+    assert ";'=1+1;y" in text
+    assert not [cell for row in csv.reader(io.StringIO(text), delimiter=";") for cell in row if cell.startswith("=")]
     cells = a.page.evaluate("""["=1+1", "+1", "-1", "@SUM(A1)", "\\t=1", "  =1", "plain", "a=b"].map(csvCell)""")
     assert cells == ['"\'=1+1"', '"\'+1"', '"\'-1"', '"\'@SUM(A1)"', '"\'\t=1"', '"\'  =1"', '"plain"', '"a=b"']
 
@@ -1466,10 +1615,12 @@ def test_the_country_is_named_when_it_hides_everything(app):
     assert "USPhonebook Phone" in a.urls()
 
 
-@pytest.mark.parametrize("state", ["Florida", "florida", "fl", "FL"])
-def test_a_state_can_be_spelled_out(app, state):
+@pytest.mark.parametrize("state, code", [
+    ("Florida", "FL"), ("florida", "FL"), ("fl", "FL"), ("FL", "FL"), ("N.Y.", "NY"), ("D.C.", "DC"), ("Washington, D.C.", "DC"),
+])
+def test_a_state_can_be_spelled_out(app, state, code):
     a = app().search(qFirst="Dana", qLast="Whitfield", qState=state)
-    assert a.urls()["USPhonebook"] == "https://www.usphonebook.com/dana-whitfield/FL"
+    assert a.urls()["USPhonebook"] == "https://www.usphonebook.com/dana-whitfield/" + code
 
 
 def test_a_region_outside_the_us_reaches_the_maps_and_skips_us_sources(app):
@@ -1480,12 +1631,22 @@ def test_a_region_outside_the_us_reaches_the_maps_and_skips_us_sources(app):
         assert ("TruePeopleSearch" in a.urls()) == (country == "")
 
 
-@pytest.mark.parametrize("code, chosen", [("GB", "GB"), ("uk", "GB"), ("de", "DE"), ("narnia", "")])
+@pytest.mark.parametrize("code, chosen", [
+    ("GB", "GB"), ("uk", "GB"), ("de", "DE"), ("USA", "US"), ("germany", "DE"), ("United%20Kingdom", "GB"), ("narnia", ""),
+])
 def test_a_link_can_name_a_country(app, code, chosen):
     a = app(url=URL + "#first=Dana&last=Whitfield&country=" + code)
     a.settle()
     assert a.page.evaluate("state.typed.country") == chosen
     assert a.page.locator("#country").input_value() == chosen
+    assert ("doesn't know the country narnia" in " ".join(a.toasts())) == (code == "narnia")
+
+
+def test_a_countrys_own_sources_come_before_the_rest_even_when_they_need_typing(app):
+    a = app().search(qFirst="Dana", qLast="Whitfield", qCompany="Acme", qCountry="DE")
+    own = a.page.evaluate('''[...document.querySelectorAll('.category-card')].map(card => [...card.querySelectorAll('.tool-item')]
+        .map(item => state.rows.find(r => r.id === item.dataset.id).region?.split(' ').includes('DE') ? 'own' : 'other').join(' '))''')
+    assert "own" in own[0] and not [card for card in own if "other own" in card]
 
 
 # Phones
@@ -1552,6 +1713,26 @@ def test_a_long_search_still_fits_a_phone(phone):
     assert phone.page.locator(".tool-name").first.is_visible()
 
 
+def test_the_results_can_be_reached_on_a_phone_held_sideways(app):
+    a = app(viewport={"width": 844, "height": 390}, has_touch=True).search(qFirst="Dana", qLast="Whitfield", qCity="Denver", qState="CO")
+    assert a.page.evaluate("document.documentElement.scrollHeight > 2 * innerHeight") and fits(a.page)
+    a.page.mouse.wheel(0, 500)
+    a.page.wait_for_function("scrollY > 300")
+
+
+def test_long_text_without_spaces_never_widens_a_phone_page(phone):
+    phone.search(qEmail="christopher.montgomery@universityhospital.org")
+    phone.page.locator("#toolSearch").fill("zzz")
+    assert "montgomery" in phone.page.locator("#emptyState").inner_text() and fits(phone.page)
+    phone.page.locator("#toolSearch").fill("")
+    name = "W" * 60
+    add_source(phone, name, "https://forum.example/{email}", "email")
+    assert name in phone.page.locator("#sourceStatus").inner_text()
+    assert phone.page.evaluate("[...document.querySelectorAll('#modal, #modal *')].filter(e => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX === 'auto').length") == 0
+    phone.page.evaluate("closeModal(); setWaiting(state.generatedLinks.filter(r => r.name.startsWith('WW')))")
+    assert phone.page.locator("#openNextButton").is_visible() and fits(phone.page)
+
+
 def test_clearing_on_a_phone_opens_the_fields_again(phone):
     phone.search(qUsername="dana_w")
     phone.page.get_by_role("button", name="Clear", exact=True).tap()
@@ -1607,11 +1788,15 @@ FAINT_OR_SMALL = r"""(() => {
 """
 
 
+@pytest.mark.parametrize("pointed_at", [False, True])
 @pytest.mark.parametrize("theme", ["dark", "light", "hacker"])
-def test_text_and_icons_stand_out_and_nothing_is_tiny(app, theme):
+def test_text_and_icons_stand_out_and_nothing_is_tiny(app, theme, pointed_at):
     page = app().page
     page.add_style_tag(content="*, *::before, *::after { transition: none !important; animation: none !important }")
     page.evaluate("theme => setTheme(theme)", theme)
+    if pointed_at:
+        # Everything at once, with the same weight in the cascade as the real thing.
+        page.evaluate("document.querySelectorAll('style').forEach(s => s.textContent = s.textContent.replaceAll(':hover', ':is(*, .x)'))")
     page.locator("#mainSearchInput").fill("dana@example.com")
     page.locator("#advancedToggle").click()
     assert page.evaluate(FAINT_OR_SMALL) == []

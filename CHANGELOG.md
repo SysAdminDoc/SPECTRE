@@ -39,20 +39,21 @@
 - `tools/check_sources.py` opens every source once and lists the ones that died, moved, dropped the search or changed hands.
 - Exports hold up when a name has quotes, commas or brackets in it, and a spreadsheet won't run an exported cell as a formula.
 - Every export says what you searched for and when, and lists the sources you type into along with what to type.
-- On a phone, the results page shows what you searched for with an Edit button that opens the fields. The whole page scrolls, and the start page's boxes use the full width.
+- On a phone, the results page shows what you searched for with an Edit button that opens the fields. The whole page scrolls, held upright or sideways, and the start page's boxes use the full width.
+- The Search button keeps its label when you point at it in the light and hacker themes.
 - Text is bigger and easier to read in all three themes. Nothing is smaller than 12 pixels, descriptions wrap where they used to be cut off, and the copy and settings icons no longer fade into the background.
 - The main box reads more phone formats, street addresses like "350 5th Ave" and sites like `www.index.hu` correctly, and a username that happens to look like a VIN stays a username. If you change what it's read as, your choice sticks while you keep typing.
 - Handles with an @, defanged addresses and whole links are cleaned up for sources you paste into too. A phone extension stays out of the number.
 - Reloading the page or coming back to it starts clean, instead of leaving old text in boxes the search no longer used.
 - When nothing matches, the message only points at your filters if they're the reason.
 - Copy link to this search makes a link that fills in and runs the search you're looking at. The address bar stays as it was, so your searches don't pile up in the browser history.
-- Links take every field now, including IP, company, street, ZIP, image, VIN, plate and crypto address. `#q=` reads anything the way the main box does, so you can search SPECTRE from the address bar.
+- Links take every field now, including IP, company, street, ZIP, image, VIN, plate and crypto address. `#q=` reads anything the way the main box does, so you can search SPECTRE from the address bar. A country can be a code or a name.
 - LeetCode, HackerRank, Giphy, Weibo, Tumblr, Substack, Gumroad and Trakt.tv links open the profile page. Some of the old ones landed on an error or a search.
 - Yelp, Discord Lookup and Epic Games are gone from the username links. They need an account number, so a username never opened anything.
 - WhatsMyName says its list stopped being updated in November 2026, and its archived command line version is gone.
 - Username links are checked against [Maigret](https://github.com/soxoj/maigret)'s site list, credited in the README and NOTICE.
 - Pick a country and sources that only cover other countries go away, with that country's own listed first. It starts at Any country, and you can change it on the results page without searching again.
-- State takes full names: "Florida" works the same as FL. Outside the US, type whatever the region is called, and US sources that need a state stay out of the way.
+- State takes full names: "Florida" works the same as FL, and D.C. the same as DC. Outside the US, type whatever the region is called, and US sources that need a state stay out of the way.
 - Opening a source marks it with the time, and you can mark it Found, Nothing or Blocked and add a note. The marks go into every export. They aren't saved, so export before you close the page or start another search.
 - New sources that open with your search filled in: RDAP for domains and IP addresses, Google Public DNS, Shodan InternetDB, XposedOrNot and NHTSA's VIN data.
 - The start page and About show when the sources were last checked. A copy you downloaded also links to the current one.
