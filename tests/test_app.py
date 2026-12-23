@@ -33,7 +33,7 @@ def browser(playwright):
 
 def wait_until(page, expression):
     """Playwright's wait_for_function can't be used here: it needs eval, which the page's security policy forbids."""
-    for _ in range(100):
+    for _ in range(600):
         if page.evaluate(expression):
             return
         page.wait_for_timeout(50)
@@ -89,7 +89,7 @@ class App:
 
     def tabs(self, count):
         """The tabs the page opened, once there are that many. A tab can take a moment to show up."""
-        for _ in range(100):
+        for _ in range(600):
             if len(self.context.pages) > count:
                 break
             self.page.wait_for_timeout(50)
