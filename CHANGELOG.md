@@ -64,3 +64,4 @@
 - ICANN WHOIS, Phone Validator, Spy Dialer, VINDecoder.net, NHTSA Recalls, DeHashed and Baidu Images are marked "Type it there", because they ignore a search that comes with the address.
 - Annuaire des Entreprises, the French government's company register, takes the place of Societe.com.
 - Yasni opens over https, so the name you typed is no longer sent in the clear.
+- The three archive.today rows are gone. That service used its visitors' browsers to attack a blog and changed pages it had archived. Megalodon, a Japanese archive that keeps copies of sites everywhere, takes their place.

@@ -1677,6 +1677,19 @@ def test_every_address_offered_is_one_the_browser_can_open(app, username):
         assert urls["Bandcamp"] == "https://handle.bandcamp.com"
 
 
+def test_archive_today_is_gone_under_every_name(app):
+    a = app()
+    a.page.evaluate("""localStorage.setItem('spectre-sources', '{"added":[],"hidden":["archive/Archive.today","archive/Perma.cc"]}')""")
+    a.page.reload()
+    assert a.page.evaluate("mine.hidden") == ["archive/Perma.cc"]
+    a.page.get_by_role("button", name="Settings").first.click()
+    assert not a.page.locator("[data-id='archive/Perma.cc']").is_checked()
+    a.page.keyboard.press("Escape")
+    a.search(qDomain="example.com")
+    assert a.urls()["Megalodon"] == "https://megalodon.jp/?url=http%3A%2F%2Fexample.com%2F"
+    assert not re.search(r"archive\.(today|is|ph|li|vn|fo|md)\b", a.page.evaluate("JSON.stringify(toolsDB)"))
+
+
 def test_sites_that_drop_the_search_ask_for_it_to_be_typed(app):
     a = app().search(qPhone="305-555-0142", qDomain="example.com", qVIN="1M8GDM9AXKP042788",
                      qImageUrl="https://example.com/a.jpg")
