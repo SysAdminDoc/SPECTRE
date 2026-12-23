@@ -1825,6 +1825,49 @@ def test_a_country_without_its_own_sources_still_hides_us_ones(app):
     assert a.page.locator("#country").input_value() == "BR"
 
 
+US_PHONE = {"ThatsThem Phone", "Spy Dialer", "FastPeopleSearch Phone", "USPhonebook Phone", "Phone Validator", "411 Phone",
+            "WhitePages Phone", "ReversePhoneLookup"}
+
+
+@pytest.mark.parametrize("country, own, numbers", [
+    ("US", US_PHONE, ["305-555-0142", "1 305 555 0142", "+1 305 555 0142", "001 305 555 0142", "(305) 555-0142 ext. 12"]),
+    ("CA", {"Canada411 Phone"}, ["613-555-0142", "+1 613 555 0142", "16135550142"]),
+    ("CH", {"search.ch Phone", "local.ch Phone"}, ["+41444121111", "0041 44 412 11 11", "+41 (0)44 412 11 11"]),
+    ("NO", {"1881.no Phone"}, ["+47 55 56 55 56"]),
+    ("SE", {"Hitta.se Phone"}, ["+46 31 365 00 00"]),
+    ("", set(), ["+442079460000", "00442079460000", "020 7946 0000", "+44 (0)20 7946 0000", "+493012345678", "+7 495 123 45 67", "+999 1234567"]),
+])
+def test_a_phone_number_brings_the_sources_of_its_country(app, country, own, numbers):
+    a = app()
+    everywhere = {"Carrier Lookup", "NumVerify", "Sync.me", "Zlookup", "PhoneInfoga"}
+    for number in numbers:
+        rows = a.page.evaluate("""number => {
+            const typed = { ...readFields(), phone: number };
+            return findRows({ ...state, price: 'all', typed, values: getInputValues(typed) }).filter(r => r.catId === 'phone').map(r => [r.name, r.region || '']);
+        }""", number)
+        assert {name for name, _ in rows} == own | everywhere, number
+        assert {region for _, region in rows} == {country, ""}, number
+
+
+def test_a_country_picked_by_hand_wins_over_the_number(app):
+    a = app().search(qPhone="+41 (0)44 412 11 11")
+    assert a.urls()["search.ch Phone"] == "https://search.ch/tel/?was=41444121111"
+    a.page.get_by_role("combobox", name="Country").select_option(label="United States")
+    assert "USPhonebook Phone" in a.urls() and "search.ch Phone" not in a.urls()
+    a.search(phone="044 412 11 11")
+    a.page.get_by_role("combobox", name="Country").select_option(label="Switzerland")
+    assert a.urls()["search.ch Phone"] == "https://search.ch/tel/?was=0444121111"
+
+
+def test_every_calling_code_belongs_to_a_country_on_the_list(app):
+    known = app().page.evaluate("""() => {
+        const all = [...CALLING_CODES.values()].flat();
+        return { strangers: all.filter(c => !COUNTRIES.includes(c)), twice: all.filter((c, i) => all.indexOf(c) !== i), none: COUNTRIES.filter(c => !all.includes(c)) };
+    }""")
+    # What's left without a code of its own is everyone behind +1.
+    assert known == {"strangers": [], "twice": [], "none": "AG AI AS BB BM BS CA DM DO GD GU JM KN KY LC MP MS PR SX TC TT US VC VG VI".split()}
+
+
 def test_a_source_for_several_countries_shows_in_each(app):
     a = app()
     a.page.evaluate("setPrice('all')")

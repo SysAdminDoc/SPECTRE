@@ -65,3 +65,6 @@
 - Annuaire des Entreprises, the French government's company register, takes the place of Societe.com.
 - Yasni opens over https, so the name you typed is no longer sent in the clear.
 - The three archive.today rows are gone. That service used its visitors' browsers to attack a blog and changed pages it had archived. Megalodon, a Japanese archive that keeps copies of sites everywhere, takes their place.
+- A phone number brings the directories of its own country. One that starts with +, 00 or 1, or has ten digits, is matched to where it's from, so a London number no longer opens eight US-only sites. A country you pick yourself still wins.
+- New phone directories: Canada411, search.ch and local.ch for Switzerland, 1881.no for Norway and Hitta.se for Sweden.
+- Numbers written like +44 (0)20 7946 0000 or 0044 20 7946 0000 lose the extra zeros before they're sent to a site.

@@ -186,7 +186,10 @@ KNOWN = VALUES | {
     "phone": "202-456-1111", "phoneClean": "2024561111", "phoneDash": "202-456-1111", "company": "Boeing", "domain": "wikipedia.org",
     "cryptoAddress": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
 }
-KNOWN_IN = {"GB": {"company": "Tesco"}, "FR": {"company": "Renault"}}
+KNOWN_IN = {
+    "GB": {"company": "Tesco"}, "FR": {"company": "Renault"},
+    "CA": {"phoneClean": "4163922489"}, "CH": {"phoneClean": "41316322111"}, "NO": {"phoneClean": "55565556"}, "SE": {"phoneClean": "0313650000"},
+}
 KNOWN_FOR = {"Wallet Explorer": {"cryptoAddress": VALUES["cryptoAddress"]}}
 TURNED_AWAY = re.compile(
     r"captcha|(you are|you're|are you) (a |not a )?(human|robot|bot)|unusual (traffic|activity)|access (is |to this page )?(denied|has been denied)"
@@ -225,7 +228,7 @@ def traces(template, values):
         elif text == "dc":
             patterns.append(r"\bDC\b|district of columbia")
         elif keys & {"phone", "phoneClean", "phoneDash"}:
-            patterns.append(r"\D{0,3}".join(re.sub(r"\D", "", text)))
+            patterns.append(r"\D{0,3}".join(re.sub(r"\D", "", text)[-7:]))  # 41316322111 comes back as 031 632 21 11
         else:
             patterns.append(r"(?<!\w)" + re.escape(text) + r"(?!\w)")
     return [re.compile(p, re.I) for p in dict.fromkeys(patterns)]

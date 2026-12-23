@@ -1393,6 +1393,11 @@ const toolsDB = {
     phone: {
         name: "Phone Lookup", icon: "📱", group: "people",
         tools: [
+            { name: "Canada411 Phone", url: "https://www.canada411.ca/search/?stype=re&what={phoneClean}", badge: "free", fields: ["phone"], region: "CA", desc: "Canadian reverse phone directory" },
+            { name: "search.ch Phone", url: "https://search.ch/tel/?was={phoneClean}", badge: "free", fields: ["phone"], region: "CH", desc: "Swiss phone directory" },
+            { name: "local.ch Phone", url: "https://www.local.ch/en/s/{phoneClean}", badge: "free", fields: ["phone"], region: "CH", desc: "Swiss phone directory with businesses" },
+            { name: "1881.no Phone", url: "https://www.1881.no/?query={phoneClean}", badge: "free", fields: ["phone"], region: "NO", desc: "Norwegian phone directory" },
+            { name: "Hitta.se Phone", url: "https://www.hitta.se/s%C3%B6k?vad={phoneClean}", badge: "free", fields: ["phone"], region: "SE", desc: "Swedish phone and people directory" },
             { name: "ThatsThem Phone", url: "https://thatsthem.com/phone/{phoneDash}", badge: "free", fields: ["phone"], region: "US", desc: "Free reverse phone lookup" },
             { name: "Spy Dialer", url: "https://www.spydialer.com/", badge: "free", fields: ["phone"], region: "US", desc: "Free reverse phone with voicemail" },
             { name: "FastPeopleSearch Phone", url: "https://www.fastpeoplesearch.com/{phoneDash}", badge: "free", fields: ["phone"], region: "US", desc: "Free phone number lookup" },
@@ -1923,8 +1928,40 @@ function tidy(v) {
         imageUrl: refang(v.imageUrl), vin: v.vin.toUpperCase(), licensePlate: v.licensePlate.toUpperCase() };
 }
 const EXTENSION = /\s*(?:x|ext\.?|extension)\s*\d{1,6}$/i;
+// What follows the + in a phone number, and who uses it. 1 is the US, Canada and islands nearby, told apart by area code.
+const CALLING_CODES = new Map(('7 RU KZ,20 EG,211 SS,212 MA EH,213 DZ,216 TN,218 LY,220 GM,221 SN,222 MR,223 ML,224 GN,225 CI,226 BF,227 NE,228 TG,'
+    + '229 BJ,230 MU,231 LR,232 SL,233 GH,234 NG,235 TD,236 CF,237 CM,238 CV,239 ST,240 GQ,241 GA,242 CG,243 CD,244 AO,245 GW,'
+    + '248 SC,249 SD,250 RW,251 ET,252 SO,253 DJ,254 KE,255 TZ,256 UG,257 BI,258 MZ,260 ZM,261 MG,262 RE YT,263 ZW,264 NA,'
+    + '265 MW,266 LS,267 BW,268 SZ,269 KM,27 ZA,290 SH,291 ER,297 AW,298 FO,299 GL,30 GR,31 NL,32 BE,33 FR,34 ES,350 GI,'
+    + '351 PT,352 LU,353 IE,354 IS,355 AL,356 MT,357 CY,358 FI AX,359 BG,36 HU,370 LT,371 LV,372 EE,373 MD,374 AM,375 BY,'
+    + '376 AD,377 MC,378 SM,380 UA,381 RS,382 ME,385 HR,386 SI,387 BA,389 MK,39 IT VA,40 RO,41 CH,420 CZ,421 SK,423 LI,43 AT,'
+    + '44 GB JE GG IM,45 DK,46 SE,47 NO,48 PL,49 DE,500 FK,501 BZ,502 GT,503 SV,504 HN,505 NI,506 CR,507 PA,508 PM,509 HT,'
+    + '51 PE,52 MX,53 CU,54 AR,55 BR,56 CL,57 CO,58 VE,590 GP BL MF,591 BO,592 GY,593 EC,594 GF,595 PY,596 MQ,597 SR,598 UY,'
+    + '599 CW BQ,60 MY,61 AU CX CC,62 ID,63 PH,64 NZ PN,65 SG,66 TH,670 TL,672 NF,673 BN,674 NR,675 PG,676 TO,677 SB,678 VU,'
+    + '679 FJ,680 PW,681 WF,682 CK,683 NU,685 WS,686 KI,687 NC,688 TV,689 PF,690 TK,691 FM,692 MH,81 JP,82 KR,84 VN,850 KP,'
+    + '852 HK,853 MO,855 KH,856 LA,86 CN,880 BD,886 TW,90 TR,91 IN,92 PK,93 AF,94 LK,95 MM,960 MV,961 LB,962 JO,963 SY,964 IQ,'
+    + '965 KW,966 SA,967 YE,968 OM,970 PS,971 AE,972 IL,973 BH,974 QA,975 BT,976 MN,977 NP,98 IR,992 TJ,993 TM,994 AZ,995 GE,'
+    + '996 KG,998 UZ').split(',').map(entry => {
+    const [code, ...countries] = entry.split(' ');
+    return [code, countries];
+}));
+const CANADIAN_AREAS = new Set(('204 226 236 249 250 257 263 273 289 306 343 354 365 367 368 382 403 416 418 428 431 437 438 450 468 474 506 514 519 548 '
+    + '579 581 584 587 600 604 613 622 633 639 647 672 683 705 709 742 753 778 780 782 807 819 825 867 873 879 902 905 942').split(' '));
+// Only the digits: +44 (0)20 7946 0000 and 0044 20 7946 0000 are both 442079460000.
+function phoneDigits(phone) {
+    const number = phone.replace(EXTENSION, '');
+    return hasCallingCode(phone) ? number.replace(/\(0\)/, '').replace(/\D/g, '').replace(/^00/, '') : number.replace(/\D/g, '');
+}
+function hasCallingCode(phone) { return /^[\s(]*(\+|00)/.test(phone); }
+// The countries a number can belong to. None, when it's written the way people do inside their own country, like 020 7946 0000.
+function phoneCountries(phone) {
+    const digits = phoneDigits(phone);
+    if (hasCallingCode(phone) && digits[0] !== '1') return [3, 2, 1].map(n => CALLING_CODES.get(digits.slice(0, n))).find(Boolean) || [];
+    const area = digits.match(/^1?([2-9]\d\d)\d{7}$/)?.[1];
+    return CANADIAN_AREAS.has(area) ? ['CA'] : area || (hasCallingCode(phone) && digits) ? ['US'] : [];
+}
 function getInputValues(typed = readFields()) {
-    const v = tidy(typed), digits = v.phone.replace(EXTENSION, '').replace(/\D/g, '');
+    const v = tidy(typed), digits = phoneDigits(v.phone);
     const ten = digits.length === 11 && digits[0] === '1' ? digits.slice(1) : digits;
     const first = v.firstName.toLowerCase(), last = v.lastName.toLowerCase();
     return {
@@ -1935,6 +1972,7 @@ function getInputValues(typed = readFields()) {
         state: stateCode(v.state, v.country),
         email: v.email.toLowerCase(),
         phoneClean: digits,
+        phoneFrom: phoneCountries(v.phone),
         phoneDash: ten.length === 10 ? `${ten.slice(0, 3)}-${ten.slice(3, 6)}-${ten.slice(6)}` : digits
     };
 }
@@ -2090,10 +2128,11 @@ function pasteValue(fields, typed) {
 }
 const PRICES = { free: ['free'], freemium: ['free', 'freemium'], all: ['free', 'freemium', 'paid', 'cli'] };
 function inScope(catId, scope) { return ['all', catId, 'group:' + toolsDB[catId].group].includes(scope); }
-// Sources with a region only know about those countries.
+// Sources with a region only know about those countries. Until someone picks one, a phone number says where it's from.
 function coversCountry(tool, v) {
     if (!tool.region) return true;
-    if (v.country && !tool.region.split(' ').includes(v.country)) return false;
+    const from = v.country ? [v.country] : tool.fields.includes('phone') ? v.phoneFrom : null;
+    if (from && !tool.region.split(' ').some(code => from.includes(code))) return false;
     return !tool.region.startsWith('US') || !tool.fields.includes('state') || STATE_CODES.has(v.state);
 }
 function findRows({ price, scope, text, typed, values, country = values?.country, withHidden } = state) {
