@@ -14,3 +14,6 @@ Roadmap_Blocked.md
 # Test caches
 __pycache__/
 .pytest_cache/
+
+# Local environment for the tests
+.venv/

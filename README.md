@@ -104,7 +104,7 @@ The tests open the page in a headless browser with the network blocked. They nee
 
 ```
 pip install pytest playwright
-playwright install chromium
+playwright install chromium firefox
 python -m pytest tests
 ```
 
@@ -118,7 +118,7 @@ python tools/check_sources.py
 
 It takes about a minute, needs nothing but Python and doesn't change any files. Plenty of sites turn scripts away. Those are listed as blocked, which tells you nothing about how they work in a browser, so open them yourself before removing one. After a full pass, put the date in `SOURCES_CHECKED` near the top of the script in `index.html`. The page shows it, so someone with an old download can tell.
 
-For usernames, there's a second check. Download [`data.json`](https://github.com/soxoj/maigret/blob/main/maigret/resources/data.json) from Maigret, and this lists the profile addresses that differ from the ones it uses:
+For usernames, there's a second check. Download [`data.json`](https://raw.githubusercontent.com/soxoj/maigret/main/maigret/resources/data.json) from Maigret, and this lists the profile addresses that differ from the ones it uses:
 
 ```
 python tools/check_sources.py --maigret data.json
