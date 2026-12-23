@@ -656,6 +656,8 @@ button { font: inherit; color: inherit; }
 }
 .tool-name:hover { color: var(--accent-primary); }
 .tool-desc { font-size: 0.75rem; line-height: 1.35; color: var(--text-muted); overflow-wrap: anywhere; }
+.archive-link { display: inline-block; color: var(--text-secondary); }
+.archive-link:hover { color: var(--accent-primary); }
 .tool-badges { display: flex; gap: 0.25rem; flex-shrink: 0; }
 .badge {
     font-size: 0.75rem;
@@ -930,8 +932,10 @@ button { font: inherit; color: inherit; }
         --accent-primary: #000; --accent-secondary: #000; --accent-green: #000; --accent-amber: #000; --accent-red: #000; --accent-cyan: #000;
         --glow-primary: transparent; --gradient-glow: none;
     }
+    /* Without this, the colors above can print halfway through their fade. */
+    *, ::before, ::after { transition: none !important; }
     body, .results-page { min-height: 0; }
-    .results-top, .open-notice, .marks-summary, .tool-badges, .tool-actions, .tool-mark, .badge-manual, .show-all, .category-toggle,
+    .results-top, .open-notice, .marks-summary, .tool-badges, .tool-actions, .tool-mark, .badge-manual, .archive-link, .show-all, .category-toggle,
     .empty-state .btn, .toast-container, dialog, .category-card[data-category="reference"]:has(.tool-list[hidden]) { display: none !important; }
     .print-only { display: block; }
     .print-only:empty { display: none; }
@@ -1411,7 +1415,7 @@ const toolsDB = {
             { name: "Instant Username", url: "https://instantusername.com/#/{username}", badge: "free", fields: ["username"], desc: "Real-time username availability checker" },
             { name: "Social Searcher", url: "https://www.social-searcher.com/search-users/?q={username}", badge: "free", fields: ["username"], desc: "Free social media search engine" },
             { name: "NameCheckup", url: "https://namecheckup.com/", badge: "free", fields: ["username"], desc: "Domain and social username checker" },
-            { name: "IDCrawl", url: "https://www.idcrawl.com/{username}", badge: "free", fields: ["username"], desc: "Free people search by username" },
+            { name: "IDCrawl", url: "https://www.idcrawl.com/{username}", badge: "free", fields: ["username"], lookup: true, desc: "Free people search by username" },
             { name: "Sherlock", url: "https://github.com/sherlock-project/sherlock", badge: "cli", fields: ["username"], desc: "CLI tool: Hunt usernames across 400+ social networks" },
             { name: "Maigret", url: "https://github.com/soxoj/maigret", badge: "cli", fields: ["username"], desc: "CLI tool: Collect dossier on person by username" },
             { name: "Social Analyzer", url: "https://github.com/qeeqbox/social-analyzer", badge: "cli", fields: ["username"], desc: "CLI tool: Analyze social media profiles" }
@@ -2227,13 +2231,18 @@ function findRows({ price, scope, text, typed, values, country = values?.country
             .filter(row => (relevant.has(catId) || (row.own && row.fields.length)) && (withHidden || !mine.hidden.includes(`${catId}/${row.source}`))
                 && (row.words || hasFields(row, v)) && coversCountry(row, v) && knowsChain(row, v) && (row.own || PRICES[price].includes(row.badge))
                 && (row.name.toLowerCase().includes(part) || row.desc.toLowerCase().includes(part)))
-            .map(row => ({ ...row, url: buildUrl(row.url, { ...v, words: row.words }), paste: pasteValue(row.fields, tidied) })))
+            .map(row => ({ ...row, profile: isProfile(row), url: buildUrl(row.url, { ...v, words: row.words }), paste: pasteValue(row.fields, tidied) })))
         .filter(row => opens(row.url));
     // The chosen country's own sources first, in every category, and the categories that have some before the rest.
     // Then the ones with nothing left to type.
     const own = row => (country && row.region?.split(' ').includes(country) ? 0 : 1), toType = row => (row.kind === 'manual' ? 1 : 0);
     const order = [...new Set([...rows].sort((a, b) => own(a) - own(b)).map(r => r.catId))];
     return order.flatMap(catId => rows.filter(r => r.catId === catId).sort((a, b) => own(a) - own(b) || toType(a) - toType(b)));
+}
+// Whether an address with {username} in it is one account's own page. A search page says so in the address, except for the
+// ones marked lookup.
+function isProfile(tool) {
+    return ['social', 'username'].includes(tool.catId) && tool.url.includes('{username') && !tool.lookup && !/[?&](q|query|search|search_query)=|#/.test(tool.url);
 }
 // Some sites put the username before their own name (dana.bandcamp.com), and not every username can go there.
 function opens(url) {
@@ -2299,7 +2308,7 @@ function rowHtml(r) {
     return `<div class="tool-item" data-id="${esc(r.id)}"${mark?.verdict ? ` data-verdict="${mark.verdict}"` : ''}>
         <div class="tool-info">
             <a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" class="tool-name"${hint}>${esc(r.name)}</a>
-            <div class="tool-desc">${r.kind === 'manual' ? '<span class="badge badge-manual">Type it there</span> ' : ''}${esc(r.desc)}</div>
+            <div class="tool-desc">${r.kind === 'manual' ? '<span class="badge badge-manual">Type it there</span> ' : ''}${esc(r.desc)}${r.profile ? ` <a class="archive-link" href="${esc(`https://web.archive.org/web/*/${r.url}`)}" target="_blank" rel="noopener noreferrer" aria-label="Archived copies of ${esc(r.name)}">Archived copies</a>` : ''}</div>
         </div>
         <div class="tool-badges"><span class="badge badge-${r.badge}">${r.badge}</span></div>
         <div class="tool-actions"><button class="tool-action add-mark" title="Add a result or note" aria-label="Add a result or note for ${esc(r.name)}"><svg class="icon" aria-hidden="true"><use href="#icon-note"/></svg></button>

@@ -57,6 +57,8 @@ Most sites open with your search already in them. Some only offer a box to type 
 ### Open Everything at Once
 Open All sends every filled-in search on screen to its own tab. Browsers only let a page open one tab per click until you allow pop-ups for it, so the first time you'll see how many opened, how to allow the rest, and an Open next button that goes through them one at a time.
 
+Profile links have an Archived copies link next to them, for accounts that have been deleted or made private.
+
 ### Paste a List
 Got a whole list of usernames, numbers or names? Paste up to 50 lines into the main box. SPECTRE works out what each line is, and Previous and Next take you through them. Anything you fill in by hand on the start page, like a state, goes with every line. An export covers the whole list.
 

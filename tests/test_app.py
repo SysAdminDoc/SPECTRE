@@ -1118,16 +1118,39 @@ def test_opening_a_source_marks_it_with_the_time(app):
     a.page.clock.set_fixed_time(datetime.datetime(2026, 1, 15, 20, 5, tzinfo=datetime.timezone.utc))
     a.search(qUsername="dana_w")
     assert not a.page.locator("#marksSummary").is_visible()
-    row_of(a, "GitHub").get_by_role("link").click()
+    row_of(a, "GitHub").get_by_role("link", name="GitHub", exact=True).click()
     a.tabs(1)
     # Not waiting for this tab: a headless browser never finishes loading one opened in the background.
-    row_of(a, "GitLab").get_by_role("link").click(button="middle")
+    row_of(a, "GitLab").get_by_role("link", name="GitLab", exact=True).click(button="middle")
     for name in ("GitHub", "GitLab"):
         assert row_of(a, name).locator(".mark-time").inner_text().replace("\u202f", " ") == "Opened 3:05 PM"
     assert a.page.locator(".tool-mark").count() == 2
     summary = a.page.locator("#marksSummary").inner_text()
     assert summary.startswith("Opened 2, found 0, nothing 0, blocked 0.")
     assert "last until you start another search or close this tab" in summary
+
+
+def test_a_profile_page_links_to_its_archived_copies(app):
+    a = app()
+    add_source(a, "Town Forum", "https://forum.example/people/{username}")
+    a.page.evaluate("closeModal()")
+    a.search(qUsername="dana w", qFirst="Dana", qLast="Whitfield")
+    links = a.page.evaluate("""Object.fromEntries([...document.querySelectorAll('.tool-item')]
+        .map(e => [e.querySelector('.tool-name').textContent, e.querySelector('.archive-link')?.getAttribute('href')]))""")
+    assert links["GitHub"] == "https://web.archive.org/web/*/https://github.com/dana%20w"
+    assert links["Hacker News"] == "https://web.archive.org/web/*/https://news.ycombinator.com/user?id=dana%20w"
+    assert links["Town Forum"].endswith("/https://forum.example/people/dana%20w")
+    assert {name for name, link in links.items() if link and link != f"https://web.archive.org/web/*/{a.urls()[name]}"} == set()
+    without = {name for name, link in links.items() if not link}
+    assert {"X Advanced Search", "TikTok Search", "Reddit Search", "YouTube Search", "Stack Overflow", "Facebook Search", "IDCrawl",
+            "Instant Username", "Social Searcher", "Google (username)", "Namechk"} <= without
+    assert not without & {"Instagram", "Reddit User", "Steam", "Chess.com"}
+    row_of(a, "GitHub").get_by_role("link", name="Archived copies of GitHub").click()
+    a.tabs(1)
+    assert a.requests[-1].url.startswith("https://web.archive.org/web/*/https://github.com/")
+    assert a.page.evaluate("state.marks.size") == 0
+    a.page.evaluate("openAllLinks()")
+    assert not any("web.archive.org/web/*/https://github" in r.url for r in a.requests[1:])
 
 
 def test_open_all_marks_only_the_sources_that_opened(blocking_browser):

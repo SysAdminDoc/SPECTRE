@@ -75,3 +75,4 @@
 - The whole page scrolls instead of every category having its own little scrolling box, with the fields and filters staying at the top. A category with more than 15 sources shows the first 15 and a "Show all 84" button. Open All, Copy, Export and the text filter still cover all of them.
 - Print the results, or save them as a PDF, and you get every one of them with its full address, what you marked and when, in dark text on white. It used to stop after the first page.
 - Windows contrast themes show which filter, result and pasted line is chosen, and every button has an edge. If you've asked your computer for less motion, nothing on the page slides, floats or fades.
+- Every link to a profile has an "Archived copies" link beside it that opens the Wayback Machine's saved copies of that page, for when the account is gone or private.
