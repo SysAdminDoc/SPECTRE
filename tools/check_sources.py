@@ -48,7 +48,7 @@ SUSPICIOUS = re.compile(
 BOT_CHECK = re.compile(r"captcha|botcheck|unblock\.|/errors?/|errpage|perfdrive|challenge|just a moment|are you a (ro)?bot|access denied", re.I)
 NEEDS_A_LOOK = ("dead", "suspicious", "moved", "search lost")
 LONGEST = 45  # seconds for one source, second resolver included
-ORDER = NEEDS_A_LOOK + ("no such page or user", "error", "blocked", "skipped", "fine")
+ORDER = NEEDS_A_LOOK + ("no such page or user", "error", "no answer", "blocked", "skipped", "fine")
 
 
 def sources():
@@ -114,13 +114,15 @@ def check(source):
         return "error", str(error.code)
     except urllib.error.URLError as error:
         if not isinstance(error.reason, socket.gaierror):
-            return "error", str(error.reason)
+            return "error" if isinstance(error.reason, ssl.SSLError) else "no answer", str(error.reason)
         elsewhere = resolves_elsewhere(host)
         if elsewhere is None:
-            return "error", "no such name here, and the second resolver didn't answer"
-        return ("error", "blocked by the local resolver") if elsewhere else ("dead", "no such name")
-    except (OSError, ssl.SSLError, ValueError, http.client.HTTPException) as error:
+            return "no answer", "no such name here, and the second resolver didn't answer"
+        return ("no answer", "blocked by the local resolver") if elsewhere else ("dead", "no such name")
+    except (ssl.SSLError, ValueError, http.client.HTTPException) as error:
         return "error", str(error) or type(error).__name__
+    except OSError as error:
+        return "no answer", str(error) or type(error).__name__
 
     title = re.search(rb"<title[^>]*>(.*?)</title>", body, re.I | re.S)
     title = " ".join(html.unescape(title[1].decode("utf-8", "replace")).split()) if title else ""
@@ -130,12 +132,28 @@ def check(source):
         return "suspicious", f"titled {title[:80]!r}"
     if site(final) != site(url):
         return "moved", final[:140]
-    # Compare word by word, since a site may move the search around: /dns-lookup/example.com to /com/example.
-    # It may also run them together: john-smith to johnsmith.
-    typed, landed = (re.findall(r"[^\W_]+", urllib.parse.unquote(text).lower())
-                     for text in (" ".join(fill(p) for p in re.findall(r"\{[^}]+\}", source["template"])), final))
-    kept = all(word in landed for word in typed) or (len(typed) > 1 and "".join(typed) in "".join(landed))
-    return ("fine", "") if final == url or kept else ("search lost", final[:140])
+    return ("fine", "") if final == url or kept(source["template"], final) else ("search lost", final[:140])
+
+
+def words(text):
+    # Twice, for an address inside an address.
+    return re.findall(r"[^\W_]+", urllib.parse.unquote(urllib.parse.unquote(text)).lower())
+
+
+def kept(template, final):
+    """Whether everything filled in is still in the address. A site may move it around (/dns-lookup/example.com to /com/example),
+    run it together (john-smith to johnsmith) or add to it (example to exampleinc, a 1 before a phone number)."""
+    typed = [word for value in dict.fromkeys(fill(p).lower() for p in re.findall(r"\{[^}]+\}", template)) for word in words(value)
+             if len(word) != 2 or word.isdigit()]  # DC may come back as District of Columbia
+    left = words(final)
+    if len(typed) > 1 and "".join(typed) in "".join(left):
+        return True
+    for word in typed:
+        found = next((w for w in left if w.startswith(word) or (len(word) > 6 and word in w)), None)
+        if found is None:
+            return False
+        left.remove(found)
+    return True
 
 
 def check_in_time(source):
@@ -209,7 +227,7 @@ def main():
             for source, detail in found:
                 print(f"  {source['category']:<14}{source['name']:<28}{detail}")
     print("\n" + ", ".join(f"{len(results[v])} {v}" for v in ORDER if v in results) + f", {len(chosen)} in all")
-    if "error" in results and results.keys() <= {"error", "skipped"}:
+    if "no answer" in results and results.keys() <= {"no answer", "skipped"}:
         sys.exit("Nothing answered. Is this computer online?")
     sys.exit(any(v in results for v in NEEDS_A_LOOK))
 
