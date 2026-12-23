@@ -1734,6 +1734,24 @@ def test_a_space_or_quote_in_an_own_address_keeps_its_markdown_link(app):
     assert "[Town Forum](https://forum.example/?q=%22dana%22%20%3Cnew%3E)" in text
 
 
+ZERO_X_ONLY = {"Etherscan", "BscScan", "Polygonscan", "Arbiscan", "Optimism Explorer", "DeBank"}
+
+
+@pytest.mark.parametrize("address, gone", [
+    ("1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN2", ZERO_X_ONLY),
+    ("3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy", ZERO_X_ONLY),
+    ("bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq", ZERO_X_ONLY),
+    ("0x" + "aB" * 20, {"Wallet Explorer"}),
+    ("TJRabPrwbZy45sbavfcjinPJC18kjpRTv8", set()),
+    ("vitalik.eth", set()),
+])
+def test_an_address_only_goes_to_explorers_that_read_it(app, address, gone):
+    a = app().search(qCrypto=address)
+    every = set(a.page.evaluate("toolsDB.crypto.tools.filter(t => t.badge === 'free').map(t => t.name)"))
+    shown = set(a.page.evaluate("state.rows.filter(r => r.catId === 'crypto').map(r => r.name)"))
+    assert every - shown == gone and {"Blockchain.com", "Blockchair"} <= shown
+
+
 def test_it_says_so_when_every_fitting_source_is_hidden(app):
     a = app()
     a.page.evaluate("setPrice('all')")

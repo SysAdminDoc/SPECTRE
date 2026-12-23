@@ -1649,18 +1649,18 @@ const toolsDB = {
     crypto: {
         name: "Cryptocurrency", icon: "₿", group: "technical",
         tools: [
-            { name: "Blockchain.com", url: "https://www.blockchain.com/explorer/search?search={cryptoAddress}", badge: "free", fields: ["cryptoAddress"], desc: "Bitcoin blockchain explorer" },
-            { name: "Etherscan", url: "https://etherscan.io/address/{cryptoAddress}", badge: "free", fields: ["cryptoAddress"], desc: "Ethereum blockchain explorer" },
-            { name: "BscScan", url: "https://bscscan.com/address/{cryptoAddress}", badge: "free", fields: ["cryptoAddress"], desc: "Binance Smart Chain explorer" },
-            { name: "Polygonscan", url: "https://polygonscan.com/address/{cryptoAddress}", badge: "free", fields: ["cryptoAddress"], desc: "Polygon blockchain explorer" },
-            { name: "Arbiscan", url: "https://arbiscan.io/address/{cryptoAddress}", badge: "free", fields: ["cryptoAddress"], desc: "Arbitrum blockchain explorer" },
-            { name: "Optimism Explorer", url: "https://optimistic.etherscan.io/address/{cryptoAddress}", badge: "free", fields: ["cryptoAddress"], desc: "Optimism blockchain explorer" },
+            { name: "Blockchain.com", url: "https://www.blockchain.com/explorer/search?search={cryptoAddress}", badge: "free", fields: ["cryptoAddress"], desc: "Explorer for Bitcoin, Ethereum and more" },
+            { name: "Etherscan", url: "https://etherscan.io/address/{cryptoAddress}", badge: "free", fields: ["cryptoAddress"], chain: "0x", desc: "Ethereum blockchain explorer" },
+            { name: "BscScan", url: "https://bscscan.com/address/{cryptoAddress}", badge: "free", fields: ["cryptoAddress"], chain: "0x", desc: "Binance Smart Chain explorer" },
+            { name: "Polygonscan", url: "https://polygonscan.com/address/{cryptoAddress}", badge: "free", fields: ["cryptoAddress"], chain: "0x", desc: "Polygon blockchain explorer" },
+            { name: "Arbiscan", url: "https://arbiscan.io/address/{cryptoAddress}", badge: "free", fields: ["cryptoAddress"], chain: "0x", desc: "Arbitrum blockchain explorer" },
+            { name: "Optimism Explorer", url: "https://optimistic.etherscan.io/address/{cryptoAddress}", badge: "free", fields: ["cryptoAddress"], chain: "0x", desc: "Optimism blockchain explorer" },
             { name: "Blockchair", url: "https://blockchair.com/search?q={cryptoAddress}", badge: "free", fields: ["cryptoAddress"], desc: "Multi-blockchain search engine" },
-            { name: "Wallet Explorer", url: "https://www.walletexplorer.com/address/{cryptoAddress}", badge: "free", fields: ["cryptoAddress"], desc: "Bitcoin wallet clustering" },
+            { name: "Wallet Explorer", url: "https://www.walletexplorer.com/address/{cryptoAddress}", badge: "free", fields: ["cryptoAddress"], chain: "bitcoin", desc: "Bitcoin wallet clustering" },
             { name: "Arkham Intel", url: "https://arkm.com/", badge: "freemium", fields: ["cryptoAddress"], desc: "Crypto intelligence platform" },
             { name: "Breadcrumbs", url: "https://www.breadcrumbs.app/", badge: "freemium", fields: ["cryptoAddress"], desc: "Blockchain investigation tool" },
             { name: "Dune Analytics", url: "https://dune.com/", badge: "freemium", fields: [], desc: "Crypto data dashboards" },
-            { name: "DeBank", url: "https://debank.com/profile/{cryptoAddress}", badge: "free", fields: ["cryptoAddress"], desc: "DeFi portfolio tracker" }
+            { name: "DeBank", url: "https://debank.com/profile/{cryptoAddress}", badge: "free", fields: ["cryptoAddress"], chain: "0x", desc: "DeFi portfolio tracker" }
         ]
     },
     government: {
@@ -2160,6 +2160,12 @@ function coversCountry(tool, v) {
     if (from && !tool.region.split(' ').some(code => from.includes(code))) return false;
     return !tool.region.startsWith('US') || !tool.fields.includes('state') || STATE_CODES.has(v.state);
 }
+// Etherscan and its like only know 0x addresses, and Wallet Explorer only Bitcoin's. An address in neither format could be on any chain.
+const CHAINS = { '0x': /^0x[a-f\d]{40}$/i, bitcoin: /^(bc1[a-z\d]{25,87}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})$/i };
+function knowsChain(tool, v) {
+    const chain = Object.keys(CHAINS).find(name => CHAINS[name].test(v.cryptoAddress));
+    return !tool.chain || !chain || tool.chain === chain;
+}
 function findRows({ price, scope, text, typed, values, country = values?.country, withHidden } = state) {
     if (!values) return [];
     const v = { ...values, country };
@@ -2170,7 +2176,7 @@ function findRows({ price, scope, text, typed, values, country = values?.country
             .map(row => ({ ...row, id: `${catId}/${row.name}`, catId, category: cat.name, kind: kindOf(row) }))
             // Someone's own source goes with whatever its address takes, in any category and at any price.
             .filter(row => (relevant.has(catId) || (row.own && row.fields.length)) && (withHidden || !mine.hidden.includes(`${catId}/${row.source}`))
-                && (row.words || hasFields(row, v)) && coversCountry(row, v) && (row.own || PRICES[price].includes(row.badge))
+                && (row.words || hasFields(row, v)) && coversCountry(row, v) && knowsChain(row, v) && (row.own || PRICES[price].includes(row.badge))
                 && (row.name.toLowerCase().includes(part) || row.desc.toLowerCase().includes(part)))
             .map(row => ({ ...row, url: buildUrl(row.url, { ...v, words: row.words }), paste: pasteValue(row.fields, tidied) })))
         .filter(row => opens(row.url));
@@ -2674,7 +2680,7 @@ function detectInput(text) {
     if (/^https?:\/\//i.test(t)) return isIP(hostOf(t)) ? 'ip' : /\.(jpe?g|png|gif|webp|bmp|avif)([?#]|$)/i.test(t) ? 'imageUrl' : 'domain';
     const path = /^[a-z\d-]+(\.[a-z\d-]+)*\.[a-z]{2,}(:\d+)?\/\S*$/i.test(t);  // example.com/@dana
     if (!path && /^[^\s@]+@[^\s@/]+\.[^\s@/]+$/.test(t)) return 'email';
-    if (/^(0x[a-f0-9]{40}|bc1[a-z0-9]{25,87}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})$/i.test(t) && !/^\d+$/.test(t)) return 'cryptoAddress';
+    if (Object.values(CHAINS).some(format => format.test(t)) && !/^\d+$/.test(t)) return 'cryptoAddress';
     // A VIN has 17 characters, never I, O or Q, and always ends in four digits. So does samanthaparks1987.
     if (/^(?=.*[a-z])[a-hj-npr-z0-9]{13}\d{4}$/i.test(t) && (vinAddsUp(t.toUpperCase()) || /^...[A-Z]*\d[A-Z\d]*\d{4}$/.test(t))) return 'vin';
     // Seven digits or more, if they're grouped like a phone number. On their own, ten.

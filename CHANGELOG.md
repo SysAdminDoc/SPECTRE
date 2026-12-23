@@ -71,3 +71,4 @@
 - Google, Bing, DuckDuckGo and Brave look for anything you type, in quotes. That covers emails, phone numbers, usernames, companies, street addresses, VINs, plates and crypto addresses. With two of them filled in, each one gets its own row.
 - A US or Canadian phone number is searched in four spellings at once, like 305-555-0142 and (305) 555-0142. Numbers from elsewhere are searched with and without the +.
 - Web searches for a name add the city and state if you filled them in, and a domain gets Google's search of that one site.
+- A crypto address only goes to the explorers that can read it. Bitcoin addresses skip the six that know nothing but `0x` addresses, and those skip Wallet Explorer.
